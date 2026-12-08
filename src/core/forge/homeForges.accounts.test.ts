@@ -299,6 +299,9 @@ it("reads a project again when the default account changes", async () => {
     how: "detected",
     because: "tie",
   });
+  // The read this host's accounts already had, with octo as the default, is
+  // the one a changed default has to differ from.
+  await forges.refreshProjectAccounts("github.com");
   // The person makes the other account the default: the project the tie left
   // on the old default follows it.
   forges.signIns.setDefaultAccount("github.com", STUB_SECOND_LOGIN);
