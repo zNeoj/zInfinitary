@@ -7,7 +7,7 @@ source:
   "#github-gitlab-github-enterprise-and-bitbucket":
     "aaf85f26d19f3420"
   "#more-than-one-github-account":
-    "29f90ae3f991dcef"
+    "75ac2e0153cd435d"
   "#google-gmail-calendar-drive-docs-and-sheets":
     "fc0d3e6655c274bc"
   "#mcp-servers":
@@ -87,7 +87,7 @@ Menu của mỗi dòng có **Dùng làm mặc định**, tài khoản Infinitary
 **Danh tính commit** của tài khoản mới đề xuất email riêng tư của GitHub, `id+name@users.noreply.github.com`, giúp địa chỉ thật của bạn không nằm trong commit; lưu lại sẽ đặt nó cho tài khoản đó.
 
 Mỗi dự án cũng nêu tài khoản mà pull request, kiểm tra và hợp nhất của nó dùng.
-Trang của dự án trong **Cài đặt → Dự án** hiện một hàng tài khoản GitHub khi có hai tài khoản đã đăng nhập: tài khoản sở hữu kho lưu trữ, tài khoản duy nhất đọc được nó, hoặc tài khoản mặc định khi nhiều tài khoản đọc được, và bạn có thể chọn tài khoản khác ở đó bất cứ lúc nào.
+Trang của dự án trong **Cài đặt → Dự án** hiện một hàng tài khoản GitHub khi có hai tài khoản đã đăng nhập, và cả khi tài khoản đã lưu chưa đăng nhập: tài khoản sở hữu kho lưu trữ, tài khoản duy nhất đọc được nó, hoặc tài khoản mặc định khi nhiều tài khoản đọc được, và bạn có thể chọn tài khoản khác ở đó bất cứ lúc nào.
 Khi thêm dự án, kho lưu trữ của host được liệt kê một lần cho mỗi tài khoản, nên thêm từ danh sách của tài khoản nào thì bản sao được clone bằng tài khoản đó.
 
 ## Google: Gmail, Lịch, Drive, Tài liệu và Trang tính {#google-gmail-calendar-drive-docs-and-sheets}

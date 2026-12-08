@@ -7,7 +7,7 @@ source:
   "#github-gitlab-github-enterprise-and-bitbucket":
     "aaf85f26d19f3420"
   "#more-than-one-github-account":
-    "29f90ae3f991dcef"
+    "75ac2e0153cd435d"
   "#google-gmail-calendar-drive-docs-and-sheets":
     "fc0d3e6655c274bc"
   "#mcp-servers":
@@ -87,7 +87,7 @@ Infinitary 如何用它來複製專案、提出變更，請看 [專案](/zh-hant
 新帳號的 **提交身分** 會建議 GitHub 的私人電子郵件 `id+name@users.noreply.github.com`，這樣真實地址不會出現在提交中；儲存後即為該帳號設好。
 
 每個專案也會指定其拉取請求、檢查和合併使用的帳號。
-只要登入了兩個帳號，**設定 → 專案**中的專案頁面就會顯示 GitHub 帳號一列：儲存庫的擁有者、唯一能讀取它的帳號，或是在多個帳號都能讀取時你的預設帳號，而且你隨時可以在那裡選擇另一個。
+登入了兩個帳號時，**設定 → 專案**中的專案頁面會顯示 GitHub 帳號一列；儲存的帳號未登入時也會顯示：儲存庫的擁有者、唯一能讀取它的帳號，或是在多個帳號都能讀取時你的預設帳號，而且你隨時可以在那裡選擇另一個。
 新增專案時，其主機的儲存庫會依帳號各列出一次，因此從某個帳號的清單新增的專案會用該帳號複製。
 
 ## Google：Gmail、日曆、雲端硬碟、文件和試算表 {#google-gmail-calendar-drive-docs-and-sheets}

@@ -78,6 +78,11 @@ export type HomeForges = {
    * can read the repository, without another read.
    */
   assignProjectAccount: (repoId: string, listedBy?: string | undefined) => Promise<void>;
+  /**
+   * Read again the account of every project on a host the person has not
+   * chosen one for: the account that answers unnamed requests changed.
+   */
+  refreshProjectAccounts: (host: string) => Promise<void>;
   /** The projects on a host the app knows, as its sign-in lists them. */
   projects: (host: string) => Promise<ForgeProject[]>;
   /** The same, and whether the listing read every project or stopped at its page budget. */
@@ -342,10 +347,12 @@ export function startHomeForges(options: {
    * answer, when another account signs in, and when one signs out.
    */
   const evaluateAccountsOn = async (forgeHost: string): Promise<void> => {
+    // The accounts and which of them answers when a request names none: a new
+    // default moves every project the facts left on the old one.
     const signature = forgeSignIns
       .view()
       .signIns.filter((row) => row.host === forgeHost)
-      .map((row) => row.account ?? row.login ?? "")
+      .map((row) => `${row.account ?? row.login ?? ""}${row.default ? "=default" : ""}`)
       .sort()
       .join("|");
     if (accountsAsRead.get(forgeHost) === signature) return;
@@ -506,6 +513,9 @@ export function startHomeForges(options: {
     access,
     changes,
     assignProjectAccount,
+    // The account that answers unnamed requests changed (`docs/forge.md`, "The
+    // project's account").
+    refreshProjectAccounts: evaluateAccountsOn,
     projects: async (forgeHost) => (await projectsListed(forgeHost)).projects,
     projectsListed,
     attachIntegrations: (changed) => {

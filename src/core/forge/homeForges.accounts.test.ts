@@ -262,3 +262,50 @@ it("answers a tool with no project as the default account, and reads every accou
   const read = (github?.calls() ?? []).slice(before).filter((call) => call.path === "/graphql");
   expect(new Set(read.map((call) => call.login))).toEqual(new Set([STUB_LOGIN, STUB_SECOND_LOGIN]));
 });
+
+it("reads a project again when the default account changes", async () => {
+  github = await startGitHubStub();
+  // A project neither account owns but both can read: the tie falls to the
+  // default, so a new default moves it (docs/forge.md, "The project's account").
+  github.setProjects([{ fullName: "other/shared", private: true }]);
+  stubbed(github);
+  const ctx = setup(fakeCrewmate());
+  seedGitHubSignIn(ctx.paths.userData, GITHUB_STUB_KEY);
+  seedSecondGitHubSignIn(ctx.paths.userData);
+  seedProject(ctx.db, {
+    id: "repo-shared",
+    name: "shared",
+    path: join(ctx.paths.userData, "shared"),
+    origin: "https://github.com/other/shared.git",
+  });
+  const forges = startHomeForges({
+    host: {
+      app: { packaged: false, appDir: ctx.paths.fleetDir, resourcesDir: ctx.paths.fleetDir },
+    } as unknown as Parameters<typeof startHomeForges>[0]["host"],
+    paths: ctx.paths,
+    repos: ctx.repos,
+    namingRule: () => null,
+    push: () => {},
+  });
+  forges.attachCrew({
+    supervisor: ctx.supervisor,
+    tasks: ctx.tasks,
+    broadcastEvent: () => {},
+    settings: new SettingsStore(ctx.db),
+  });
+  await forges.assignProjectAccount("repo-shared");
+  expect(ctx.repos.get("repo-shared")?.forgeAccount).toEqual({
+    login: STUB_LOGIN,
+    how: "detected",
+    because: "tie",
+  });
+  // The person makes the other account the default: the project the tie left
+  // on the old default follows it.
+  forges.signIns.setDefaultAccount("github.com", STUB_SECOND_LOGIN);
+  await forges.refreshProjectAccounts("github.com");
+  expect(ctx.repos.get("repo-shared")?.forgeAccount).toEqual({
+    login: STUB_SECOND_LOGIN,
+    how: "detected",
+    because: "tie",
+  });
+});

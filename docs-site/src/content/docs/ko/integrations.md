@@ -7,7 +7,7 @@ source:
   "#github-gitlab-github-enterprise-and-bitbucket":
     "aaf85f26d19f3420"
   "#more-than-one-github-account":
-    "29f90ae3f991dcef"
+    "75ac2e0153cd435d"
   "#google-gmail-calendar-drive-docs-and-sheets":
     "fc0d3e6655c274bc"
   "#mcp-servers":
@@ -87,7 +87,7 @@ GitHub에서 로그아웃하면 다시 로그인할 때까지 비공개 복제�
 새 계정의 **커밋 신원**은 GitHub의 비공개 이메일 `id+name@users.noreply.github.com`을 제안하며, 저장하면 그 계정에 설정되어 실제 주소는 커밋에 남지 않습니다.
 
 각 프로젝트는 끌어오기 요청, 검사, 병합에 사용할 계정도 지정합니다.
-**설정 → 프로젝트**의 프로젝트 페이지에는 두 계정으로 로그인하면 GitHub 계정 행이 나타납니다. 저장소의 소유자, 저장소를 읽을 수 있는 유일한 계정, 여러 계정이 읽을 수 있을 때는 기본 계정이 표시되며 언제든지 다른 계정을 고를 수 있습니다.
+**설정 → 프로젝트**의 프로젝트 페이지에는 두 계정으로 로그인하면 GitHub 계정 행이 나타나며, 저장한 계정이 로그인되어 있지 않을 때도 나타납니다. 저장소의 소유자, 저장소를 읽을 수 있는 유일한 계정, 여러 계정이 읽을 수 있을 때는 기본 계정이 표시되며 언제든지 다른 계정을 고를 수 있습니다.
 프로젝트를 추가하면 그 호스트의 저장소가 계정마다 한 번씩 나열되므로, 어떤 계정의 목록에서 추가한 프로젝트는 그 계정으로 복제됩니다.
 
 ## Google: Gmail, Calendar, 드라이브, 문서, 스프레드시트 {#google-gmail-calendar-drive-docs-and-sheets}

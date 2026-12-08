@@ -545,11 +545,17 @@ export function createCoreDispatcher(options: CoreDispatcherOptions): CoreDispat
         const batched = changes.delivery === "queue-pr" && current?.delivery !== "queue-pr";
         if (batched && changes.origin === undefined)
           await services.batches.refuseSquashOnly(repoId);
+        const movedOrigin = changes.origin !== undefined && changes.origin !== current?.origin;
         const updated = services.repos.configure(repoId, changes);
-        // Automatic again: the app finds the account from the facts now, and
-        // the page reads what it found (`docs/forge.md`, "The project's
-        // account").
-        if (changes.forgeAccount !== null) return updated;
+        // Automatic again, or a new address that names a new owner: the app
+        // finds the account from the facts now, and the page reads what it
+        // found (`docs/forge.md`, "The project's account"). An account the
+        // person chose stays.
+        if (
+          changes.forgeAccount !== null &&
+          !(movedOrigin && updated.forgeAccount?.how !== "chosen")
+        )
+          return updated;
         await services.forgeAssignAccount(repoId);
         return services.repos.get(repoId) ?? updated;
       } catch (caught) {

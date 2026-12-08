@@ -7,7 +7,7 @@ source:
   "#github-gitlab-github-enterprise-and-bitbucket":
     "aaf85f26d19f3420"
   "#more-than-one-github-account":
-    "29f90ae3f991dcef"
+    "75ac2e0153cd435d"
   "#google-gmail-calendar-drive-docs-and-sheets":
     "fc0d3e6655c274bc"
   "#mcp-servers":
@@ -87,7 +87,7 @@ El menú de cada fila tiene **Usar como predeterminada**, la cuenta que Infinita
 **Identidad de los commits** de una cuenta nueva propone el correo privado de GitHub, `id+name@users.noreply.github.com`, que mantiene tu dirección real fuera de los commits; guardarlo lo fija en esa cuenta.
 
 Cada proyecto también nombra la cuenta que usan sus solicitudes de incorporación de cambios, comprobaciones y fusiones.
-Su página en **Ajustes → Proyectos** muestra una fila de cuenta de GitHub en cuanto hay dos cuentas: la dueña del repositorio, la única que puede leerlo o tu predeterminada cuando varias pueden, y allí puedes elegir otra cuando quieras.
+Su página en **Ajustes → Proyectos** muestra una fila de cuenta de GitHub en cuanto hay dos cuentas, y también mientras la cuenta guardada no tiene sesión: la dueña del repositorio, la única que puede leerlo o tu predeterminada cuando varias pueden, y allí puedes elegir otra cuando quieras.
 Al agregar un proyecto, los repositorios de su host se listan una vez por cada cuenta, así que agregar uno desde la lista de una cuenta inicia su clonación con esa cuenta.
 
 ## Google: Gmail, Calendar, Drive, Documentos y Hojas de cálculo {#google-gmail-calendar-drive-docs-and-sheets}

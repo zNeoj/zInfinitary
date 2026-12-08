@@ -890,7 +890,10 @@ function ForgeAccountRow({
   const host = repo.host;
   if (!homeTakesAccounts) return null;
   if (!host?.name || host.kind === "git") return null;
-  const rows = forges?.signIns.filter((row) => row.host === host.name) ?? [];
+  // Until the host's accounts are read, no row: the page would otherwise call
+  // a saved account signed out before it knows what is signed in.
+  if (!forges) return null;
+  const rows = forges.signIns.filter((row) => row.host === host.name);
   const name = rows.find((row) => row.name)?.name || host.name;
   const saved = repo.forgeAccount;
   const logins = rows.flatMap((row) => {

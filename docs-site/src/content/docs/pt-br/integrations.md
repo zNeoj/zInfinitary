@@ -7,7 +7,7 @@ source:
   "#github-gitlab-github-enterprise-and-bitbucket":
     "aaf85f26d19f3420"
   "#more-than-one-github-account":
-    "29f90ae3f991dcef"
+    "75ac2e0153cd435d"
   "#google-gmail-calendar-drive-docs-and-sheets":
     "fc0d3e6655c274bc"
   "#mcp-servers":
@@ -87,7 +87,7 @@ O menu de cada linha tem **Usar como padrão**, a conta que o Infinitary usa qua
 **Identidade dos commits** de uma conta nova propõe o e-mail privado do GitHub, `id+name@users.noreply.github.com`, que mantém o seu endereço real fora dos commits; salvar fixa isso para essa conta.
 
 Cada projeto também nomeia a conta que suas solicitações de pull, verificações e merges usam.
-A página dele em **Ajustes → Projetos** mostra uma linha de conta do GitHub assim que há duas contas: a dona do repositório, a única que consegue lê-lo ou a sua padrão quando várias conseguem, e você pode escolher outra ali a qualquer momento.
+A página dele em **Ajustes → Projetos** mostra uma linha de conta do GitHub assim que há duas contas, e também enquanto a conta salva não está conectada: a dona do repositório, a única que consegue lê-lo ou a sua padrão quando várias conseguem, e você pode escolher outra ali a qualquer momento.
 Ao adicionar um projeto, os repositórios do host são listados uma vez por conta, então adicionar um pela lista de uma conta clona com essa conta.
 
 ## Google: Gmail, Agenda, Drive, Documentos e Planilhas {#google-gmail-calendar-drive-docs-and-sheets}

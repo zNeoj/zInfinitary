@@ -387,6 +387,8 @@ export type CoreServices = {
    * whose listing added it.
    */
   forgeAssignAccount: (repoId: string, listedBy?: string) => Promise<void>;
+  /** Reads again the account of each project on a host the person has not chosen one for. */
+  forgeRefreshAccounts: (host: string) => Promise<void>;
   /** The one event seam: feed, Observe, and the renderer. */
   broadcastEvent: (event: FmEvent) => void;
   /**

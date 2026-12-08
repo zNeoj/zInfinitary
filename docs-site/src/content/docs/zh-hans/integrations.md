@@ -7,7 +7,7 @@ source:
   "#github-gitlab-github-enterprise-and-bitbucket":
     "aaf85f26d19f3420"
   "#more-than-one-github-account":
-    "29f90ae3f991dcef"
+    "75ac2e0153cd435d"
   "#google-gmail-calendar-drive-docs-and-sheets":
     "fc0d3e6655c274bc"
   "#mcp-servers":
@@ -87,7 +87,7 @@ Infinitary 如何用它克隆项目和提交改动，请参阅[项目](/zh-hans/
 新账户的 **提交身份** 会建议 GitHub 的私人邮箱 `id+name@users.noreply.github.com`，这样真实地址不会出现在提交中；保存后即为该账户设好。
 
 每个项目还会指定其拉取请求、检查和合并使用的账户。
-只要登录了两个账户，**设置 → 项目**中的项目页面就会显示 GitHub 账户一行：仓库的所有者、唯一能读取它的账户，或者多个账户都能读取时你的默认账户，并且你随时可以在那里选择另一个。
+登录了两个账户时，**设置 → 项目**中的项目页面会显示 GitHub 账户一行；保存的账户未登录时也会显示：仓库的所有者、唯一能读取它的账户，或者多个账户都能读取时你的默认账户，并且你随时可以在那里选择另一个。
 添加项目时，其主机的仓库会按账户各列出一次，因此从某个账户的列表添加的项目会用该账户克隆。
 
 ## Google：Gmail、Calendar、云端硬盘、文档和表格 {#google-gmail-calendar-drive-docs-and-sheets}
