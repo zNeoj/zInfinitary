@@ -150,7 +150,7 @@ export function startHomeForges(options: {
       namingRule,
       token: () => forgeSignIns.token(forgeHost, account),
       apiBaseUrl: githubApiBaseFor(forgeHost, forgeEndpoints),
-      onSignInRejected: () => forgeSignIns.rejected(forgeHost),
+      onSignInRejected: () => forgeSignIns.rejected(forgeHost, account),
     });
   };
   const gitlabForge = (location: ForgeLocation, account?: string | null) => {
@@ -159,7 +159,7 @@ export function startHomeForges(options: {
       namingRule,
       token: () => forgeSignIns.token(forgeHost, account),
       apiBaseUrl: gitlabApiBaseFor(forgeHost, forgeEndpoints),
-      onSignInRejected: () => forgeSignIns.rejected(forgeHost),
+      onSignInRejected: () => forgeSignIns.rejected(forgeHost, account),
     });
   };
   const bitbucketForge = (location: ForgeLocation, account?: string | null): Forge => {
@@ -170,13 +170,13 @@ export function startHomeForges(options: {
         namingRule,
         token: () => forgeSignIns.token(forgeHost, account),
         serverUrl: bitbucketDataCenterBaseFor(forgeHost, forgeEndpoints),
-        onSignInRejected: () => forgeSignIns.rejected(forgeHost),
+        onSignInRejected: () => forgeSignIns.rejected(forgeHost, account),
       });
     return new BitbucketForge(location, {
       namingRule,
       token: () => forgeSignIns.token(forgeHost, account),
       apiBaseUrl: bitbucketApiBaseFor(forgeHost, forgeEndpoints),
-      onSignInRejected: () => forgeSignIns.rejected(forgeHost),
+      onSignInRejected: () => forgeSignIns.rejected(forgeHost, account),
     });
   };
   // Which forge serves each kind of host: GitHub's and GitLab's, each on its

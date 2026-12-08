@@ -27,6 +27,9 @@ export function forgeHostIntegration(
 ): IntegrationBinding {
   const facts = serverIntegrationHost(kind);
   // A kind whose public host is one of its rows (GitLab's) lists it beside its servers.
+  // One row per host: a server host that now holds several accounts lists its
+  // default account, as it listed the only one before another account could
+  // join it (per-account rows for those hosts wait for a later part).
   const hosts = () =>
     options.signIns
       .view()
@@ -34,7 +37,8 @@ export function forgeHostIntegration(
         facts.publicHostIsServerRow
           ? row.server?.kind === facts.kind || row.host === facts.publicHost
           : row.server?.kind === facts.kind && row.host !== facts.publicHost,
-      );
+      )
+      .filter((row) => row.default !== false);
   const rowName = (host: string) =>
     facts.publicHostIsServerRow && host === facts.publicHost
       ? INTEGRATION_KIND_NAMES[kind]

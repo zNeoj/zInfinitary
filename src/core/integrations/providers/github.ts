@@ -23,8 +23,16 @@ const GITHUB_ID = "github";
 /** The gateway's calls through the github.com sign-in, whoever asks. */
 export type GithubIntegrationGateway = {
   /** A task's read or write, through the github.com sign-in whatever its project is. */
-  read: (taskId: string, input: GithubReadInput, through: "account") => Promise<string>;
-  write: (taskId: string, input: GithubWriteInput, through: "account") => Promise<string>;
+  read: (
+    taskId: string,
+    input: GithubReadInput,
+    through: { account?: string | null },
+  ) => Promise<string>;
+  write: (
+    taskId: string,
+    input: GithubWriteInput,
+    through: { account?: string | null },
+  ) => Promise<string>;
   /**
    * The first mate's read: it has no task, so its calls count as the seat's
    * own. `account` is the row that asked, so a row other than the default
@@ -241,14 +249,14 @@ export function githubIntegration(
         return {
           text:
             caller.kind === "task"
-              ? await options.gateway.read(caller.taskId, read, "account")
+              ? await options.gateway.read(caller.taskId, read, { account })
               : await options.gateway.readAsSeat(read, account),
         };
       }
       return {
         text:
           caller.kind === "task"
-            ? await options.gateway.write(caller.taskId, input as GithubWriteInput, "account")
+            ? await options.gateway.write(caller.taskId, input as GithubWriteInput, { account })
             : await options.gateway.writeAsSeat(input as GithubWriteInput, account),
       };
     },

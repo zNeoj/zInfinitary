@@ -245,7 +245,7 @@ export class GithubGatewayService {
   private readerRead(
     taskId: string,
     input: GithubReadInput,
-    through?: "account" | { host: string },
+    through?: "account" | { host?: string; account?: string | null },
     propagate: boolean | "transient" = false,
   ): Promise<string> {
     return this.answerWith(
@@ -277,7 +277,10 @@ export class GithubGatewayService {
    * Where a reader's call goes: its own project, never the captain's own
    * sign-in, so a reader with no project is refused before any is chosen.
    */
-  private readerTarget(taskId: string, through?: "account" | { host: string }): Target {
+  private readerTarget(
+    taskId: string,
+    through?: "account" | { host?: string; account?: string | null },
+  ): Target {
     if (!this.options.tasks.get(taskId)?.repoId)
       throw new ForgeError("refused", READER_NO_PROJECT_REFUSAL);
     return this.targetOf(taskId, through);
@@ -326,7 +329,7 @@ export class GithubGatewayService {
   read(
     taskId: string,
     input: GithubReadInput,
-    through?: "account" | { host: string },
+    through?: "account" | { host?: string; account?: string | null },
   ): Promise<string> {
     if (this.isReader(taskId)) return this.readerRead(taskId, input, through);
     return this.answer(taskId, ({ api }) => this.readOn(taskId, api, input), through);
@@ -546,7 +549,7 @@ export class GithubGatewayService {
   write(
     taskId: string,
     input: GithubWriteInput,
-    through?: "account" | { host: string },
+    through?: "account" | { host?: string; account?: string | null },
     integrationAllowed = false,
   ): Promise<string> {
     const reader = this.isReader(taskId);
@@ -1169,13 +1172,20 @@ export class GithubGatewayService {
    * lives where the app has no JSON API - kept on this computer, or on a
    * plain Git host (FI3-1571 pieces 3 and 4).
    */
-  private targetOf(taskId: string, through?: "account" | { host: string }): Target {
+  private targetOf(
+    taskId: string,
+    through?: "account" | { host?: string; account?: string | null },
+  ): Target {
     const task = this.options.tasks.get(taskId);
     if (!task) throw new ForgeError("not-found", "The task is no longer available.");
-    // The GitHub integration reaches GitHub itself, whatever the task's project is.
+    // The GitHub integration reaches GitHub itself with the row's account,
+    // whatever the task's project is.
     if (through)
       return {
-        ...this.accountTarget(through === "account" ? undefined : through.host),
+        ...this.accountTarget(
+          typeof through === "string" ? undefined : through.host,
+          typeof through === "string" ? undefined : through.account,
+        ),
         integration: true,
       };
     const repo = task.repoId ? this.options.repos.get(task.repoId) : undefined;
@@ -1568,7 +1578,7 @@ export class GithubGatewayService {
   private answer(
     taskId: string,
     run: (target: Target) => Promise<string>,
-    through?: "account" | { host: string },
+    through?: "account" | { host?: string; account?: string | null },
     propagate: boolean | "transient" = false,
   ): Promise<string> {
     return this.answerWith(() => this.targetOf(taskId, through), run, propagate);

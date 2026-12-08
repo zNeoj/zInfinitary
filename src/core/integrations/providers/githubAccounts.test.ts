@@ -12,12 +12,12 @@ import { githubIntegration } from "./github";
 function row(account: string | null) {
   const calls: string[] = [];
   const gateway: GithubIntegrationGateway = {
-    read: async (taskId, input) => {
-      calls.push(`task ${taskId} ${input.path}`);
+    read: async (taskId, input, through) => {
+      calls.push(`task ${taskId} ${through.account ?? "default"} ${input.path}`);
       return "[]";
     },
-    write: async (taskId, input) => {
-      calls.push(`task ${taskId} ${input.method} ${input.path}`);
+    write: async (taskId, input, through) => {
+      calls.push(`task ${taskId} ${through.account ?? "default"} ${input.method} ${input.path}`);
       return "{}";
     },
     readAsSeat: async (input, as) => {
@@ -77,12 +77,20 @@ describe("a GitHub account's integration row", () => {
       "panel panel-1 hubot /user",
       "panel panel-1 hubot POST /repos/a/b",
     ]);
+    // A task reaches GitHub through the row's own account too.
+    const task = { kind: "task", taskId: "task-1" } as never;
+    await second.ask(task);
+    await second.write(task);
+    expect(second.calls.slice(4)).toEqual([
+      "task task-1 hubot /user",
+      "task task-1 hubot POST /repos/a/b",
+    ]);
   });
 
   it("reads as the default account through the default row, and a task as itself as before", async () => {
     const first = row(null);
     await first.ask({ kind: "firstmate" });
     await first.ask({ kind: "task", taskId: "task-1" } as never);
-    expect(first.calls).toEqual(["seat default /user", "task task-1 /user"]);
+    expect(first.calls).toEqual(["seat default /user", "task task-1 default /user"]);
   });
 });
