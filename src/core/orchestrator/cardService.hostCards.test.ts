@@ -9,6 +9,7 @@ import {
   forgeSignInTitle,
   LOCAL_PROJECTS_UNAFFECTED,
 } from "@shared/forges";
+import * as m from "@shared/i18n/messages.generated";
 import { INTEGRATIONS_WORDS } from "@shared/integrations";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { setup } from "../../../tests/helpers/cardServiceHarness";
@@ -240,6 +241,13 @@ describe("host cards", () => {
     cards.hostCards.addForgeSignInCard("card-forge-first", "gitlab.com", "GitLab", 2, {
       reauth: false,
     });
+    // A held start's card carries the same line while its host holds several
+    // accounts: the code signs in the browser's account, not the one named.
+    cards.hostCards.addForgeSignInCard("card-forge-held-two", "github.com", "GitHub", 1, {
+      reauth: false,
+      account: "hubot",
+      otherAccounts: true,
+    });
     const signIn = (label: string, host = "github.com") => [
       {
         id: "sign-in",
@@ -271,6 +279,9 @@ describe("host cards", () => {
       actions: signIn(INTEGRATIONS_WORDS.open),
     });
     // A first sign-in names the task waiting for it, not a refusal.
+    expect(cards.get("card-forge-held-two")?.body).toBe(
+      `<p>A task for a project on GitHub · hubot is waiting for your sign-in. One pull request is waiting on it.</p><p>${m.cardForgeOtherAccount({ host: "GitHub · hubot" })}</p><p>Once you sign in, your first mate will retry starting the task. ${LOCAL_PROJECTS_UNAFFECTED}</p>`,
+    );
     expect(face(cards.get("card-forge-first"))).toMatchObject({
       title: forgeSignInTitle("GitLab", false),
       body: `<p>A task for a project on GitLab is waiting for your sign-in. 2 pull requests are waiting on it.</p><p>Once you sign in, your first mate will retry starting the task. ${LOCAL_PROJECTS_UNAFFECTED}</p>`,
@@ -291,6 +302,17 @@ describe("host cards", () => {
       meta: "GitHub · hubot",
       body: `<p>${forgeRefusedText("GitHub · hubot")}</p><p>${LOCAL_PROJECTS_UNAFFECTED}</p>`,
     });
+    // A host with more than one account says which one the code signs in.
+    cards.hostCards.addForgeSignInCard(
+      "card-forge-github.com:hubot-two",
+      "github.com",
+      "GitHub",
+      0,
+      { account: "hubot", otherAccounts: true },
+    );
+    expect(cards.get("card-forge-github.com:hubot-two")?.body).toBe(
+      `<p>${forgeRefusedText("GitHub · hubot")}</p><p>${m.cardForgeOtherAccount({ host: "GitHub · hubot" })}</p><p>${LOCAL_PROJECTS_UNAFFECTED}</p>`,
+    );
     cards.dispose();
   });
 

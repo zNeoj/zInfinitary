@@ -718,6 +718,7 @@
 "cardFilesSavedAll" = "已保存到“下载”中的文件夹 %1$@";
 "cardFilesShowAll" = "显示全部";
 "cardFilesShowFewer" = "收起";
+"cardForgeOtherAccount" = "%1$@ 会用浏览器中已打开的账户登录，所以在输入代码前，请先在那里切换到想要的账户。";
 "cardHeadingAfter" = "之后";
 "cardHeadingBefore" = "之前";
 "cardHeadingWhatChanged" = "改了什么";

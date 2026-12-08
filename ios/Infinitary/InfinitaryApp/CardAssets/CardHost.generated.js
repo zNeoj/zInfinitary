@@ -26721,6 +26721,36 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     }
     return `Show fewer`;
   }
+  function cardForgeOtherAccount(input2) {
+    const host = input2.host;
+    switch (currentLanguage()) {
+      case "ar":
+        return `يسجّل ${host} دخول الحساب المفتوح في متصفحك، لذا بدّل إلى الحساب الذي تريده هناك قبل كتابة الرمز.`;
+      case "de":
+        return `${host} meldet das Konto an, das in deinem Browser geöffnet ist. Wechsle dort zum gewünschten Konto, bevor du den Code eingibst.`;
+      case "es":
+        return `${host} inicia la sesión de la cuenta que tienes abierta en el navegador, así que cambia a la cuenta que quieras allí antes de escribir el código.`;
+      case "fr":
+        return `${host} connecte le compte ouvert dans votre navigateur ; basculez donc vers le compte voulu avant de saisir le code.`;
+      case "ja":
+        return `${host} はブラウザで開いているアカウントでサインインするので、コードを入力する前にそこで使いたいアカウントに切り替えてください。`;
+      case "ko":
+        return `${host}는 브라우저에 열려 있는 계정으로 로그인하므로, 코드를 입력하기 전에 그곳에서 원하는 계정으로 전환하세요.`;
+      case "pt-BR":
+        return `${host} entra com a conta que está aberta no seu navegador, então troque para a conta que você quer lá antes de digitar o código.`;
+      case "vi":
+        return `${host} đăng nhập bằng tài khoản đang mở trong trình duyệt, nên hãy chuyển sang tài khoản bạn muốn ở đó trước khi nhập mã.`;
+      case "zh-Hans":
+        return `${host} 会用浏览器中已打开的账户登录，所以在输入代码前，请先在那里切换到想要的账户。`;
+      case "zh-Hant":
+        return `${host} 會用瀏覽器中已開啟的帳號登入，所以在輸入代碼前，請先在那裡切換到想要的帳號。`;
+      case "en-XA":
+        return `[${host} šîĝñš îñ ţĥé áççöûñţ ýöûŕ ƀŕöŵšéŕ îš öþéñ ŵîţĥ, šö šŵîţçĥ ţö ţĥé áççöûñţ ýöû ŵáñţ ţĥéŕé ƀéƒöŕé ýöû ţýþé ţĥé çöðé. ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `${host}‮ signs in the account your browser is open with, so switch to the account you want there before you type the code.‬`;
+    }
+    return `${host} signs in the account your browser is open with, so switch to the account you want there before you type the code.`;
+  }
   function cardHeadingAfter() {
     switch (currentLanguage()) {
       case "ar":
@@ -168830,6 +168860,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     cardFilesSavedAll,
     cardFilesShowAll,
     cardFilesShowFewer,
+    cardForgeOtherAccount,
     cardHeadingAfter,
     cardHeadingBefore,
     cardHeadingWhatChanged,
@@ -173960,6 +173991,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     "cardFilesSavedAll": ["folder"],
     "cardFilesShowAll": [],
     "cardFilesShowFewer": [],
+    "cardForgeOtherAccount": ["host"],
     "cardHeadingAfter": [],
     "cardHeadingBefore": [],
     "cardHeadingWhatChanged": [],

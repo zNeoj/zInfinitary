@@ -1117,6 +1117,11 @@ export class ForgeSignIns {
     return this.usable(host, login)?.way;
   }
 
+  /** How many accounts one host holds: a card says who it signs in while more than one is here. */
+  accountCount(host: string): number {
+    return this.options.store.accounts(host).length;
+  }
+
   /** The person's Cancel: the code stops being asked about. */
   cancel(): void {
     this.starting?.abort.abort();

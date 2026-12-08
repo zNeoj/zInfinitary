@@ -135,6 +135,7 @@ export class StartSettle {
       });
       this.core.cards.hostCards.addForgeSignInCard(forgeSignInCardId(host), host, place, 0, {
         reauth: false,
+        otherAccounts: (this.core.options.forgeAccountCount?.(host) ?? 0) > 1,
       });
     }
     this.core.cards.scheduleBroadcast();

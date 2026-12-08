@@ -552,6 +552,12 @@ export type CrewSupervisorOptions = {
   /** Whether a stored review may be offered now. Absent in tests that publish unchecked. */
   reviewGate?: (taskId: string, reviewId: string) => Promise<string | undefined>;
   /**
+   * How many accounts one host holds, so a sign-in card says which account
+   * its code signs in while the host has more than one (docs/forge.md, "The
+   * one host card per account"). Absent where the home holds no sign-ins.
+   */
+  forgeAccountCount?: (host: string) => number;
+  /**
    * The captain's click on a `request_write` card (FI3-1571 piece 4): send
    * the kept write once, through the gateway. Absent where nothing can be
    * sent; the click then sends nothing.

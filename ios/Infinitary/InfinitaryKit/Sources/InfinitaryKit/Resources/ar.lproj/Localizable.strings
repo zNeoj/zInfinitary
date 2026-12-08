@@ -718,6 +718,7 @@
 "cardFilesSavedAll" = "حُفظ في التنزيلات في المجلد %1$@";
 "cardFilesShowAll" = "عرض الكل";
 "cardFilesShowFewer" = "عرض أقل";
+"cardForgeOtherAccount" = "يسجّل %1$@ دخول الحساب المفتوح في متصفحك، لذا بدّل إلى الحساب الذي تريده هناك قبل كتابة الرمز.";
 "cardHeadingAfter" = "بعد";
 "cardHeadingBefore" = "قبل";
 "cardHeadingWhatChanged" = "ما الذي تغيّر";

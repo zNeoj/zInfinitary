@@ -718,6 +718,7 @@
 "cardFilesSavedAll" = "enregistré dans Téléchargements, dans le dossier %1$@";
 "cardFilesShowAll" = "Tout afficher";
 "cardFilesShowFewer" = "Afficher moins";
+"cardForgeOtherAccount" = "%1$@ connecte le compte ouvert dans votre navigateur ; basculez donc vers le compte voulu avant de saisir le code.";
 "cardHeadingAfter" = "Après";
 "cardHeadingBefore" = "Avant";
 "cardHeadingWhatChanged" = "Ce qui a changé";

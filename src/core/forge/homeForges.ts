@@ -403,6 +403,7 @@ export function startHomeForges(options: {
             {
               cli: forgeSignIns.wayOf(change.host, change.login) === "cli",
               ...(change.login ? { account: change.login } : {}),
+              otherAccounts: forgeSignIns.accountCount(change.host) > 1,
             },
           );
         } else if (change.to === "ok") {

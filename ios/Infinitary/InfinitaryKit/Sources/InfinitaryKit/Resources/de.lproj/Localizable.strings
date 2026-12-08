@@ -718,6 +718,7 @@
 "cardFilesSavedAll" = "in „Downloads“ im Ordner %1$@ gesichert";
 "cardFilesShowAll" = "Alle anzeigen";
 "cardFilesShowFewer" = "Weniger anzeigen";
+"cardForgeOtherAccount" = "%1$@ meldet das Konto an, das in deinem Browser geöffnet ist. Wechsle dort zum gewünschten Konto, bevor du den Code eingibst.";
 "cardHeadingAfter" = "Nachher";
 "cardHeadingBefore" = "Vorher";
 "cardHeadingWhatChanged" = "Was sich geändert hat";

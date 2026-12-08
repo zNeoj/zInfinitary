@@ -327,6 +327,7 @@
   "cardFilesSavedAll": "حُفظ في التنزيلات في المجلد {folder}",
   "cardFilesShowAll": "عرض الكل",
   "cardFilesShowFewer": "عرض أقل",
+  "cardForgeOtherAccount": "يسجّل {host} دخول الحساب المفتوح في متصفحك، لذا بدّل إلى الحساب الذي تريده هناك قبل كتابة الرمز.",
   "cardHeadingAfter": "بعد",
   "cardHeadingBefore": "قبل",
   "cardHeadingWhatChanged": "ما الذي تغيّر",

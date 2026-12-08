@@ -276,6 +276,7 @@
   "cardFilesSavedAll": "guardado en Descargas en la carpeta {folder}",
   "cardFilesShowAll": "Mostrar todo",
   "cardFilesShowFewer": "Mostrar menos",
+  "cardForgeOtherAccount": "{host} inicia la sesión de la cuenta que tienes abierta en el navegador, así que cambia a la cuenta que quieras allí antes de escribir el código.",
   "cardHeadingAfter": "Después",
   "cardHeadingBefore": "Antes",
   "cardHeadingWhatChanged": "Qué cambió",

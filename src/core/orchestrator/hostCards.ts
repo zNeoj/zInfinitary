@@ -675,6 +675,7 @@ export function forgeSignInCard(
     cli?: boolean;
     there?: { deviceId: string; project: string; place: PlaceWords };
     account?: string;
+    otherAccounts?: boolean;
   } = {},
 ): HostCard {
   const there = options.there;
@@ -709,13 +710,17 @@ export function forgeSignInCard(
       : waitingChanges === 1
         ? " One pull request is waiting on it."
         : ` ${waitingChanges} pull requests are waiting on it.`;
+  // The code signs in whichever account the browser holds, so a host with more
+  // than one says so here, as the Add another account notice does.
+  const others =
+    options.otherAccounts === true ? `<p>${m.cardForgeOtherAccount({ host: shown })}</p>` : "";
   return hostCard({
     id,
     title: forgeSignInTitle(shown, reauth),
     meta: shown,
     body: reauth
-      ? `<p>${cli ? forgeCliRefusedText(shown) : forgeRefusedText(shown)}${waiting}</p><p>${LOCAL_PROJECTS_UNAFFECTED}</p>`
-      : `<p>A task for a project on ${shown} is waiting for your sign-in.${waiting}</p><p>Once you sign in, your first mate will retry starting the task. ${LOCAL_PROJECTS_UNAFFECTED}</p>`,
+      ? `<p>${cli ? forgeCliRefusedText(shown) : forgeRefusedText(shown)}${waiting}</p>${others}<p>${LOCAL_PROJECTS_UNAFFECTED}</p>`
+      : `<p>A task for a project on ${shown} is waiting for your sign-in.${waiting}</p>${others}<p>Once you sign in, your first mate will retry starting the task. ${LOCAL_PROJECTS_UNAFFECTED}</p>`,
 
     actions: [
       {
