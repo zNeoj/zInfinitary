@@ -212,6 +212,7 @@ An MCP server's keys move into Secrets too, and its Runs line keeps only referen
 GitHub's rows are the app's own github.com sign-ins, made and kept by the forge (`ForgeSignIns`, `docs/forge.md`), seen through the binding in `src/core/integrations/providers/github.ts`: one row per signed-in account, as a host of the person's own server already has one per host.
 The default account's row keeps the id `github` and the name GitHub, which every kept rule, approval and custom name knows; another account's id comes from its login (`githubAccountIntegrationId`) and its row reads "GitHub · grpaco", so signing one account out or checking one touches no other.
 A row exists exactly while its account's sign-in does, and removing the row signs that account out.
+A row's actions and event lookups reach GitHub with that row's own sign-in (`accountForge` names the account), so a second account's read or write is not the default account's: a task's own calls still go through its project's sign-in, as they always have.
 The binding declares its permanent identity, so the id `github`, the name GitHub and any saved custom name remain reserved even while signed out ("Names").
 An older connection already using a reserved name gets a distinct name automatically, as the captain chose on INF-882: for example GitHub MCP server.
 Settings explains the change directly below the renamed row, even while collapsed, and the crew's discovery and the first mate's roster carry the same explanation.

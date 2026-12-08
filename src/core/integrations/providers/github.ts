@@ -25,25 +25,33 @@ export type GithubIntegrationGateway = {
   /** A task's read or write, through the github.com sign-in whatever its project is. */
   read: (taskId: string, input: GithubReadInput, through: "account") => Promise<string>;
   write: (taskId: string, input: GithubWriteInput, through: "account") => Promise<string>;
-  /** The first mate's read: it has no task, so its calls count as the seat's own. */
-  readAsSeat: (input: GithubReadInput) => Promise<string>;
+  /**
+   * The first mate's read: it has no task, so its calls count as the seat's
+   * own. `account` is the row that asked, so a row other than the default
+   * reads as its own account.
+   */
+  readAsSeat: (input: GithubReadInput, account?: string | null) => Promise<string>;
   /**
    * The first mate's change, once the integration's approval let it run
    * (INF-1108): its calls count as the seat's own, under the same guards.
    */
-  writeAsSeat: (input: GithubWriteInput) => Promise<string>;
+  writeAsSeat: (input: GithubWriteInput, account?: string | null) => Promise<string>;
   /**
    * A panel's read and change (docs/integrations.md, "Panels"): a panel is
    * no task and no seat, so its calls spend no allowance. Without them a
    * panel's call is refused.
    */
-  readAsPanel?: (panel: string, input: GithubReadInput) => Promise<string>;
-  writeAsPanel?: (panel: string, input: GithubWriteInput) => Promise<string>;
+  readAsPanel?: (panel: string, input: GithubReadInput, account?: string | null) => Promise<string>;
+  writeAsPanel?: (
+    panel: string,
+    input: GithubWriteInput,
+    account?: string | null,
+  ) => Promise<string>;
   /**
    * An Automation rule's look at GitHub's events (`readForLook`), which
    * throws when it cannot read; without it the binding tells no events.
    */
-  readForLook?: (input: GithubReadInput) => Promise<string>;
+  readForLook?: (input: GithubReadInput, account?: string | null) => Promise<string>;
 };
 
 export type GithubIntegrationOptions = {
@@ -178,7 +186,9 @@ export function githubIntegration(
           description: api.description(action, label),
         }))
       : [];
-  const readForLook = api?.runEvents ? options.gateway.readForLook : undefined;
+  const lookRead = api?.runEvents ? options.gateway.readForLook : undefined;
+  // The row's own account, so a second account's row reads and writes as it.
+  const readForLook = lookRead ? (input: GithubReadInput) => lookRead(input, account) : undefined;
   const moved: MovedRepositories = new Map();
   return {
     kind: "github",
@@ -222,8 +232,8 @@ export function githubIntegration(
         return {
           text:
             action === "read"
-              ? await readAsPanel(caller.panel.key, input as GithubReadInput)
-              : await writeAsPanel(caller.panel.key, input as GithubWriteInput),
+              ? await readAsPanel(caller.panel.key, input as GithubReadInput, account)
+              : await writeAsPanel(caller.panel.key, input as GithubWriteInput, account),
         };
       }
       if (action === "read") {
@@ -232,14 +242,14 @@ export function githubIntegration(
           text:
             caller.kind === "task"
               ? await options.gateway.read(caller.taskId, read, "account")
-              : await options.gateway.readAsSeat(read),
+              : await options.gateway.readAsSeat(read, account),
         };
       }
       return {
         text:
           caller.kind === "task"
             ? await options.gateway.write(caller.taskId, input as GithubWriteInput, "account")
-            : await options.gateway.writeAsSeat(input as GithubWriteInput),
+            : await options.gateway.writeAsSeat(input as GithubWriteInput, account),
       };
     },
   };

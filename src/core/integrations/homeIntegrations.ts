@@ -141,11 +141,13 @@ export function startHomeIntegrations(options: {
         gateway: {
           read: (taskId, input, through) => githubGateway.read(taskId, input, through),
           write: (taskId, input, through) => githubGateway.write(taskId, input, through, true),
-          readAsSeat: (input) => githubGateway.readAsSeat(input),
-          writeAsSeat: (input) => githubGateway.writeAsSeat(input),
-          readAsPanel: (panel, input) => githubGateway.readAsPanel(panel, input),
-          writeAsPanel: (panel, input) => githubGateway.writeAsPanel(panel, input),
-          readForLook: (input) => githubGateway.readForLook(input),
+          readAsSeat: (input, account) => githubGateway.readAsSeat(input, undefined, account),
+          writeAsSeat: (input, account) => githubGateway.writeAsSeat(input, undefined, account),
+          readAsPanel: (panel, input, account) =>
+            githubGateway.readAsPanel(panel, input, undefined, account),
+          writeAsPanel: (panel, input, account) =>
+            githubGateway.writeAsPanel(panel, input, undefined, account),
+          readForLook: (input, account) => githubGateway.readForLook(input, undefined, account),
         },
         now,
       }),

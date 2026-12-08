@@ -143,38 +143,38 @@ export function startHomeForges(options: {
   // A host known by a sign-in on file, or a `.ghe.com` host by its name,
   // whose projects an earlier run stamped plain Git hosts.
   repos.stampKnownHosts(forgeSignIns.knownHosts());
-  const githubForge = (location: ForgeLocation) => {
+  const githubForge = (location: ForgeLocation, account?: string | null) => {
     const forgeHost = location.host ?? GITHUB_COM;
     return new GitHubForge(location, {
       fetch: githubReads,
       namingRule,
-      token: () => forgeSignIns.token(forgeHost),
+      token: () => forgeSignIns.token(forgeHost, account),
       apiBaseUrl: githubApiBaseFor(forgeHost, forgeEndpoints),
       onSignInRejected: () => forgeSignIns.rejected(forgeHost),
     });
   };
-  const gitlabForge = (location: ForgeLocation) => {
+  const gitlabForge = (location: ForgeLocation, account?: string | null) => {
     const forgeHost = location.host ?? "gitlab.com";
     return new GitLabForge(location, {
       namingRule,
-      token: () => forgeSignIns.token(forgeHost),
+      token: () => forgeSignIns.token(forgeHost, account),
       apiBaseUrl: gitlabApiBaseFor(forgeHost, forgeEndpoints),
       onSignInRejected: () => forgeSignIns.rejected(forgeHost),
     });
   };
-  const bitbucketForge = (location: ForgeLocation): Forge => {
+  const bitbucketForge = (location: ForgeLocation, account?: string | null): Forge => {
     const forgeHost = location.host ?? "bitbucket.org";
     // Any address but bitbucket.org is a Bitbucket Data Center server.
     if (forgeHost !== "bitbucket.org")
       return new DataCenterForge(location, {
         namingRule,
-        token: () => forgeSignIns.token(forgeHost),
+        token: () => forgeSignIns.token(forgeHost, account),
         serverUrl: bitbucketDataCenterBaseFor(forgeHost, forgeEndpoints),
         onSignInRejected: () => forgeSignIns.rejected(forgeHost),
       });
     return new BitbucketForge(location, {
       namingRule,
-      token: () => forgeSignIns.token(forgeHost),
+      token: () => forgeSignIns.token(forgeHost, account),
       apiBaseUrl: bitbucketApiBaseFor(forgeHost, forgeEndpoints),
       onSignInRejected: () => forgeSignIns.rejected(forgeHost),
     });
@@ -183,7 +183,10 @@ export function startHomeForges(options: {
   // public host and on the person's own server, and Bitbucket's, Cloud's at
   // bitbucket.org and Data Center's on a server. A kind with none here is a
   // plain Git host.
-  const kindForges: Record<ChangeRequestKind, (location: ForgeLocation) => Forge> = {
+  const kindForges: Record<
+    ChangeRequestKind,
+    (location: ForgeLocation, account?: string | null) => Forge
+  > = {
     github: githubForge,
     gitlab: gitlabForge,
     bitbucket: bitbucketForge,
@@ -321,14 +324,15 @@ export function startHomeForges(options: {
   return {
     signIns: forgeSignIns,
     forgeFor,
-    accountForge: (forgeHost = GITHUB_COM) => {
+    // `account` names another signed-in account of that host; none is the default, as every request names it.
+    accountForge: (forgeHost = GITHUB_COM, account = null) => {
       const kind =
         changeRequestHostAt(forgeHost)?.kind ??
         changeRequestKind(
           forgeSignIns.knownHosts().find((entry) => entry.host === forgeHost)?.kind,
         ) ??
         "github";
-      return kindForges[kind]({ kind, host: forgeHost, dir: "" });
+      return kindForges[kind]({ kind, host: forgeHost, dir: "" }, account);
     },
     access,
     changes,

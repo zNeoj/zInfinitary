@@ -198,7 +198,7 @@ export class GithubGatewayService {
       repos: RepoRegistry;
       forgeFor: (repo: ForgeRepo | undefined, fallbackDir?: string) => Forge;
       /** The github.com sign-in's forge, for a task whose project has no API, or none at all. */
-      accountForge?: (host?: string) => Forge;
+      accountForge?: (host?: string, account?: string | null) => Forge;
       /** The crewmate's check reading (`check_change` with no declaration). */
       readChecks: (taskId: string) => Promise<string>;
       now: () => number;
@@ -348,9 +348,9 @@ export class GithubGatewayService {
    * integration, docs/integrations.md): it has no task, so its calls count
    * against the seat's own allowance, under the same shape checks and caps.
    */
-  readAsSeat(input: GithubReadInput, host?: string): Promise<string> {
+  readAsSeat(input: GithubReadInput, host?: string, account?: string | null): Promise<string> {
     return this.answerWith(
-      () => this.accountTarget(host),
+      () => this.accountTarget(host, account),
       ({ api }) => this.readOn(SEAT_CALLS, api, input),
     );
   }
@@ -361,9 +361,9 @@ export class GithubGatewayService {
    * checks and answer cap, that throws when it cannot read, so the rule
    * keeps its place and waits.
    */
-  readForLook(input: GithubReadInput, host?: string): Promise<string> {
+  readForLook(input: GithubReadInput, host?: string, account?: string | null): Promise<string> {
     return this.answerWith(
-      () => this.accountTarget(host),
+      () => this.accountTarget(host, account),
       ({ api }) => this.readOn(LOOK_CALLS, api, input),
       true,
     );
@@ -378,26 +378,41 @@ export class GithubGatewayService {
    * default-branch moves keep the merge card, and an outcome lost after the
    * request left is unknown, never sent again.
    */
-  writeAsSeat(input: GithubWriteInput, host?: string): Promise<string> {
-    return this.writeAs(SEAT_CALLS, input, host);
+  writeAsSeat(input: GithubWriteInput, host?: string, account?: string | null): Promise<string> {
+    return this.writeAs(SEAT_CALLS, input, host, account);
   }
 
   /** A panel's read through the github.com sign-in: it spends no allowance (`PANEL_CALLS`). */
-  readAsPanel(panel: string, input: GithubReadInput, host?: string): Promise<string> {
+  readAsPanel(
+    panel: string,
+    input: GithubReadInput,
+    host?: string,
+    account?: string | null,
+  ): Promise<string> {
     return this.answerWith(
-      () => this.accountTarget(host),
+      () => this.accountTarget(host, account),
       ({ api }) => this.readOn(`${PANEL_CALLS}${panel}`, api, input),
     );
   }
 
   /** A panel's change, once its action's rule, a kept place or a click let it run, under the seat's own guards. */
-  writeAsPanel(panel: string, input: GithubWriteInput, host?: string): Promise<string> {
-    return this.writeAs(`${PANEL_CALLS}${panel}`, input, host);
+  writeAsPanel(
+    panel: string,
+    input: GithubWriteInput,
+    host?: string,
+    account?: string | null,
+  ): Promise<string> {
+    return this.writeAs(`${PANEL_CALLS}${panel}`, input, host, account);
   }
 
-  private writeAs(calls: string, input: GithubWriteInput, host?: string): Promise<string> {
+  private writeAs(
+    calls: string,
+    input: GithubWriteInput,
+    host?: string,
+    account?: string | null,
+  ): Promise<string> {
     return this.answerWith(
-      () => this.accountTarget(host),
+      () => this.accountTarget(host, account),
       async ({ api, forge }) => {
         if (input.file !== undefined)
           throw new ForgeError("refused", "A release file goes only through a task's own write.");
@@ -1174,8 +1189,9 @@ export class GithubGatewayService {
     throw new ForgeError("unsupported", "This project's host has no JSON API the app can reach.");
   }
 
-  private accountTarget(host?: string): Target {
-    const account = this.options.accountForge?.(host);
+  /** The forge one row calls through: its account's token, or the default's when it names none. */
+  private accountTarget(host?: string, login?: string | null): Target {
+    const account = this.options.accountForge?.(host, login);
     if (account?.api) return { api: account.api, forge: account, via: "account" };
     throw new ForgeError("unsupported", "The app has no GitHub connection to call.");
   }
