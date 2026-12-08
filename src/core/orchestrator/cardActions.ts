@@ -160,7 +160,11 @@ export class CardActions {
     this.writeAsks = new CardWriteAsks(core);
   }
 
-  finishForgeSignIn(host: string, name?: string, options?: { suppressWake?: boolean }): boolean {
+  finishForgeSignIn(
+    host: string,
+    name?: string,
+    options?: { suppressWake?: boolean; login?: string | null },
+  ): boolean {
     return this.forgeSignIns.finish(host, name, options);
   }
 

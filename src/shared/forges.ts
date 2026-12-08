@@ -75,6 +75,13 @@ export const forgeSignInViewSchema = z
   .object({
     /** The host name the sign-in is for, lower case ("github.com"). */
     host: z.string().min(1).max(253),
+    /**
+     * The account's login in lower case, where the host named it; absent or
+     * null until it has. A view from before this change reads the row as before.
+     */
+    account: z.string().max(100).nullable().optional(),
+    /** Whether this is the account the app uses when none is named; absent is a row from before. */
+    default: z.boolean().optional(),
     /** The person's word for the host ("GitHub", a GitHub Enterprise host's address). */
     name: z.string().min(1).max(64),
     /** Who the host says the person is; null until it has answered once. */
@@ -82,6 +89,12 @@ export const forgeSignInViewSchema = z
     state: forgeSignInStateSchema,
     commitIdentity: connectionIdentityViewSchema.optional(),
     identityRevision: z.string().length(64).optional(),
+    /**
+     * The identity an account's commits would carry until one is saved: the
+     * person's word for it, and GitHub's private address for the account
+     * (`<id>+<login>@users.noreply.github.com`), which never exposes a real one.
+     */
+    suggestedIdentity: commitIdentitySchema.optional(),
     /** How many of the person's projects live on this host. */
     projects: z.number().int().nonnegative(),
     /** When the sign-in was made. */
@@ -468,11 +481,29 @@ export function notSignedInText(name: string, host: string): string {
 }
 
 /**
- * The one host card for a sign-in where projects live: a singleton per host
- * on each computer, the home's own when `deviceId` is absent.
+ * The name one GitHub account is known by: its host alone for the default
+ * account, the host and its login for every other one. Cards, gates and the
+ * health log name an account this way, so a person with one account sees
+ * the same names as before.
  */
-export function forgeSignInCardId(host: string, deviceId?: string): string {
-  return ["card-forge", host, deviceId].filter((part) => part !== undefined).join("-");
+export function forgeAccountKey(host: string, login?: string | null): string {
+  return login ? `${host.toLowerCase()}:${login.toLowerCase()}` : host.toLowerCase();
+}
+
+/**
+ * The one host card for a sign-in where projects live: a singleton per
+ * account on each computer, the home's own when `deviceId` is absent. The
+ * default account's is the host's own card, as before.
+ */
+export function forgeSignInCardId(host: string, deviceId?: string, login?: string | null): string {
+  return ["card-forge", forgeAccountKey(host, login), deviceId]
+    .filter((part) => part !== undefined)
+    .join("-");
+}
+
+/** The gate a task waits behind for one account's sign-in where its project lives. */
+export function forgeSignInGateRef(host: string, login?: string | null): string {
+  return `forge-sign-in:${forgeAccountKey(host, login)}`;
 }
 
 /**

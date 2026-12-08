@@ -19,7 +19,7 @@ import type { InsideJobModels } from "./insideJob";
 import { OutsideReads } from "./outsideReads";
 import { PanelAsks } from "./panelAsks";
 import { forgeHostIntegration } from "./providers/forgeHosts";
-import { githubIntegration } from "./providers/github";
+import { githubAccountsIntegration } from "./providers/github";
 import { googleSetup } from "./providers/google/client";
 import { googleIntegration } from "./providers/google/googleIntegration";
 import { INBOX_ID, Inbox, launcherDataDir } from "./providers/inbox";
@@ -136,7 +136,7 @@ export function startHomeIntegrations(options: {
   const panelAsks = new PanelAsks(paths.integrationsDir);
   const integrations = new IntegrationsService({
     bindings: [
-      githubIntegration({
+      githubAccountsIntegration({
         signIns: forgeSignIns,
         gateway: {
           read: (taskId, input, through) => githubGateway.read(taskId, input, through),

@@ -26,7 +26,11 @@ export class CardForgeSignIns {
     if (host) this.pending.set(host, entry);
   }
 
-  finish(host: string, name?: string, options?: { suppressWake?: boolean }): boolean {
+  finish(
+    host: string,
+    name?: string,
+    options?: { suppressWake?: boolean; login?: string | null },
+  ): boolean {
     const key = host.trim().toLowerCase();
     const entry = this.pending.get(key);
     if (!entry) return false;
@@ -37,6 +41,7 @@ export class CardForgeSignIns {
         facts: {
           kind: "forge-sign-in",
           host: key,
+          ...(options?.login ? { login: options.login } : {}),
           name: name ?? computerForgeName(key),
           card: { id: entry.cardId, title: entry.cardTitle },
           actionLabel: entry.actionLabel,

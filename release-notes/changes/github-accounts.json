@@ -1,0 +1,23 @@
+{
+  "entries": [
+    {
+      "id": "github-accounts",
+      "kind": "feature",
+      "area": "settings",
+      "title": "Keep more than one GitHub account signed in at once",
+      "body": "Settings → Integrations can now hold more than one GitHub account at the same time. Choose Add another account, switch to the account you want in your browser, and enter the code: each account gets a row of its own, with its own commit identity and its own Use as default. Signing one account out leaves your other accounts exactly as they were, and a new account starts with GitHub's private email so your real address stays out of its commits.",
+      "picture": {
+        "dark": "github-accounts-dark.webp",
+        "light": "github-accounts-light.webp",
+        "alt": "Settings, Integrations: two GitHub rows, GitHub signed in as octo and GitHub · hubot, with the Add another account button under them"
+      },
+      "docsSite": [
+        "integrations"
+      ],
+      "provenance": {
+        "origin": "change"
+      }
+    }
+  ],
+  "exclusions": []
+}

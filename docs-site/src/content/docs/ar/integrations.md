@@ -6,6 +6,8 @@ source:
     "9267803a718b9a80"
   "#github-gitlab-github-enterprise-and-bitbucket":
     "aaf85f26d19f3420"
+  "#more-than-one-github-account":
+    "87bcd59fac2f13b2"
   "#google-gmail-calendar-drive-docs-and-sheets":
     "fc0d3e6655c274bc"
   "#mcp-servers":
@@ -76,6 +78,13 @@ description: ربط GitHub وGitLab وBitbucket وGoogle وخوادم MCP كي �
 راجع [حواسيبك الأخرى](/ar/your-other-computers/).
 
 يؤدي تسجيل الخروج من GitHub إلى إيقاف الاستنساخ الخاص وطلبات السحب حتى تسجّل الدخول مجددًا.
+
+## أكثر من حساب GitHub {#more-than-one-github-account}
+
+يمكنك إبقاء عدة حسابات GitHub مسجّلة الدخول في الوقت نفسه، ولكل حساب صفّه هنا.
+يعرض **إضافة حساب آخر** الرمز نفسه وسطرًا يجب تذكّره: يسجّل GitHub دخول الحساب المفتوح في متصفحك، لا الحساب الذي تختاره في Infinitary، لذا بدّل الحساب في صفحة GitHub قبل كتابة الرمز.
+في قائمة كل صف **استخدامه كافتراضي**، وهو الحساب الذي يستخدمه Infinitary حين لا يسمّي شيء غيره، و**هوية الالتزامات**، الاسم والبريد اللذان تحملهما التزاماته، و**تسجيل الخروج والإزالة**، الذي يترك حساباتك الأخرى كما هي.
+يبدأ الحساب الجديد بالبريد الخاص في GitHub، `id+name@users.noreply.github.com`، الذي يبقي عنوانك الحقيقي خارج الالتزامات.
 
 ## Google: Gmail وCalendar وDrive وDocs وSheets {#google-gmail-calendar-drive-docs-and-sheets}
 

@@ -48,6 +48,8 @@ export { forgeHostIntegration, forgeIntegrationId } from "./providers/forgeHosts
 export {
   type GithubIntegrationGateway,
   type GithubIntegrationOptions,
+  githubAccountIntegrationId,
+  githubAccountsIntegration,
   githubIntegration,
 } from "./providers/github";
 export { CALENDAR_ACTIONS, CALENDAR_CHANGED_EVENT } from "./providers/google/calendar";

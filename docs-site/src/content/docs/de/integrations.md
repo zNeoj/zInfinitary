@@ -6,6 +6,8 @@ source:
     "9267803a718b9a80"
   "#github-gitlab-github-enterprise-and-bitbucket":
     "aaf85f26d19f3420"
+  "#more-than-one-github-account":
+    "87bcd59fac2f13b2"
   "#google-gmail-calendar-drive-docs-and-sheets":
     "fc0d3e6655c274bc"
   "#mcp-servers":
@@ -76,6 +78,13 @@ Wenn ein anderer Computer Arbeit für dich ausführt, hat auch seine eigene GitH
 Siehe [Deine anderen Computer](/de/your-other-computers/).
 
 Wenn du dich bei GitHub abmeldest, funktionieren private Klone und Pull Requests erst wieder, wenn du dich erneut anmeldest.
+
+## Mehr als ein GitHub-Konto {#more-than-one-github-account}
+
+Du kannst mehrere GitHub-Konten gleichzeitig angemeldet lassen, jedes mit einer eigenen Zeile hier.
+**Weiteres Konto hinzufügen** zeigt denselben Code und eine Zeile zum Merken: GitHub meldet das Konto an, das in deinem Browser geöffnet ist, nicht das, das du in Infinitary wählst. Wechsle das Konto also auf GitHubs Seite, bevor du den Code eingibst.
+Das Menü jeder Zeile bietet **Als Standard verwenden**, das Konto, das Infinitary nutzt, wenn nichts ein anderes nennt, **Commit-Identität**, den Namen und die Adresse seiner Commits, und **Abmelden und entfernen**, das deine anderen Konten unberührt lässt.
+Ein neues Konto beginnt mit GitHubs privater Adresse, `id+name@users.noreply.github.com`, die deine echte Adresse aus Commits heraushält.
 
 ## Google: Gmail, Kalender, Drive, Docs und Tabellen {#google-gmail-calendar-drive-docs-and-sheets}
 

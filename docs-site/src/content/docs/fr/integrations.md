@@ -6,6 +6,8 @@ source:
     "9267803a718b9a80"
   "#github-gitlab-github-enterprise-and-bitbucket":
     "aaf85f26d19f3420"
+  "#more-than-one-github-account":
+    "87bcd59fac2f13b2"
   "#google-gmail-calendar-drive-docs-and-sheets":
     "fc0d3e6655c274bc"
   "#mcp-servers":
@@ -76,6 +78,13 @@ Si un autre ordinateur exécute du travail pour vous, sa propre connexion GitHub
 Voir [Vos autres ordinateurs](/fr/your-other-computers/).
 
 Se déconnecter de GitHub arrête les clonages privés et les demandes de tirage jusqu’à ce que vous vous reconnectiez.
+
+## Plusieurs comptes GitHub {#more-than-one-github-account}
+
+Vous pouvez garder plusieurs comptes GitHub connectés en même temps, chacun avec sa propre ligne ici.
+**Ajouter un autre compte** affiche le même code et une ligne à retenir : GitHub connecte le compte ouvert dans votre navigateur, pas celui que vous choisissez dans Infinitary ; basculez donc de compte sur la page de GitHub avant de saisir le code.
+Le menu de chaque ligne propose **Utiliser par défaut**, le compte qu'Infinitary utilise quand rien n'en nomme un autre, **Identité des commits**, le nom et l'adresse que portent ses commits, et **Se déconnecter et supprimer**, qui laisse vos autres comptes intacts.
+Un nouveau compte commence avec l'adresse privée de GitHub, `id+name@users.noreply.github.com`, qui garde votre adresse réelle hors des commits.
 
 ## Google : Gmail, Agenda, Drive, Docs et Sheets {#google-gmail-calendar-drive-docs-and-sheets}
 

@@ -424,7 +424,17 @@ export const signInChannels = {
       commitIdentitySchema.nullable(),
       z.string().length(64),
       DEVICE,
+      // The account, in lower case; nothing names the default account.
+      z.string().min(1).max(100).optional(),
     ]),
+    response: forgesViewSchema,
+  },
+  // The account the app uses when nothing names one: its login, and no file moves.
+  "inf:forges:default-account": {
+    effect: "change",
+    surface: "core",
+    reach: "views",
+    request: z.tuple([z.string().min(1).max(253), z.string().min(1).max(100), DEVICE]),
     response: forgesViewSchema,
   },
   // A second element signs a computer that runs work out of its own sign-in
@@ -433,7 +443,12 @@ export const signInChannels = {
     effect: "change",
     surface: "core",
     reach: "views",
-    request: z.tuple([z.string().min(1).max(253), DEVICE]),
+    request: z.tuple([
+      z.string().min(1).max(253),
+      DEVICE,
+      // The account, in lower case; nothing signs out the default account.
+      z.string().min(1).max(100).optional(),
+    ]),
     response: forgesViewSchema,
   },
   // The person's open proposed changes where their projects live, read

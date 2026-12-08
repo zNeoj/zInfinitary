@@ -14,6 +14,7 @@ import {
   type ForgeRenewal,
   type ForgeServer,
   type ForgeSignInProvider,
+  type ForgeSignInRecord,
   ForgeSignInStore,
   ForgeSignIns,
   type ForgeWhoAmI,
@@ -95,7 +96,7 @@ describe("the store", () => {
     expect(existsSync(join(root, "github.com"))).toBe(false);
   });
 
-  it("keeps attribution across renewal but not across accounts on the same connection address", () => {
+  it("keeps attribution across a renewal, and gives a newly added account none", () => {
     const { store } = harness(scripted({}));
     const host = "github.com";
     const record = { token: "stub", scopes: [], createdAt: 5, login: "octo" };
@@ -109,11 +110,11 @@ describe("the store", () => {
     expect(() => store.setCommitIdentity(host, null, commitIdentityRevision(record))).toThrow(
       "connection",
     );
-    store.replace(host, { ...record, login: "another-account" });
-    expect(() => store.setCommitIdentity(host, null, commitIdentityRevision(record))).toThrow(
-      "connection",
-    );
-    expect(store.commitIdentity(host)).toBeNull();
+    // Another account joins beside this one and starts with no identity of
+    // its own; the first account keeps the one it had.
+    store.replace(host, { ...record, token: "other-stub", login: "another-account" });
+    expect(store.commitIdentity(host, "another-account")).toBeNull();
+    expect(store.commitIdentity(host)).toEqual(identity);
   });
 
   it("keeps an unknown login's identity through discovery but rejects edits from its old row", async () => {
@@ -162,6 +163,8 @@ describe("signing in", () => {
     expect(view.signIns).toEqual([
       {
         host: "github.com",
+        account: "octo",
+        default: true,
         name: "GitHub",
         login: "octo",
         state: "ok",
@@ -172,7 +175,9 @@ describe("signing in", () => {
       },
     ]);
     expect(store.read("github.com")).toMatchObject({ token: "gho_new", login: "octo" });
-    expect(changes).toEqual([{ host: "github.com", name: "GitHub", from: "none", to: "ok" }]);
+    expect(changes).toEqual([
+      { host: "github.com", login: null, name: "GitHub", from: "none", to: "ok" },
+    ]);
     expect(JSON.stringify(pushed)).not.toContain("gho_new");
   });
 
@@ -274,7 +279,9 @@ describe("signing in", () => {
     signIns.signOut("github.com");
     expect(existsSync(join(root, "github.com"))).toBe(false);
     expect(signIns.view().signIns).toEqual([]);
-    expect(changes).toEqual([{ host: "github.com", name: "GitHub", from: "unknown", to: "none" }]);
+    expect(changes).toEqual([
+      { host: "github.com", login: null, name: "GitHub", from: "unknown", to: "none" },
+    ]);
   });
 });
 
@@ -303,7 +310,7 @@ describe("health, through the five rules", () => {
     await signIns.checkHealth();
     expect(signIns.view().signIns[0]?.state).toBe("needs_reauth");
     expect(changes).toEqual([
-      { host: "github.com", name: "GitHub", from: "unknown", to: "needs_reauth" },
+      { host: "github.com", login: null, name: "GitHub", from: "unknown", to: "needs_reauth" },
     ]);
   });
 
@@ -421,12 +428,12 @@ describe("the health log", () => {
     const file = join(h.root, HEALTH_LOG);
     const text = readFileSync(file, "utf8");
     expect(text.trimEnd().split("\n")).toEqual([
-      "2026-09-24T19:16:00.000Z github.com sign-in none -> ok (signed in, answered 200)",
-      "2026-09-24T21:03:00.000Z github.com sign-in ok -> needs_reauth (answered 401)",
-      "2026-09-24T21:04:00.000Z github.com sign-in needs_reauth -> unavailable (503)",
-      "2026-09-24T21:05:00.000Z github.com sign-in unavailable -> ok (answered 200)",
-      "2026-09-25T08:00:00.000Z github.com sign-in unknown -> needs_reauth (answered 401)",
-      "2026-09-25T08:01:00.000Z github.com sign-in needs_reauth -> none (signed out)",
+      "2026-09-24T19:16:00.000Z github.com:octo sign-in none -> ok (signed in, answered 200)",
+      "2026-09-24T21:03:00.000Z github.com:octo sign-in ok -> needs_reauth (answered 401)",
+      "2026-09-24T21:04:00.000Z github.com:octo sign-in needs_reauth -> unavailable (503)",
+      "2026-09-24T21:05:00.000Z github.com:octo sign-in unavailable -> ok (answered 200)",
+      "2026-09-25T08:00:00.000Z github.com:octo sign-in unknown -> needs_reauth (answered 401)",
+      "2026-09-25T08:01:00.000Z github.com:octo sign-in needs_reauth -> none (signed out)",
     ]);
     expect(text).not.toContain("gho_never_logged");
     expect(statSync(file).mode & 0o777).toBe(0o600);
@@ -465,12 +472,12 @@ describe("the health log", () => {
 
     const text = readFileSync(join(h.root, HEALTH_LOG), "utf8");
     expect(text.trimEnd().split("\n")).toEqual([
-      "2026-09-24T19:30:00.000Z github.com app start: signed in since 2026-09-24T19:16:00.000Z",
-      "2026-09-24T19:30:00.000Z github.com sign-in unknown -> ok (answered 200)",
-      "2026-09-24T23:00:00.000Z github.com app quit: signed in since 2026-09-24T19:16:00.000Z, last read ok",
-      "2026-09-25T09:52:10.000Z github.com app start: signed in since 2026-09-24T19:16:00.000Z",
-      "2026-09-25T09:52:10.000Z github.com sign-in unknown -> needs_reauth (answered 401)",
-      "2026-09-25T09:53:00.000Z github.com sign-in needs_reauth -> none (signed out)",
+      "2026-09-24T19:30:00.000Z github.com:octo app start: signed in since 2026-09-24T19:16:00.000Z",
+      "2026-09-24T19:30:00.000Z github.com:octo sign-in unknown -> ok (answered 200)",
+      "2026-09-24T23:00:00.000Z github.com:octo app quit: signed in since 2026-09-24T19:16:00.000Z, last read ok",
+      "2026-09-25T09:52:10.000Z github.com:octo app start: signed in since 2026-09-24T19:16:00.000Z",
+      "2026-09-25T09:52:10.000Z github.com:octo sign-in unknown -> needs_reauth (answered 401)",
+      "2026-09-25T09:53:00.000Z github.com:octo sign-in needs_reauth -> none (signed out)",
       "2026-09-25T09:53:00.000Z github.com app quit: not signed in",
     ]);
     expect(text).not.toContain("gho_never_logged");
@@ -488,8 +495,8 @@ describe("the health log", () => {
     writeFileSync(join(h.root, "github.com", "sign-in.json"), "{broken");
     await signIns.checkHealth();
     expect(readFileSync(join(h.root, HEALTH_LOG), "utf8").trimEnd().split("\n")).toEqual([
-      "1970-01-01T00:00:01.000Z github.com sign-in unknown -> unavailable (200, unreadable answer)",
-      "1970-01-01T00:00:01.000Z github.com sign-in unavailable -> unknown (the sign-in file is unreadable)",
+      "1970-01-01T00:00:01.000Z github.com:octo sign-in unknown -> unavailable (200, unreadable answer)",
+      "1970-01-01T00:00:01.000Z github.com sign-in unknown -> unknown (the sign-in file is unreadable)",
     ]);
   });
 
@@ -506,7 +513,7 @@ describe("the health log", () => {
     const lines = readFileSync(file, "utf8").trimEnd().split("\n");
     expect(statSync(file).size).toBeLessThanOrEqual(HEALTH_LOG_MAX_BYTES / 2);
     expect(lines.at(-1)).toBe(
-      "1970-01-01T00:00:01.000Z github.com sign-in unknown -> needs_reauth (answered 401)",
+      "1970-01-01T00:00:01.000Z github.com:octo sign-in unknown -> needs_reauth (answered 401)",
     );
     expect(lines).not.toContain(old[0]);
     expect(lines.slice(0, -1).every((line) => old.includes(line))).toBe(true);
@@ -647,7 +654,7 @@ describe("a short-lived sign-in renews itself (the owner's sign-in, dead eight h
     });
     expect(statSync(file).mode & 0o777).toBe(0o600);
     expect(h.log()).toEqual([
-      "2026-09-24T19:16:00.000Z github.com sign-in none -> ok (signed in, answered 200, short-lived until 2026-09-25T03:16:00.000Z)",
+      "2026-09-24T19:16:00.000Z github.com:octo sign-in none -> ok (signed in, answered 200, short-lived until 2026-09-25T03:16:00.000Z)",
     ]);
   });
 
@@ -672,10 +679,10 @@ describe("a short-lived sign-in renews itself (the owner's sign-in, dead eight h
     expect(h.changes.some((change) => change.to === "needs_reauth")).toBe(false);
     expect(h.renewed).toEqual(["github.com"]);
     expect(h.log().slice(1)).toEqual([
-      "2026-09-24T20:50:00.000Z github.com app quit: signed in since 2026-09-24T19:16:00.000Z, short-lived until 2026-09-25T03:16:00.000Z, last read ok",
-      "2026-09-25T16:52:10.000Z github.com app start: signed in since 2026-09-24T19:16:00.000Z, short-lived until 2026-09-25T03:16:00.000Z",
-      "2026-09-25T16:52:10.000Z github.com sign-in renewed, short-lived until 2026-09-26T00:52:10.000Z",
-      "2026-09-25T16:52:10.000Z github.com sign-in unknown -> ok (answered 200, after a renewal)",
+      "2026-09-24T20:50:00.000Z github.com:octo app quit: signed in since 2026-09-24T19:16:00.000Z, short-lived until 2026-09-25T03:16:00.000Z, last read ok",
+      "2026-09-25T16:52:10.000Z github.com:octo app start: signed in since 2026-09-24T19:16:00.000Z, short-lived until 2026-09-25T03:16:00.000Z",
+      "2026-09-25T16:52:10.000Z github.com:octo sign-in renewed, short-lived until 2026-09-26T00:52:10.000Z",
+      "2026-09-25T16:52:10.000Z github.com:octo sign-in unknown -> ok (answered 200, after a renewal)",
     ]);
   });
 
@@ -736,8 +743,8 @@ describe("a short-lived sign-in renews itself (the owner's sign-in, dead eight h
     await h.signIns.checkHealth();
     expect(h.github.refreshes).toEqual(["ghr_1"]);
     expect(h.log().slice(-2)).toEqual([
-      "2026-09-25T09:52:10.000Z github.com sign-in renewal refused (bad_refresh_token)",
-      "2026-09-25T09:52:10.000Z github.com sign-in ok -> needs_reauth (answered 401, the renewal was refused (bad_refresh_token))",
+      "2026-09-25T09:52:10.000Z github.com:octo sign-in renewal refused (bad_refresh_token)",
+      "2026-09-25T09:52:10.000Z github.com:octo sign-in ok -> needs_reauth (answered 401, the renewal was refused (bad_refresh_token))",
     ]);
   });
 
@@ -909,12 +916,20 @@ describe("a key sign-in to a host on the person's own server", () => {
     });
     expect(h.known).toEqual([{ host: "github.corp.example", kind: "github" }]);
     expect(h.changes).toEqual([
-      { host: "github.corp.example", name: "github.corp.example", from: "none", to: "ok" },
+      {
+        host: "github.corp.example",
+        login: null,
+        name: "github.corp.example",
+        from: "none",
+        to: "ok",
+      },
     ]);
     const view = signIns.view();
     expect(view.signIns).toEqual([
       {
         host: "github.corp.example",
+        account: "mona",
+        default: true,
         name: "github.corp.example",
         login: "mona",
         state: "ok",
@@ -941,7 +956,7 @@ describe("a key sign-in to a host on the person's own server", () => {
     const log = readFileSync(join(h.root, HEALTH_LOG), "utf8");
     expect(log).not.toContain(KEY);
     expect(log).toContain(
-      "github.corp.example sign-in none -> ok (signed in with a key, answered 200)",
+      "github.corp.example:mona sign-in none -> ok (signed in with a key, answered 200)",
     );
   });
 
@@ -1029,6 +1044,7 @@ describe("a key sign-in to a host on the person's own server", () => {
     expect(signIns.stateOf("github.corp.example")).toBe("needs_reauth");
     expect(h.changes.at(-1)).toEqual({
       host: "github.corp.example",
+      login: null,
       name: "github.corp.example",
       from: "ok",
       to: "needs_reauth",
@@ -1145,6 +1161,8 @@ describe("a sign-in through GitHub CLI", () => {
     expect(signIns.view().signIns).toEqual([
       {
         host: "github.com",
+        account: "octo",
+        default: true,
         name: "GitHub",
         login: "octo",
         state: "ok",
@@ -1155,11 +1173,13 @@ describe("a sign-in through GitHub CLI", () => {
         way: "cli",
       },
     ]);
-    expect(h.changes).toEqual([{ host: "github.com", name: "GitHub", from: "none", to: "ok" }]);
+    expect(h.changes).toEqual([
+      { host: "github.com", login: null, name: "GitHub", from: "none", to: "ok" },
+    ]);
     expect(await signIns.token("github.com")).toBe(CLI_TOKEN);
     expect(JSON.stringify(h.pushed)).not.toContain(CLI_TOKEN);
     expect(readFileSync(join(h.root, HEALTH_LOG), "utf8")).toContain(
-      "github.com sign-in none -> ok (signed in through GitHub CLI, answered 200)",
+      "github.com:octo sign-in none -> ok (signed in through GitHub CLI, answered 200)",
     );
   });
 
@@ -1364,5 +1384,128 @@ describe("a sign-in through GitHub CLI", () => {
       const pass = ask("Password for 'https://x-access-token@github.com': ");
       expect([pass.status, pass.stdout]).toEqual([0, `${CLI_TOKEN}\n`]);
     });
+  });
+});
+
+describe("several accounts on one host", () => {
+  const first = { token: "gho_first", scopes: ["repo"], login: "octo", createdAt: 5 };
+  const second = { token: "gho_second", scopes: ["repo"], login: "grpaco", createdAt: 6 };
+
+  it("keeps the first account in the host's own file and adds another in a folder of its own", () => {
+    const { root, store } = harness(scripted({}));
+    store.write("github.com", first);
+    store.replace("github.com", second);
+    // The file every earlier build and the git helper reads is still the first account's.
+    expect(store.read("github.com")).toMatchObject({ token: "gho_first", login: "octo" });
+    expect(store.read("github.com", "grpaco")).toMatchObject({
+      token: "gho_second",
+      login: "grpaco",
+    });
+    const accounts = join(root, "github.com", "accounts");
+    expect(statSync(accounts).mode & 0o777).toBe(0o700);
+    expect(statSync(join(accounts, "grpaco")).mode & 0o777).toBe(0o700);
+    expect(statSync(join(accounts, "grpaco", "sign-in.json")).mode & 0o777).toBe(0o600);
+    expect(store.accounts("github.com")).toEqual([
+      { login: "octo", default: true },
+      { login: "grpaco", default: false },
+    ]);
+  });
+
+  it("renews the same login in its own file and keeps that account's identity", () => {
+    const { store } = harness(scripted({}));
+    store.write("github.com", first);
+    store.replace("github.com", second);
+    const identity = { name: "Paco", email: "paco@example.invalid" };
+    const saved = store.read("github.com", "grpaco") as ForgeSignInRecord;
+    store.setCommitIdentity("github.com", identity, commitIdentityRevision(saved), "grpaco");
+    store.replace("github.com", { ...second, token: "gho_second_again" });
+    expect(store.read("github.com", "grpaco")).toMatchObject({ token: "gho_second_again" });
+    expect(store.commitIdentity("github.com", "grpaco")).toEqual(identity);
+    // The other account is untouched, and keeps no identity of its own.
+    expect(store.read("github.com")).toMatchObject({ token: "gho_first" });
+    expect(store.commitIdentity("github.com")).toBeNull();
+  });
+
+  it("signs out one account without touching the other, and the host only once none is left", () => {
+    const { root, store } = harness(scripted({}));
+    store.write("github.com", first);
+    store.replace("github.com", second);
+    store.remove("github.com", "grpaco");
+    expect(existsSync(join(root, "github.com", "accounts", "grpaco"))).toBe(false);
+    expect(store.read("github.com")).toMatchObject({ token: "gho_first" });
+    expect(store.accounts("github.com")).toEqual([{ login: "octo", default: true }]);
+    store.remove("github.com");
+    expect(existsSync(join(root, "github.com"))).toBe(false);
+  });
+
+  it("keeps the other accounts when the host's own account is the one signed out", () => {
+    const { root, store } = harness(scripted({}));
+    store.write("github.com", first);
+    store.replace("github.com", second);
+    store.remove("github.com", "octo");
+    expect(existsSync(join(root, "github.com", "sign-in.json"))).toBe(false);
+    expect(store.read("github.com")).toMatchObject({ token: "gho_second" });
+    expect(store.accounts("github.com")).toEqual([{ login: "grpaco", default: true }]);
+  });
+
+  it("names another account the default without moving a file", () => {
+    const { root, store, service } = harness(scripted({}));
+    store.write("github.com", first);
+    store.replace("github.com", second);
+    store.setDefault("github.com", "grpaco");
+    expect(store.read("github.com")).toMatchObject({ token: "gho_second" });
+    expect(store.read("github.com", "octo")).toMatchObject({ token: "gho_first" });
+    expect(
+      JSON.parse(readFileSync(join(root, "github.com", "sign-in.json"), "utf8")),
+    ).toMatchObject({ token: "gho_first" });
+    expect(readFileSync(join(root, "github.com", "default-account"), "utf8")).toContain("grpaco");
+    expect(
+      service()
+        .view()
+        .signIns.map((row) => [row.account, row.default]),
+    ).toEqual([
+      ["grpaco", true],
+      ["octo", false],
+    ]);
+  });
+
+  it("reads a host's own file as one default account, as every earlier build left it", () => {
+    const { root, store, service } = harness(scripted({}));
+    mkdirSync(join(root, "github.com"), { recursive: true, mode: 0o700 });
+    writeFileSync(
+      join(root, "github.com", "sign-in.json"),
+      `${JSON.stringify({ token: "gho_old", scopes: [], login: "octo", createdAt: 1 })}\n`,
+      { mode: 0o600 },
+    );
+    expect(store.namedDefault("github.com")).toBeNull();
+    expect(store.accounts("github.com")).toEqual([{ login: "octo", default: true }]);
+    const rows = service().view().signIns;
+    expect(rows).toHaveLength(1);
+    expect(rows[0]).toMatchObject({ account: "octo", default: true, login: "octo" });
+  });
+
+  it("health and the log name the account that changed, never the other", async () => {
+    let answer = "ok";
+    const h = harness(
+      scripted({
+        whoAmI: async (token) =>
+          answer === "ok"
+            ? { state: "ok", login: token === "gho_second" ? "grpaco" : "octo" }
+            : { state: "rejected" },
+      }),
+    );
+    h.store.write("github.com", first);
+    h.store.replace("github.com", second);
+    const signIns = h.service();
+    await signIns.checkHealth();
+    expect(h.store.read("github.com")).toMatchObject({ login: "octo" });
+    expect(h.store.read("github.com", "grpaco")).toMatchObject({ login: "grpaco" });
+    answer = "rejected";
+    await signIns.checkHealth();
+    expect(signIns.stateOf("github.com", "grpaco")).toBe("needs_reauth");
+    expect(signIns.stateOf("github.com")).toBe("needs_reauth");
+    const log = readFileSync(join(h.root, HEALTH_LOG), "utf8");
+    expect(log).toContain("github.com:octo sign-in ok -> needs_reauth");
+    expect(log).toContain("github.com:grpaco sign-in ok -> needs_reauth");
   });
 });

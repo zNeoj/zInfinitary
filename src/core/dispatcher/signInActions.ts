@@ -23,6 +23,7 @@ type SignInActionChannel = Extract<
   | "inf:forges:sign-in-cli"
   | "inf:forges:cancel"
   | "inf:forges:commit-identity"
+  | "inf:forges:default-account"
   | "inf:forges:sign-out"
 >;
 
@@ -111,12 +112,27 @@ export function signInActionHandlers(
       await at(deviceId).forges.cancel();
       return services.forges.view();
     },
-    "inf:forges:commit-identity": async (host, identity, revision, deviceId) => {
-      await at(deviceId).forges.setCommitIdentity(host, identity, revision);
+    // An account is this home's own until another computer keeps accounts of
+    // its own (`docs/forge.md`, "A computer's own sign-in"): its rows are set
+    // on that computer, and asking here for one refuses rather than guessing.
+    "inf:forges:commit-identity": async (host, identity, revision, deviceId, account) => {
+      if (deviceId && account)
+        throw new Error("Another computer's GitHub accounts are set on that computer.");
+      if (deviceId) await at(deviceId).forges.setCommitIdentity(host, identity, revision);
+      else await services.forges.setCommitIdentity(host, identity, revision, account);
       return services.forges.view();
     },
-    "inf:forges:sign-out": async (host, deviceId) => {
-      await at(deviceId).forges.signOut(host);
+    "inf:forges:default-account": async (host, account, deviceId) => {
+      if (deviceId)
+        throw new Error("Another computer's GitHub accounts are chosen on that computer.");
+      services.forges.setDefaultAccount(host, account);
+      return services.forges.view();
+    },
+    "inf:forges:sign-out": async (host, deviceId, account) => {
+      if (deviceId && account)
+        throw new Error("Another computer's GitHub accounts are signed out on that computer.");
+      if (deviceId) await at(deviceId).forges.signOut(host);
+      else await services.forges.signOut(host, account);
       return services.forges.view();
     },
   };

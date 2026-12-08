@@ -6,6 +6,8 @@ source:
     "9267803a718b9a80"
   "#github-gitlab-github-enterprise-and-bitbucket":
     "aaf85f26d19f3420"
+  "#more-than-one-github-account":
+    "87bcd59fac2f13b2"
   "#google-gmail-calendar-drive-docs-and-sheets":
     "fc0d3e6655c274bc"
   "#mcp-servers":
@@ -76,6 +78,13 @@ Infinitary 如何用它克隆项目和提交改动，请参阅[项目](/zh-hans/
 请参阅[你的其他电脑](/zh-hans/your-other-computers/)。
 
 退出 GitHub 登录后，私有仓库的克隆和拉取请求都会停止，直到你重新登录。
+
+## 多个 GitHub 账户 {#more-than-one-github-account}
+
+你可以同时让多个 GitHub 账户保持登录，每个账户在这里有自己的行。
+**添加其他账户** 会显示同一个代码和一行需要记住的话：GitHub 会用浏览器中已打开的账户登录，而不是你在 Infinitary 里选择的账户，所以在输入代码前，请先在 GitHub 的页面上切换账户。
+每行的菜单有 **设为默认**（没有任何账户被指定时 Infinitary 使用的账户）、**提交身份**（该账户的提交所使用的名字和邮箱），以及 **退出并移除**（你的其他账户保持原样）。
+新账户从 GitHub 的私人邮箱 `id+name@users.noreply.github.com` 开始，这样真实地址不会出现在提交中。
 
 ## Google：Gmail、Calendar、云端硬盘、文档和表格 {#google-gmail-calendar-drive-docs-and-sheets}
 

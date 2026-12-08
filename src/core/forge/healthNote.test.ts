@@ -9,6 +9,7 @@ describe("the feed line a sign-in's health change writes", () => {
   // As forges/health.log recorded it: "gitlab.com sign-in ok -> unavailable (could not reach host)".
   const gitlabOut: ForgeHealthChange = {
     host: "gitlab.com",
+    login: null,
     name: "GitLab",
     from: "ok",
     to: "unavailable",
@@ -30,6 +31,7 @@ describe("the feed line a sign-in's health change writes", () => {
   it("records fresh and re-authenticated sign-ins without firing on startup health checks", () => {
     const githubSignedIn: ForgeHealthChange = {
       host: "github.com",
+      login: null,
       name: "GitHub",
       from: "none",
       to: "ok",
