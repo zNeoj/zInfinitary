@@ -62,6 +62,27 @@ describe("ipc contract", () => {
     ).toEqual(["card-findings", "lifecycle-findings", "released-answer"]);
   });
 
+  // A person names an account and no computer: the window bridge carries the
+  // omitted middle argument as `null`, so signing that account out or saving
+  // its identity must parse rather than be refused as malformed.
+  it("reads an account request's absent computer as absent", () => {
+    expect(parseInvokeRequest("inf:forges:sign-out", ["github.com", null, "hubot"])).toEqual([
+      "github.com",
+      undefined,
+      "hubot",
+    ]);
+    const identity = { name: "hubot", email: "7007+hubot@users.noreply.github.com" };
+    expect(
+      parseInvokeRequest("inf:forges:commit-identity", [
+        "github.com",
+        identity,
+        "a".repeat(64),
+        null,
+        "hubot",
+      ]),
+    ).toEqual(["github.com", identity, "a".repeat(64), undefined, "hubot"]);
+  });
+
   it("accepts a well-formed healthcheck response", () => {
     const parsed = invokeContract["inf:app:healthcheck"].response.parse({
       ok: true,
@@ -638,6 +659,7 @@ describe("ipc contract", () => {
       "inf:forges:cancel",
       "inf:forges:changes",
       "inf:forges:commit-identity",
+      "inf:forges:default-account",
       "inf:forges:list",
       "inf:forges:projects",
       "inf:forges:projects-listed",
