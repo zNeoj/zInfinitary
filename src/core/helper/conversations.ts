@@ -21,6 +21,7 @@ import { defaultClaudeConfigDir } from "../claude/claudeQuota";
 import { createClaudeSessionFactory } from "../claude/session";
 import { protectedPlaces } from "../files/fileReach";
 import { ForgeSignInStore } from "../forge";
+import { projectAccountIn } from "../forge/projectsFile";
 import { captureLoginPath, hostEnv } from "../hostEnv";
 import { JobManager } from "../jobs/jobManager";
 import { Ticker } from "../orchestrator/ticker";
@@ -369,7 +370,12 @@ export async function startConversations(options: {
     tasks,
     copies,
     commitName: (cwd, taskId) =>
-      sessionCommitName(cwd, { taskId }, (host) => forgeStore.commitIdentity(host)),
+      sessionCommitName(
+        cwd,
+        { taskId },
+        (host, account) => forgeStore.commitIdentity(host, account),
+        (host, project) => projectAccountIn(forgeStore.root, host, project.owner, project.name),
+      ),
     secretRunsDir,
     personal: new PersonalCopy(join(options.dataDir, "personal")),
     ...(options.source ? { source: options.source } : {}),

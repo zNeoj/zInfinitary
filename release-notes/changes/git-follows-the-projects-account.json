@@ -1,0 +1,19 @@
+{
+  "entries": [
+    {
+      "id": "git-follows-the-projects-account",
+      "kind": "improvement",
+      "area": "projects",
+      "title": "Clones, pushes and commits use the project's GitHub account",
+      "body": "With more than one GitHub account signed in, a project's clone, push and fetch sign in as the account its page names, and the commits the crew makes for it carry that account's commit identity. A project of your other account never reaches GitHub as the first one, and you choose no account for any single command. An account that cannot answer stops the command and says so, rather than falling back to your default account.",
+      "noPicture": "No screen changes: the account a project's page already shows now also signs that project's clones and pushes and writes its commits.",
+      "docsSite": [
+        "integrations"
+      ],
+      "provenance": {
+        "origin": "change"
+      }
+    }
+  ],
+  "exclusions": []
+}

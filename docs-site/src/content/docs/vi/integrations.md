@@ -7,7 +7,7 @@ source:
   "#github-gitlab-github-enterprise-and-bitbucket":
     "aaf85f26d19f3420"
   "#more-than-one-github-account":
-    "75ac2e0153cd435d"
+    "3f9297c4526407c6"
   "#google-gmail-calendar-drive-docs-and-sheets":
     "fc0d3e6655c274bc"
   "#mcp-servers":
@@ -90,6 +90,7 @@ Mỗi dự án cũng nêu tài khoản mà pull request, kiểm tra và hợp nh
 Trang của dự án trong **Cài đặt → Dự án** hiện một hàng tài khoản GitHub khi có hai tài khoản đã đăng nhập, và cả khi tài khoản đã lưu chưa đăng nhập: tài khoản sở hữu kho lưu trữ, tài khoản duy nhất đọc được nó, hoặc tài khoản mặc định khi nhiều tài khoản đọc được, và bạn có thể chọn tài khoản khác ở đó bất cứ lúc nào.
 Khi thêm dự án, kho lưu trữ của host được liệt kê một lần cho mỗi tài khoản, nên thêm từ danh sách của tài khoản nào thì bản sao được clone bằng tài khoản đó.
 
+Git cũng theo tài khoản đó: sao chép, đẩy và kéo một dự án đăng nhập bằng tài khoản mà trang của nó nêu, và commit của thủy thủ mang danh tính commit của tài khoản đó, nên dự án của tài khoản kia không bao giờ lên GitHub như tài khoản thứ nhất.
 ## Google: Gmail, Lịch, Drive, Tài liệu và Trang tính {#google-gmail-calendar-drive-docs-and-sheets}
 
 Google là một đăng nhập duy nhất cho Gmail, Lịch, Drive, Tài liệu và Trang tính.

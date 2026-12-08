@@ -7,7 +7,7 @@ source:
   "#github-gitlab-github-enterprise-and-bitbucket":
     "aaf85f26d19f3420"
   "#more-than-one-github-account":
-    "75ac2e0153cd435d"
+    "3f9297c4526407c6"
   "#google-gmail-calendar-drive-docs-and-sheets":
     "fc0d3e6655c274bc"
   "#mcp-servers":
@@ -90,6 +90,7 @@ Infinitary 如何用它來複製專案、提出變更，請看 [專案](/zh-hant
 登入了兩個帳號時，**設定 → 專案**中的專案頁面會顯示 GitHub 帳號一列；儲存的帳號未登入時也會顯示：儲存庫的擁有者、唯一能讀取它的帳號，或是在多個帳號都能讀取時你的預設帳號，而且你隨時可以在那裡選擇另一個。
 新增專案時，其主機的儲存庫會依帳號各列出一次，因此從某個帳號的清單新增的專案會用該帳號複製。
 
+Git 也跟隨同一個帳號：複製、推送和拉取專案時，會用專案頁面指定的帳號登入，船員所做的提交帶有該帳號的提交身分，因此你另一個帳號的專案永遠不會以第一個帳號的身分進入 GitHub。
 ## Google：Gmail、日曆、雲端硬碟、文件和試算表 {#google-gmail-calendar-drive-docs-and-sheets}
 
 Google 用一個登入同時連結 Gmail、日曆、雲端硬碟、文件和試算表。

@@ -6,7 +6,7 @@ import { resolve } from "node:path";
 import { pipeline } from "node:stream/promises";
 import { cutText } from "@shared/textCut";
 import { RENAMED_FROM_LIMIT, UNPUSHED_LIMIT, type Unpushed } from "@shared/workCopies";
-import { bundledGit, gitHelperResetParameters, hostEnv } from "../hostEnv";
+import { bundledGit, gitHostParameters, hostEnv } from "../hostEnv";
 import { atUtilityQos } from "../utilityQos";
 import { runGitProcess } from "./gitProcess";
 
@@ -352,7 +352,7 @@ async function runGit(
       GIT_CONFIG_PARAMETERS: [
         "'commit.gpgsign=false'",
         "'core.hooksPath=/dev/null'",
-        ...gitHelperResetParameters(),
+        ...gitHostParameters(),
       ].join(" "),
     },
   });

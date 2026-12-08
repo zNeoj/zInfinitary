@@ -100,7 +100,7 @@ import {
 } from "../session/tools";
 import { changeRecoveryCheck, sameNames } from "../session/workRecovery";
 import { HANDOVER_IN_DIR_NAME } from "../tasks/handoverFiles";
-import { type CommitName, withCommitName } from "../workspace/commitName";
+import { type SessionCommit, withCommitName } from "../workspace/commitName";
 import { heldAccountLeavesOut, LEFT_OUT_HERE, type OwnAccounts } from "./ownAccounts";
 import { keepOrdered, type PersonalCopy } from "./personalCopy";
 import type { PlacedTaskState, PlacedTasks } from "./placedTasks";
@@ -220,7 +220,7 @@ export type SessionHostOptions = {
    * copy here as it opens (`workspace/commitName.ts`). Absent, as in tests
    * with no real git, the shell carries none.
    */
-  commitName?: (cwd: string, taskId: string) => Promise<CommitName>;
+  commitName?: (cwd: string, taskId: string) => Promise<SessionCommit>;
   /**
    * This computer's task channel and its task browsers (docs/task-browser.md,
    * "On another computer"): a conversation whose task the home says has a

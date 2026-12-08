@@ -7,7 +7,7 @@ source:
   "#github-gitlab-github-enterprise-and-bitbucket":
     "aaf85f26d19f3420"
   "#more-than-one-github-account":
-    "75ac2e0153cd435d"
+    "3f9297c4526407c6"
   "#google-gmail-calendar-drive-docs-and-sheets":
     "fc0d3e6655c274bc"
   "#mcp-servers":
@@ -90,6 +90,7 @@ GitHub에서 로그아웃하면 다시 로그인할 때까지 비공개 복제�
 **설정 → 프로젝트**의 프로젝트 페이지에는 두 계정으로 로그인하면 GitHub 계정 행이 나타나며, 저장한 계정이 로그인되어 있지 않을 때도 나타납니다. 저장소의 소유자, 저장소를 읽을 수 있는 유일한 계정, 여러 계정이 읽을 수 있을 때는 기본 계정이 표시되며 언제든지 다른 계정을 고를 수 있습니다.
 프로젝트를 추가하면 그 호스트의 저장소가 계정마다 한 번씩 나열되므로, 어떤 계정의 목록에서 추가한 프로젝트는 그 계정으로 복제됩니다.
 
+Git도 같은 계정을 따릅니다. 프로젝트를 복제하거나 밀어 올리거나 가져올 때 그 페이지가 지정한 계정으로 로그인하고, 선원의 커밋은 그 계정의 커밋 신원을 지니므로, 다른 계정의 프로젝트가 첫 번째 계정으로 GitHub에 올라가는 일은 없습니다.
 ## Google: Gmail, Calendar, 드라이브, 문서, 스프레드시트 {#google-gmail-calendar-drive-docs-and-sheets}
 
 Google은 로그인 하나로 Gmail, Calendar, 드라이브, 문서, 스프레드시트를 함께 써요.

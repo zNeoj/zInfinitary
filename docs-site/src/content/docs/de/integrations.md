@@ -7,7 +7,7 @@ source:
   "#github-gitlab-github-enterprise-and-bitbucket":
     "aaf85f26d19f3420"
   "#more-than-one-github-account":
-    "75ac2e0153cd435d"
+    "3f9297c4526407c6"
   "#google-gmail-calendar-drive-docs-and-sheets":
     "fc0d3e6655c274bc"
   "#mcp-servers":
@@ -90,6 +90,7 @@ Jedes Projekt nennt außerdem das Konto, das seine Pull Requests, Prüfungen und
 Seine Seite unter **Einstellungen → Projekte** zeigt eine GitHub-Konto-Zeile, sobald zwei Konten angemeldet sind, und auch, solange das gespeicherte Konto nicht angemeldet ist: das Konto, dem das Repository gehört, das einzige, das es lesen kann, oder dein Standardkonto, wenn mehrere es können; dort kannst du jederzeit ein anderes wählen.
 Beim Hinzufügen eines Projekts werden die Repositories seines Hosts einmal je Konto aufgelistet, sodass ein Projekt aus der Liste eines Kontos mit diesem Konto geklont wird.
 
+Git folgt demselben Konto: Klonen, Hochladen und Abrufen eines Projekts melden das Konto an, das seine Seite nennt, und die Commits der Crew tragen die Commit-Identität dieses Kontos – ein Projekt deines anderen Kontos geht also nie als das erste an GitHub.
 ## Google: Gmail, Kalender, Drive, Docs und Tabellen {#google-gmail-calendar-drive-docs-and-sheets}
 
 Google ist eine Anmeldung für Gmail, Kalender, Drive, Docs und Tabellen.
