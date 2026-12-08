@@ -356,7 +356,7 @@ export function DeviceForgeRows({ onAny }: { onAny?: (any: boolean) => void } = 
                     onSignIn={() => signIn(row)}
                     onAddAnother={
                       row.signIn &&
-                      kindByName(row.host) === "github" &&
+                      (row.server?.kind === "github" || kindByName(row.host) === "github") &&
                       devices.find((entry) => entry.deviceId === device.deviceId)?.forgeAccounts ===
                         true
                         ? () => signIn(row, { another: true })

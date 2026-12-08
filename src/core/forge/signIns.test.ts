@@ -189,6 +189,41 @@ describe("signing in", () => {
     expect(JSON.stringify(pushed)).not.toContain("gho_new");
   });
 
+  it("adds another account beside the default when the host names the new login", async () => {
+    const { store, pushed, service } = harness(
+      scripted({
+        wait: async () => ({ outcome: "signed-in", token: "gho_hubot", scopes: [] }),
+        whoAmI: async () => ({ state: "ok", login: "hubot" }),
+      }),
+    );
+    store.write("github.com", { token: "gho_octo", scopes: [], login: "octo", createdAt: 1 });
+    await service().signIn("github.com", { another: true });
+    const view = await pushedWhere(pushed, (next) => next.signIns.length === 2);
+    expect(
+      view.signIns.map(({ login, default: isDefault }) => ({ login, default: isDefault })),
+    ).toEqual([
+      { login: "octo", default: true },
+      { login: "hubot", default: false },
+    ]);
+    expect(store.read("github.com")).toMatchObject({ token: "gho_octo", login: "octo" });
+    expect(store.read("github.com", "hubot")).toMatchObject({ token: "gho_hubot" });
+  });
+
+  it("refuses another account the host does not name, keeping the default", async () => {
+    const { store, pushed, service } = harness(
+      scripted({
+        wait: async () => ({ outcome: "signed-in", token: "gho_unknown", scopes: [] }),
+        whoAmI: async () => ({ state: "unavailable", reason: "GitHub answered 502" }),
+      }),
+    );
+    store.write("github.com", { token: "gho_octo", scopes: [], login: "octo", createdAt: 1 });
+    await service().signIn("github.com", { another: true });
+    const view = await pushedWhere(pushed, (next) => next.flow === null && next.ended !== null);
+    expect(view.ended).toEqual({ host: "github.com", end: "failed" });
+    expect(store.read("github.com")).toMatchObject({ token: "gho_octo", login: "octo" });
+    expect(store.accounts("github.com")).toEqual([{ login: "octo", default: true }]);
+  });
+
   it("says the code expired, and offers nothing else", async () => {
     const { pushed, store, service } = harness(
       scripted({ wait: async () => ({ outcome: "expired" }) }),

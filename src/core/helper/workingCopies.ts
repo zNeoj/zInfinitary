@@ -226,6 +226,23 @@ export class WorkingCopies {
       const source = base ? await this.workspaceOf(base.task) : undefined;
       if (base && !source) throw new Error("The source task has no working copy here.");
       checkPushOrigin(project);
+      // The project's account rides into its clone's git and into this
+      // computer's own projects file, so its fetch, push and sessions answer
+      // as that account (`docs/forge.md`, "The project's account").
+      const account = project?.account?.trim().toLowerCase() || null;
+      if (project) {
+        if (account) {
+          await this.rememberAccount(project.origin, account);
+          // A fork's push address answers as the same account, so its own
+          // project entry must name it too (`docs/forge.md`, "The project's account").
+          if (project.pushOrigin) await this.rememberAccount(project.pushOrigin, account);
+        } else {
+          // Back on the default account: an entry naming the old one would
+          // still answer for this project, so it is removed.
+          await this.forgetAccount(project.origin);
+          if (project.pushOrigin) await this.forgetAccount(project.pushOrigin);
+        }
+      }
       if (project && !base) {
         const existing = await this.workspaceOf(task);
         if (existing?.branch && (!branch || branch === existing.branch)) {
@@ -261,23 +278,6 @@ export class WorkingCopies {
           }
           await this.forgetSavedNames(existing.repoDir);
           return { dir: existing.cwd, branch: existing.branch, cloned: false };
-        }
-      }
-      // The project's account rides into its clone's git and into this
-      // computer's own projects file, so its fetch, push and sessions answer
-      // as that account (`docs/forge.md`, "The project's account").
-      const account = project?.account?.trim().toLowerCase() || null;
-      if (project) {
-        if (account) {
-          await this.rememberAccount(project.origin, account);
-          // A fork's push address answers as the same account, so its own
-          // project entry must name it too (`docs/forge.md`, "The project's account").
-          if (project.pushOrigin) await this.rememberAccount(project.pushOrigin, account);
-        } else {
-          // Back on the default account: an entry naming the old one would
-          // still answer for this project, so it is removed.
-          await this.forgetAccount(project.origin);
-          if (project.pushOrigin) await this.forgetAccount(project.pushOrigin);
         }
       }
       const repo = source

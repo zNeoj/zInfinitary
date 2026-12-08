@@ -4,16 +4,17 @@ import { join } from "node:path";
 /**
  * The projects file in each forge host's folder (`docs/forge.md`, "The
  * project's account"): which account a project's git answers with, read by
- * `resources/git-askpass` alone and written here alone - never by a shell,
- * never per call. It holds logins, no token, and nothing it prints reaches a
- * person.
+ * `resources/git-askpass` and by a session's account (`projectAccountIn`).
+ * On this Mac `homeForges.ts` writes it from the registry; on a computer
+ * that runs work the prepare order writes or removes one entry
+ * (`WorkingCopies`), never a shell and never per call. It holds logins, no
+ * token, and nothing it prints reaches a person.
  *
  *   userData/forges/<host>/projects.json   0600 { "owner/name": "login" }
  *
  * The keys are `owner/name` in lower case without `.git`, one entry to a
- * line, which is what the helper reads. The app rebuilds each host's file
- * from the registry (`homeForges.ts`), so a stale entry lives only until the
- * next write.
+ * line, which is what the helper reads. Each side writes its own file from
+ * its own rows, so a stale entry lives only until the next write.
  */
 export const PROJECTS_FILE = "projects.json";
 

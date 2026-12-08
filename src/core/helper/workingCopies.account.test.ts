@@ -1,8 +1,9 @@
 import { execFileSync } from "node:child_process";
-import { readFileSync } from "node:fs";
+import { createHash } from "node:crypto";
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { createServer, type Server } from "node:https";
 import type { AddressInfo } from "node:net";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { scratchDir } from "../../../tests/helpers/scratchDirs";
 import { ForgeSignInStore } from "../forge";
@@ -150,6 +151,53 @@ describe("a computer's clone of a project's own account", () => {
     ).rejects.toBeInstanceOf(ForgeAuthRequiredError);
     expect(host.auths).toContain("x-access-token:gho_octo");
     expect(host.auths.join("\n")).not.toContain("gho_hubot");
+  });
+
+  it("writes the account before reusing a working copy already here", async () => {
+    const at = computer(1);
+    // A project where it lives, and this computer's bare clone of it already
+    // at the name the clone would use, so prepare reuses it without a network.
+    const root = scratchDir("infinitary-copies-reuse-");
+    const local = join(root, "origin.git");
+    execFileSync("git", ["init", "--quiet", "--bare", "--initial-branch=main", local]);
+    const seed = join(root, "seed");
+    execFileSync("git", ["clone", "--quiet", local, seed]);
+    writeFileSync(join(seed, "README.md"), "# website\n");
+    execFileSync("git", ["-C", seed, "add", "-A"]);
+    execFileSync("git", [
+      "-C",
+      seed,
+      "-c",
+      "user.name=Builder",
+      "-c",
+      "user.email=builder@example.invalid",
+      "commit",
+      "--quiet",
+      "-m",
+      "chore: start",
+    ]);
+    execFileSync("git", ["-C", seed, "push", "--quiet", "origin", "HEAD:main"]);
+    const cloneDir = join(
+      at.dataDir,
+      "repos",
+      createHash("sha256").update(at.origin).digest("hex").slice(0, 16),
+    );
+    mkdirSync(dirname(cloneDir), { recursive: true });
+    execFileSync("git", ["clone", "--quiet", "--bare", local, cloneDir]);
+    execFileSync("git", ["-C", cloneDir, "remote", "set-url", "origin", at.origin]);
+
+    const made = await at.copies.prepare("t-reuse", { origin: at.origin, account: "hubot" });
+    expect(existsSync(made.dir)).toBe(true);
+    expect(projectsOf(join(at.dataDir, "forges"), LOCAL)).toEqual({
+      "octo/website": "hubot",
+    });
+
+    // A later prepare finds the copy already there; the account still reaches
+    // the file its session reads, before the early return.
+    await at.copies.prepare("t-reuse", { origin: at.origin, account: "ghost" });
+    expect(projectsOf(join(at.dataDir, "forges"), LOCAL)).toEqual({
+      "octo/website": "ghost",
+    });
   });
 
   it("removes the project's account when it goes back to the default", async () => {
