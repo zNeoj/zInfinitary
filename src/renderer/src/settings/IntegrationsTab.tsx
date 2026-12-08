@@ -678,15 +678,14 @@ export function IntegrationsTab() {
                 }
                 onUseAsDefault={
                   integration.kind === "github" && forge && forge.default === false && forge.account
-                    ? () => {
-                        setError(null);
-                        window.infinitary.forges
-                          .setDefaultAccount(INTEGRATIONS_SIGN_IN_HOST, forge.account as string)
-                          .then(setForges)
-                          .catch((caught: unknown) =>
-                            setError(caught instanceof Error ? caught.message : String(caught)),
+                    ? () =>
+                        change(async () => {
+                          await window.infinitary.forges.setDefaultAccount(
+                            INTEGRATIONS_SIGN_IN_HOST,
+                            forge.account as string,
                           );
-                      }
+                          return window.infinitary.integrations.list();
+                        })
                     : undefined
                 }
                 onIdentity={

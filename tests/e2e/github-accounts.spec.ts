@@ -88,6 +88,12 @@ test("a second GitHub account signs in beside the first, and each row speaks for
     .poll(() => readFileSync(join(userDataDir, "forges", "github.com", "default-account"), "utf8"))
     .toContain(STUB_SECOND_LOGIN);
   expect(JSON.parse(readFileSync(ownFile, "utf8")).login).toBe(STUB_LOGIN);
+  // The rows answer the move on screen, not only in the view: the account
+  // that is now default is the row titled "GitHub" and wears the badge,
+  // and the account that was default is named by its login.
+  await expect(rows.filter({ hasText: /Default/i })).toContainText(STUB_SECOND_LOGIN);
+  await expect(rows.filter({ hasText: `GitHub · ${STUB_LOGIN}` })).toHaveCount(1);
+  await expect(rows.filter({ hasText: `GitHub · ${STUB_SECOND_LOGIN}` })).toHaveCount(0);
   const view = await page.evaluate(() => window.infinitary.forges.list());
   expect(
     view.signIns
