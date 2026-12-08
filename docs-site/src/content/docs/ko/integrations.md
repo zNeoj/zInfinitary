@@ -5,7 +5,7 @@ source:
   "#where-integrations-live":
     "9267803a718b9a80"
   "#github-gitlab-github-enterprise-and-bitbucket":
-    "aaf85f26d19f3420"
+    "3519e13b04ecffce"
   "#more-than-one-github-account":
     "3f9297c4526407c6"
   "#google-gmail-calendar-drive-docs-and-sheets":
@@ -75,6 +75,7 @@ Infinitary가 이 로그인으로 프로젝트를 복제하고 변경을 제안�
 작업의 분기, 끌어오기 요청, 검사, 병합은 대신 프로젝트의 설정을 따라요.
 
 다른 컴퓨터가 선장님 대신 일을 실행한다면, 그곳에서 복제하고 푸시하는 그 컴퓨터 자체의 GitHub 로그인도 여기에 줄로 보여요.
+그곳에 로그인한 GitHub 계정마다 줄이 하나씩 있고, 줄의 **다른 계정 추가**로 그곳에 두 번째 계정을 로그인할 수 있어서 다른 계정의 프로젝트도 그 컴퓨터에서 실행할 수 있어요.
 [다른 컴퓨터](/ko/your-other-computers/)를 보세요.
 
 GitHub에서 로그아웃하면 다시 로그인할 때까지 비공개 복제와 끌어오기 요청이 멈춰요.

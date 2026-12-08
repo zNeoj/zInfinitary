@@ -719,6 +719,7 @@
 "cardFilesShowAll" = "عرض الكل";
 "cardFilesShowFewer" = "عرض أقل";
 "cardForgeOtherAccount" = "يسجّل %1$@ دخول الحساب المفتوح في متصفحك، لذا بدّل إلى الحساب الذي تريده هناك قبل كتابة الرمز.";
+"cardForgeSignInAs" = "تسجيل الدخول باسم %1$@ %2$@";
 "cardHeadingAfter" = "بعد";
 "cardHeadingBefore" = "قبل";
 "cardHeadingWhatChanged" = "ما الذي تغيّر";

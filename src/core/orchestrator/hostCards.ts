@@ -680,11 +680,16 @@ export function forgeSignInCard(
 ): HostCard {
   const there = options.there;
   if (there) {
-    const title = forgeSignInTitle(name, false, there.place.where);
+    // A project's own account reads in the title: "Sign in as grpaco on Mac
+    // mini", so a person sees which account that computer still needs
+    // (`computer-forge-accounts`).
+    const title = options.account
+      ? m.cardForgeSignInAs({ account: options.account, where: there.place.where })
+      : forgeSignInTitle(name, false, there.place.where);
     return hostCard({
       id,
       title,
-      meta: there.place.label,
+      meta: options.account ? `${there.place.label} · ${options.account}` : there.place.label,
       body: deviceForgeSignInBody(there.project, there.place, name),
       actions: [
         {
@@ -694,7 +699,11 @@ export function forgeSignInCard(
           effect: {
             kind: "open",
             target: "projects",
-            forgeSignInOn: { deviceId: there.deviceId, host },
+            forgeSignInOn: {
+              deviceId: there.deviceId,
+              host,
+              ...(options.account ? { account: options.account } : {}),
+            },
           },
         },
       ],

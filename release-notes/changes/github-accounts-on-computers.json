@@ -1,0 +1,23 @@
+{
+  "entries": [
+    {
+      "id": "github-accounts-on-computers",
+      "kind": "feature",
+      "area": "projects",
+      "title": "Your work computers use each project's own GitHub account",
+      "body": "A computer that runs work can hold every GitHub account you use, one row each with its own commit identity, and Add another account on a row signs a second account in there. A project whose changes go through another account now clones, pushes and commits on that computer as that account. While it cannot, the task waits with a card naming the account and that computer, and one Sign in starts that account there without sending this computer's sign-in.",
+      "picture": {
+        "dark": "github-accounts-on-computers-dark.webp",
+        "light": "github-accounts-on-computers-light.webp",
+        "alt": "Settings, Integrations: two GitHub rows for the same work computer, GitHub · octo marked Default and GitHub · hubot, each with its Signed in badge, its line saying where it runs, and its Commit identity line"
+      },
+      "docsSite": [
+        "integrations"
+      ],
+      "provenance": {
+        "origin": "change"
+      }
+    }
+  ],
+  "exclusions": []
+}

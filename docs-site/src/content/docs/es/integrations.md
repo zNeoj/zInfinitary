@@ -5,7 +5,7 @@ source:
   "#where-integrations-live":
     "9267803a718b9a80"
   "#github-gitlab-github-enterprise-and-bitbucket":
-    "aaf85f26d19f3420"
+    "3519e13b04ecffce"
   "#more-than-one-github-account":
     "3f9297c4526407c6"
   "#google-gmail-calendar-drive-docs-and-sheets":
@@ -75,6 +75,7 @@ Son las que usan tu primer oficial y tu tripulación para consultar cosas o actu
 La rama de una tarea, su solicitud de incorporación de cambios, sus comprobaciones y su fusión siguen en cambio los ajustes de tu proyecto.
 
 Si otra computadora hace trabajo para ti, su propio inicio de sesión de GitHub, para clonar e insertar ahí, también tiene una fila aquí.
+Cada cuenta de GitHub con sesión iniciada ahí tiene su propia fila, y **Agregar otra cuenta** en una fila inicia otra cuenta ahí, para que un proyecto de tu otra cuenta también pueda ejecutarse en esa computadora.
 Consulta [Tus otras computadoras](/es/your-other-computers/).
 
 Cerrar sesión en GitHub detiene los clones privados y las solicitudes de incorporación de cambios hasta que vuelvas a iniciar sesión.

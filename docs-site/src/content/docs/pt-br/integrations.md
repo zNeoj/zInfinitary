@@ -5,7 +5,7 @@ source:
   "#where-integrations-live":
     "9267803a718b9a80"
   "#github-gitlab-github-enterprise-and-bitbucket":
-    "aaf85f26d19f3420"
+    "3519e13b04ecffce"
   "#more-than-one-github-account":
     "3f9297c4526407c6"
   "#google-gmail-calendar-drive-docs-and-sheets":
@@ -75,6 +75,7 @@ São elas que seu imediato e sua tripulação usam para consultar coisas ou agir
 O branch de uma tarefa, a solicitação de pull dela, as verificações e a mesclagem seguem os ajustes do seu projeto.
 
 Se outro computador roda trabalho para você, o login do GitHub dele, para clonar e fazer push ali, também tem uma linha aqui.
+Cada conta do GitHub conectada ali tem a própria linha, e **Adicionar outra conta** em uma linha conecta uma segunda conta ali, para que um projeto da sua outra conta também rode nesse computador.
 Veja [Seus outros computadores](/pt-br/your-other-computers/).
 
 Sair do GitHub interrompe clones privados e solicitações de pull até você fazer login de novo.

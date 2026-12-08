@@ -61,6 +61,50 @@ describe("a computer's own GitHub row", () => {
     });
   });
 
+  // ZINF-4 part 4: a computer that keeps several accounts of one host gets
+  // one row for each, each named by its own login.
+  it("draws one row per account a computer reports, its default among them", () => {
+    const rows = deviceForgeRows([
+      computer({
+        deviceId: "mini",
+        forgeAccounts: true,
+        signIns: {
+          providers: [],
+          accounts: [],
+          quota: null,
+          forges: {
+            signIns: [
+              {
+                host: "github.com",
+                account: "octo",
+                default: true,
+                name: "GitHub",
+                login: "octo",
+                state: "ok",
+                since: 1,
+              },
+              {
+                host: "github.com",
+                account: "hubot",
+                default: false,
+                name: "GitHub",
+                login: "hubot",
+                state: "ok",
+                since: 2,
+              },
+            ],
+            hosts: [GITHUB],
+          },
+        },
+      }),
+    ]);
+    expect(rows.map((row) => row.account)).toEqual(["octo", "hubot"]);
+    expect(rows.map((row) => computerForgeRowView(row).title)).toEqual([
+      "GitHub · octo",
+      "GitHub · hubot",
+    ]);
+  });
+
   it("says a computer is out of reach, and draws nothing for one that never said its hosts", () => {
     const rows = deviceForgeRows([
       computer({ deviceId: "mini", reach: "out-of-reach" }),

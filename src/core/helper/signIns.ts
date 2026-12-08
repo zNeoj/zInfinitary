@@ -221,7 +221,11 @@ export class SignInHost {
         const [forge] = request as SignInOrderRequest<"inf:sign-ins:forge">;
         // Asked again: it is already running.
         if (this.forging !== forge.signInId)
-          this.forge(forge.signInId, (step) => this.options.forges.start(forge.host, step));
+          this.forge(forge.signInId, (step) =>
+            this.options.forges.start(forge.host, step, {
+              ...(forge.another ? { another: true } : {}),
+            }),
+          );
         return { ok: true };
       }
       case "inf:sign-ins:forge-cli": {
@@ -242,15 +246,15 @@ export class SignInHost {
         return { ok: true };
       }
       case "inf:sign-ins:commit-identity": {
-        const [host, identity, revision] =
+        const [host, identity, revision, account] =
           request as SignInOrderRequest<"inf:sign-ins:commit-identity">;
-        this.options.forges.setCommitIdentity(host, identity, revision);
+        this.options.forges.setCommitIdentity(host, identity, revision, account);
         return { ok: true };
       }
       case "inf:sign-ins:forge-out": {
         const [out] = request as SignInOrderRequest<"inf:sign-ins:forge-out">;
         // The rows it changed reach the home as its sign-ins, whole.
-        this.options.forges.signOut(out.host);
+        this.options.forges.signOut(out.host, out.account);
         return { ok: true };
       }
       case "inf:sign-ins:custom-address": {

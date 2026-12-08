@@ -5,7 +5,7 @@ source:
   "#where-integrations-live":
     "9267803a718b9a80"
   "#github-gitlab-github-enterprise-and-bitbucket":
-    "aaf85f26d19f3420"
+    "3519e13b04ecffce"
   "#more-than-one-github-account":
     "3f9297c4526407c6"
   "#google-gmail-calendar-drive-docs-and-sheets":
@@ -75,6 +75,7 @@ Mỗi hàng có hai thao tác: một thao tác đọc, và một thao tác thay 
 Nhánh, pull request, các kiểm tra và việc gộp của một tác vụ thì theo cài đặt dự án của bạn.
 
 Nếu một máy tính khác chạy công việc cho bạn, đăng nhập GitHub riêng của máy đó, để clone và đẩy lên từ đó, cũng có một hàng ở đây.
+Mỗi tài khoản GitHub đăng nhập ở đó có một hàng riêng, và **Thêm tài khoản khác** trên một hàng sẽ đăng nhập tài khoản thứ hai ở đó, để một dự án của tài khoản kia của bạn cũng có thể chạy trên máy tính đó.
 Xem [Các máy tính khác của bạn](/vi/your-other-computers/).
 
 Đăng xuất khỏi GitHub sẽ dừng việc clone dự án riêng tư và tạo pull request cho đến khi bạn đăng nhập lại.

@@ -277,6 +277,7 @@
   "cardFilesShowAll": "Mostrar tudo",
   "cardFilesShowFewer": "Mostrar menos",
   "cardForgeOtherAccount": "{host} entra com a conta que está aberta no seu navegador, então troque para a conta que você quer lá antes de digitar o código.",
+  "cardForgeSignInAs": "Fazer login como {account} {where}",
   "cardHeadingAfter": "Depois",
   "cardHeadingBefore": "Antes",
   "cardHeadingWhatChanged": "O que mudou",

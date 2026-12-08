@@ -5,7 +5,7 @@ source:
   "#where-integrations-live":
     "9267803a718b9a80"
   "#github-gitlab-github-enterprise-and-bitbucket":
-    "aaf85f26d19f3420"
+    "3519e13b04ecffce"
   "#more-than-one-github-account":
     "3f9297c4526407c6"
   "#google-gmail-calendar-drive-docs-and-sheets":
@@ -75,6 +75,7 @@ description: ربط GitHub وGitLab وBitbucket وGoogle وخوادم MCP كي �
 أما فرع المهمة وطلب السحب الخاص بها وفحوصاتها ودمجها فتتبع إعدادات مشروعك.
 
 إذا كان حاسوب آخر يشغّل عملًا لك، فلتسجيل دخوله الخاص إلى GitHub، للاستنساخ والدفع هناك، صف هنا أيضًا.
+لكل حساب GitHub مسجّل الدخول هناك صف خاص به، و**إضافة حساب آخر** في صف يسجّل حسابًا ثانيًا هناك، فيمكن لمشروع من حسابك الآخر أن يعمل على ذلك الحاسوب أيضًا.
 راجع [حواسيبك الأخرى](/ar/your-other-computers/).
 
 يؤدي تسجيل الخروج من GitHub إلى إيقاف الاستنساخ الخاص وطلبات السحب حتى تسجّل الدخول مجددًا.

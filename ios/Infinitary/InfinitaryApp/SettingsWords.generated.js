@@ -20314,6 +20314,14 @@ ${events}` : prompt;
     signIns: array(
       object({
         host: forgeHostSchema,
+        /**
+         * The account's login on this host, lower case; absent from a computer
+         * without `computer-forge-accounts`, which keeps one account per host
+         * and reads as that account.
+         */
+        account: string().max(100).nullable().optional(),
+        /** Whether this is the account the app uses when none is named (`computer-forge-accounts`). */
+        default: boolean().optional(),
         /** The person's word for the host ("GitHub"). */
         name: string().min(1).max(64),
         /** Who the host says it is signed in as; null until it has answered once. */
@@ -20479,7 +20487,18 @@ ${events}` : prompt;
      * `inf:sign-ins:cancel` stops it.
      */
     "inf:sign-ins:forge": {
-      request: tuple([object({ signInId: signInIdSchema, host: forgeHostSchema })])
+      request: tuple([
+        object({
+          signInId: signInIdSchema,
+          host: forgeHostSchema,
+          /**
+           * The person chose Add another account, not signing in again
+           * (`computer-forge-accounts`). A computer without the change keeps
+           * one account per host, so the home never sends it.
+           */
+          another: boolean().optional()
+        })
+      ])
     },
     /**
      * Signs that computer in to a GitHub host through its own GitHub CLI's
@@ -20511,11 +20530,23 @@ ${events}` : prompt;
       request: tuple([forgeBrowserSignInSchema.extend({ signInId: signInIdSchema })])
     },
     "inf:sign-ins:commit-identity": {
-      request: tuple([forgeHostSchema, commitIdentitySchema.nullable(), string().length(64)])
+      request: tuple([
+        forgeHostSchema,
+        commitIdentitySchema.nullable(),
+        string().length(64),
+        /** The account's login, from `computer-forge-accounts`; absent for the default. */
+        string().min(1).max(100).optional()
+      ])
     },
-    /** Signs that computer out where a project lives: its sign-in there is deleted. */
+    /**
+     * Signs that computer out where a project lives: its sign-in there is
+     * deleted. `account` names one of `computer-forge-accounts`; absent is the
+     * default account, as before.
+     */
     "inf:sign-ins:forge-out": {
-      request: tuple([object({ host: forgeHostSchema })])
+      request: tuple([
+        object({ host: forgeHostSchema, account: string().min(1).max(100).optional() })
+      ])
     },
     /**
      * A custom API connection typed at the home and kept on this computer,
@@ -20759,6 +20790,12 @@ ${events}` : prompt;
      * `allowance-reader`). Absent means it does not, so the item stays dim.
      */
     allowanceReader: boolean().optional(),
+    /**
+     * It keeps several accounts of one host there (the contract change
+     * `computer-forge-accounts`). Absent means it keeps one, so Add another
+     * account is not offered for its rows.
+     */
+    forgeAccounts: boolean().optional(),
     /**
      * It renames, pauses and prefers its own accounts and reads its allowance
      * on request (the contract change `computer-account-settings`). Absent

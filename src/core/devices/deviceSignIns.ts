@@ -81,6 +81,9 @@ const CUSTOM_FROM_HOME = contractChange("custom-connection-from-home");
 /** A computer that checks several of a custom connection's models at once (`custom-checks-at-once.md`). */
 const CUSTOM_CHECKS_AT_ONCE = contractChange("custom-checks-at-once");
 
+/** A computer that keeps several accounts of one host (`computer-forge-accounts.md`). */
+const COMPUTER_FORGE_ACCOUNTS = contractChange("computer-forge-accounts");
+
 /** A computer that signs in to GitLab and GitHub Enterprise from here (`computer-forge-servers.md`). */
 const COMPUTER_FORGE_SERVERS = contractChange("computer-forge-servers");
 
@@ -197,6 +200,7 @@ export class DeviceSignIns {
         ...(this.takesSavedReset(device.id) ? { savedReset: true } : {}),
         ...(this.takesAutoSavedResets(device.id) ? { autoSavedResets: true } : {}),
         accountSettings: this.takesAccountSettings(device.id),
+        ...(this.takesForgeAccounts(device.id) ? { forgeAccounts: true } : {}),
         signIns: this.narrowed(said?.signIns ?? null),
         flows: [...this.running.values()]
           .filter((flow) => flow.deviceId === device.id)
@@ -353,9 +357,17 @@ export class DeviceSignIns {
    * device flow) there; its code to read and its end arrive as
    * `inf:devices:sign-in`, and `cancel` stops it.
    */
-  async startForge(deviceId: string, host: string): Promise<{ signInId: string }> {
+  async startForge(
+    deviceId: string,
+    host: string,
+    options: { another?: true } = {},
+  ): Promise<{ signInId: string }> {
     const device = this.computer(deviceId);
     const words = signInPlace({ ...device, onThisMac: device.onThisMac === true });
+    // Adding another account is only a computer's own choice with the change:
+    // an older one keeps a single account per host and would replace it.
+    if (options.another && !this.takesForgeAccounts(deviceId))
+      throw new Error(`${words.who} needs an update before it can hold another GitHub account.`);
     const offered = this.said
       .get(deviceId)
       ?.signIns?.forges?.hosts.find((entry) => entry.host === host);
@@ -377,7 +389,9 @@ export class DeviceSignIns {
         throw new Error(
           `${words.who} does not offer a sign-in there. It may need ${HERE.this}'s version of Infinitary.`,
         );
-      await this.options.work.ask(deviceId, "inf:sign-ins:forge", [{ signInId, host }]);
+      await this.options.work.ask(deviceId, "inf:sign-ins:forge", [
+        { signInId, host, ...(options.another ? { another: true } : {}) },
+      ]);
     } catch (error) {
       this.end(signInId, {
         kind: "ended",
@@ -472,6 +486,11 @@ export class DeviceSignIns {
       throw reachable(error, who);
     }
     return { signInId };
+  }
+
+  /** Whether that computer keeps several accounts of one host (`computer-forge-accounts.md`). */
+  takesForgeAccounts(deviceId: string): boolean {
+    return listsChange(this.options.work.version(deviceId)?.changes, COMPUTER_FORGE_ACCOUNTS);
   }
 
   /** Whether that computer signs in to GitLab and GitHub Enterprise from here (`computer-forge-servers.md`). */
@@ -1035,28 +1054,46 @@ export class DeviceSignIns {
     host: string,
     identity: CommitIdentity | null,
     revision: string,
+    account?: string,
   ): Promise<void> {
     this.computer(deviceId);
     if (!listsChange(this.options.work.version(deviceId)?.changes, FORGE_COMMIT_IDENTITY))
       throw new Error(`${this.who(deviceId)} needs an update before it can set a commit identity.`);
+    if (account && !this.takesForgeAccounts(deviceId))
+      throw new Error(
+        `${this.who(deviceId)} needs an update before it can set an account's identity.`,
+      );
     await this.options.work.ask(deviceId, "inf:sign-ins:commit-identity", [
       host,
       identity,
       revision,
+      ...(account ? [account] : []),
     ]);
     await this.refresh(deviceId);
   }
 
   /** Signs that computer out where a project lives; its sign-in there is deleted. */
-  async signOutForge(deviceId: string, host: string): Promise<{ ok: true }> {
+  async signOutForge(deviceId: string, host: string, account?: string): Promise<{ ok: true }> {
     this.computer(deviceId);
+    if (account && !this.takesForgeAccounts(deviceId))
+      throw new Error(`${this.who(deviceId)} needs an update before it can sign out one account.`);
     const forges = this.said.get(deviceId)?.signIns?.forges;
-    if (forges && !forges.signIns.some((signIn) => signIn.host === host))
+    if (
+      forges &&
+      !forges.signIns.some((signIn) =>
+        account
+          ? signIn.host === host &&
+            (signIn.account ?? signIn.login ?? "").toLowerCase() === account.toLowerCase()
+          : signIn.host === host,
+      )
+    )
       throw new Error(
-        `${this.who(deviceId)} has no sign-in to ${host}. Signed in: ${forges.signIns.map((signIn) => signIn.host).join(", ") || "none"}.`,
+        `${this.who(deviceId)} has no sign-in to ${account ? `${account} on ${host}` : host}. Signed in: ${forges.signIns.map((signIn) => (signIn.account ? `${signIn.host} · ${signIn.account}` : signIn.host)).join(", ") || "none"}.`,
       );
     try {
-      await this.options.work.ask(deviceId, "inf:sign-ins:forge-out", [{ host }]);
+      await this.options.work.ask(deviceId, "inf:sign-ins:forge-out", [
+        { host, ...(account ? { account } : {}) },
+      ]);
     } catch (error) {
       throw reachable(error, this.who(deviceId));
     }

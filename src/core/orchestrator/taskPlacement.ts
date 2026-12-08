@@ -58,7 +58,8 @@ export type PlacedWaitFor =
   | { kind: "cut-off"; provider: string; class: CutOffClass; resetsAt?: number }
   | { kind: "no-sign-ins" }
   | { kind: "update" }
-  | { kind: "forge"; host: string };
+  /** `account` is the project's own account, so only that one ends the wait. */
+  | { kind: "forge"; host: string; account?: string };
 
 /**
  * The feed's one line when a computer's only sign-in is cut off
@@ -778,9 +779,17 @@ export class TaskPlacement {
     const repo = repoId ? this.options.repos.get(repoId) : undefined;
     const host = computerForgeHost(signIns.forges, repo?.host ?? undefined);
     if (!host || !signIns.forges) return undefined;
-    return signIns.forges.signIns.some((entry) => entry.host === host)
-      ? undefined
-      : { kind: "forge", host };
+    // A project's own account narrows the wait: a computer that only holds
+    // another account of the same host still cannot clone it
+    // (`computer-forge-accounts`). A computer from before that change has one
+    // account per host, so its row's login is the one it holds.
+    const account = repo?.forgeAccount?.login?.toLowerCase();
+    const held = signIns.forges.signIns.some(
+      (entry) =>
+        entry.host === host &&
+        (account ? (entry.account ?? entry.login ?? "").toLowerCase() === account : true),
+    );
+    return held ? undefined : { kind: "forge", host, ...(account ? { account } : {}) };
   }
 
   /**
@@ -797,18 +806,19 @@ export class TaskPlacement {
     const record = this.options.tasks.get(taskId);
     if (!record) return;
     if (!record.deviceId) this.options.tasks.placement.setDevice(taskId, target);
-    if (waitFor.kind === "forge") this.holdForDeviceForge(taskId, target, waitFor.host);
+    if (waitFor.kind === "forge")
+      this.holdForDeviceForge(taskId, target, waitFor.host, waitFor.account);
     this.sayPlacedWait(this.waitSubject(record), target, waitFor);
   }
 
-  /** The gate a task waits behind for its computer's own GitHub sign-in. */
-  holdForDeviceForge(taskId: string, deviceId: string, host: string): void {
+  /** The gate a task waits behind for its computer's own GitHub sign-in, for the project's account. */
+  holdForDeviceForge(taskId: string, deviceId: string, host: string, account?: string): void {
     const who = this.options.machines?.placeOf(deviceId).who ?? "the computer it runs on";
     const name = computerForgeName(host);
     const gate = {
       kind: "captain" as const,
-      ref: deviceForgeGateRef(host, deviceId),
-      reason: deviceForgeGateReason(who, name),
+      ref: deviceForgeGateRef(host, deviceId, account),
+      reason: deviceForgeGateReason(who, name, account),
     };
     const record = this.options.tasks.get(taskId);
     if (record?.gate?.ref === gate.ref) return;
@@ -899,7 +909,7 @@ export class TaskPlacement {
       // A project's task waiting for that computer's own GitHub sign-in
       // raises the GitHub card too, unless its setup card already asks.
       if (waitFor?.kind === "forge") {
-        this.deviceForgeSignInNeeded(device, waitFor.host, subject);
+        this.deviceForgeSignInNeeded(device, waitFor.host, subject, waitFor.account);
         return;
       }
       // The wait begins: the Update card returns, even after Not now.
@@ -999,25 +1009,33 @@ export class TaskPlacement {
     deviceId: string,
     host: string,
     subject: { key: string; name: string; project: string },
+    account?: string,
   ): void {
     const place = this.options.machines?.placeOf(deviceId);
     if (!place) return;
     const name = computerForgeName(host);
-    // Said once per subject and computer, until that computer signs in.
-    const said = `${deviceForgeGateRef(host, deviceId)}\n${subject.key}`;
+    // Said once per subject and computer and account, until that computer signs in.
+    const said = `${deviceForgeGateRef(host, deviceId, account)}\n${subject.key}`;
     if (!this.deviceForgeSaid.has(said)) {
       this.deviceForgeSaid.add(said);
       this.options.broadcastEvent({
         type: "firstmate_note",
-        text: deviceForgeWaitLine(subject.name, place.who, name),
+        text: deviceForgeWaitLine(subject.name, place.who, name, account),
       });
     }
     // The setup card asks for github.com's sign-in alone, so only that
     // host's card waits behind it; every other host asks for its own.
     if (host === GITHUB_COM && this.host.cards.has(deviceSetupCardId(deviceId))) return;
-    this.host.cards.hostCards.addForgeSignInCard(forgeSignInCardId(host, deviceId), host, name, 0, {
-      there: { deviceId, project: subject.project, place },
-    });
+    this.host.cards.hostCards.addForgeSignInCard(
+      forgeSignInCardId(host, deviceId, account),
+      host,
+      name,
+      0,
+      {
+        there: { deviceId, project: subject.project, place },
+        ...(account ? { account } : {}),
+      },
+    );
     this.host.cards.scheduleBroadcast();
   }
 
@@ -1025,9 +1043,9 @@ export class TaskPlacement {
   projectForgeSignInNeeded(
     deviceId: string,
     host: string,
-    repo: { id: string; name: string },
+    repo: { id: string; name: string; account?: string },
   ): void {
-    this.deviceForgeSignInNeeded(deviceId, host, this.projectSubject(repo));
+    this.deviceForgeSignInNeeded(deviceId, host, this.projectSubject(repo), repo.account);
   }
 
   /**
@@ -1055,15 +1073,26 @@ export class TaskPlacement {
    * A quit, even one during a start here, lifts no more holds: each task
    * left keeps its hold until that computer next says its sign-in.
    */
-  async resumeDeviceForgeSignInTasks(deviceId: string, host: string): Promise<void> {
+  async resumeDeviceForgeSignInTasks(
+    deviceId: string,
+    host: string,
+    account?: string,
+  ): Promise<void> {
     if (this.host.disposed()) return;
+    this.host.cards.hostCards.clearAuthDecisionCard(forgeSignInCardId(host, deviceId, account));
+    const ref = deviceForgeGateRef(host, deviceId, account);
+    // A wait that named no account (a project from before accounts, or one
+    // whose account the app could not tell) is satisfied by any account of
+    // the host, as it always was.
+    const hostRef = deviceForgeGateRef(host, deviceId);
     this.host.cards.hostCards.clearAuthDecisionCard(forgeSignInCardId(host, deviceId));
-    const ref = deviceForgeGateRef(host, deviceId);
     for (const said of [...this.deviceForgeSaid])
-      if (said.startsWith(`${ref}\n`)) this.deviceForgeSaid.delete(said);
+      if (said.startsWith(`${ref}\n`) || said.startsWith(`${hostRef}\n`))
+        this.deviceForgeSaid.delete(said);
     for (const record of this.options.tasks.listOpen()) {
       if (this.host.disposed()) return;
-      if (record.kind !== "work" || record.gate?.ref !== ref) continue;
+      if (record.kind !== "work" || (record.gate?.ref !== ref && record.gate?.ref !== hostRef))
+        continue;
       this.options.tasks.placement.setGate(
         record.id,
         null,

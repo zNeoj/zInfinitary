@@ -48,6 +48,8 @@ describe("a computer that runs work signs in to its own subscriptions from its h
       .toEqual([
         {
           host: "github.com",
+          account: "octo-mini",
+          default: true,
           name: "GitHub",
           login: "octo-mini",
           state: "ok",
@@ -131,6 +133,8 @@ describe("a computer that runs work signs in to its own subscriptions from its h
       .toEqual([
         {
           host: "github.com",
+          account: "octo-mini",
+          default: true,
           name: "GitHub",
           login: "octo-mini",
           state: "ok",

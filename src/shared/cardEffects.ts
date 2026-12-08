@@ -104,6 +104,11 @@ export const signInOnSchema = z.object({
 export const forgeSignInOnSchema = z.object({
   deviceId: z.string().min(1).max(64),
   host: z.string().min(1).max(253),
+  /**
+   * The account the project needs (`computer-forge-accounts`), so Settings
+   * starts another one there rather than signing the same one in again.
+   */
+  account: z.string().min(1).max(100).optional(),
 });
 
 /**

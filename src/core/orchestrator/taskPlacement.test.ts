@@ -495,6 +495,45 @@ describe("where a task runs", () => {
     expect(cards().map((shown) => shown.id)).toContain(card);
   });
 
+  // ZINF-4 part 4: a project whose own account is not the one its computer
+  // holds waits behind that account's own gate, says so, and only that
+  // account's report lifts the wait.
+  it("holds a task for its project's own account, names it, and only that account lifts it", async () => {
+    const { machines } = oneComputer();
+    const { supervisor, tasks, events, cards } = setup(fakeCrewmate(), { machines });
+    seedTask(tasks, {
+      id: "t-account",
+      title: "website",
+      prompt: "Fix the footer.",
+      status: "queued",
+      deviceId: MINI,
+    });
+    supervisor.placement.holdForDeviceForge("t-account", MINI, "github.com", "hubot");
+    const ref = deviceForgeGateRef("github.com", MINI, "hubot");
+    expect(tasks.get("t-account")?.gate?.ref).toBe(ref);
+    const held = tasks.get("t-account");
+    if (!held) throw new Error("t-account is seeded");
+    supervisor.placement.sayPlacedWait(supervisor.placement.waitSubject(held), MINI, {
+      kind: "forge",
+      host: "github.com",
+      account: "hubot",
+    });
+    await tick();
+    expect(feed(events)).toContain(
+      deviceForgeWaitLine("website's next task", MINI_NAME, "GitHub", "hubot"),
+    );
+    const card = forgeSignInCardId("github.com", MINI, "hubot");
+    expect(cards().find((shown) => shown.id === card)?.title).toBe("Sign in as hubot on Mac mini");
+
+    // Another account of the same host is not the project's account.
+    await supervisor.placement.resumeDeviceForgeSignInTasks(MINI, "github.com", "octo");
+    expect(tasks.get("t-account")?.gate?.ref).toBe(ref);
+    expect(cards().map((shown) => shown.id)).toContain(card);
+
+    await supervisor.placement.resumeDeviceForgeSignInTasks(MINI, "github.com", "hubot");
+    expect(tasks.get("t-account")?.gate?.ref).toBeUndefined();
+  });
+
   // INF-9012 review: the computer's sign-in resumes a task held on it, and
   // that task starting there still says the wait's last line.
   it("says a task held on a computer's own GitHub sign-in started there after that sign-in", async () => {

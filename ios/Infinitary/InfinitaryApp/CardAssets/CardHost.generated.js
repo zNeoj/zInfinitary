@@ -26751,6 +26751,37 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     }
     return `${host} signs in the account your browser is open with, so switch to the account you want there before you type the code.`;
   }
+  function cardForgeSignInAs(input2) {
+    const account = input2.account;
+    const where = input2.where;
+    switch (currentLanguage()) {
+      case "ar":
+        return `تسجيل الدخول باسم ${account} ${where}`;
+      case "de":
+        return `Als ${account} ${where} anmelden`;
+      case "es":
+        return `Iniciar sesión como ${account} ${where}`;
+      case "fr":
+        return `Se connecter en tant que ${account} ${where}`;
+      case "ja":
+        return `${where} ${account} としてサインイン`;
+      case "ko":
+        return `${where} ${account}(으)로 로그인`;
+      case "pt-BR":
+        return `Fazer login como ${account} ${where}`;
+      case "vi":
+        return `Đăng nhập với tư cách ${account} ${where}`;
+      case "zh-Hans":
+        return `${where}以 ${account} 身份登录`;
+      case "zh-Hant":
+        return `${where}以 ${account} 身分登入`;
+      case "en-XA":
+        return `[Šîĝñ îñ áš ${account} ${where} ~~~~]`;
+      case "ar-XB":
+        return `‮Sign in as ‬${account}‮ ‬${where}`;
+    }
+    return `Sign in as ${account} ${where}`;
+  }
   function cardHeadingAfter() {
     switch (currentLanguage()) {
       case "ar":
@@ -169397,6 +169428,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     cardFilesShowAll,
     cardFilesShowFewer,
     cardForgeOtherAccount,
+    cardForgeSignInAs,
     cardHeadingAfter,
     cardHeadingBefore,
     cardHeadingWhatChanged,
@@ -174546,6 +174578,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     "cardFilesShowAll": [],
     "cardFilesShowFewer": [],
     "cardForgeOtherAccount": ["host"],
+    "cardForgeSignInAs": ["account", "where"],
     "cardHeadingAfter": [],
     "cardHeadingBefore": [],
     "cardHeadingWhatChanged": [],
@@ -179344,7 +179377,12 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
   });
   const forgeSignInOnSchema = object({
     deviceId: string().min(1).max(64),
-    host: string().min(1).max(253)
+    host: string().min(1).max(253),
+    /**
+     * The account the project needs (`computer-forge-accounts`), so Settings
+     * starts another one there rather than signing the same one in again.
+     */
+    account: string().min(1).max(100).optional()
   });
   const settingsPlaceShape = {
     section: string().min(1).max(64).optional(),
@@ -195702,6 +195740,14 @@ ${startersHtml()}`;
     signIns: array(
       object({
         host: forgeHostSchema,
+        /**
+         * The account's login on this host, lower case; absent from a computer
+         * without `computer-forge-accounts`, which keeps one account per host
+         * and reads as that account.
+         */
+        account: string().max(100).nullable().optional(),
+        /** Whether this is the account the app uses when none is named (`computer-forge-accounts`). */
+        default: boolean().optional(),
         /** The person's word for the host ("GitHub"). */
         name: string().min(1).max(64),
         /** Who the host says it is signed in as; null until it has answered once. */
@@ -195867,7 +195913,18 @@ ${startersHtml()}`;
      * `inf:sign-ins:cancel` stops it.
      */
     "inf:sign-ins:forge": {
-      request: tuple([object({ signInId: signInIdSchema, host: forgeHostSchema })])
+      request: tuple([
+        object({
+          signInId: signInIdSchema,
+          host: forgeHostSchema,
+          /**
+           * The person chose Add another account, not signing in again
+           * (`computer-forge-accounts`). A computer without the change keeps
+           * one account per host, so the home never sends it.
+           */
+          another: boolean().optional()
+        })
+      ])
     },
     /**
      * Signs that computer in to a GitHub host through its own GitHub CLI's
@@ -195899,11 +195956,23 @@ ${startersHtml()}`;
       request: tuple([forgeBrowserSignInSchema.extend({ signInId: signInIdSchema })])
     },
     "inf:sign-ins:commit-identity": {
-      request: tuple([forgeHostSchema, commitIdentitySchema.nullable(), string().length(64)])
+      request: tuple([
+        forgeHostSchema,
+        commitIdentitySchema.nullable(),
+        string().length(64),
+        /** The account's login, from `computer-forge-accounts`; absent for the default. */
+        string().min(1).max(100).optional()
+      ])
     },
-    /** Signs that computer out where a project lives: its sign-in there is deleted. */
+    /**
+     * Signs that computer out where a project lives: its sign-in there is
+     * deleted. `account` names one of `computer-forge-accounts`; absent is the
+     * default account, as before.
+     */
     "inf:sign-ins:forge-out": {
-      request: tuple([object({ host: forgeHostSchema })])
+      request: tuple([
+        object({ host: forgeHostSchema, account: string().min(1).max(100).optional() })
+      ])
     },
     /**
      * A custom API connection typed at the home and kept on this computer,
@@ -196147,6 +196216,12 @@ ${startersHtml()}`;
      * `allowance-reader`). Absent means it does not, so the item stays dim.
      */
     allowanceReader: boolean().optional(),
+    /**
+     * It keeps several accounts of one host there (the contract change
+     * `computer-forge-accounts`). Absent means it keeps one, so Add another
+     * account is not offered for its rows.
+     */
+    forgeAccounts: boolean().optional(),
     /**
      * It renames, pauses and prefers its own accounts and reads its allowance
      * on request (the contract change `computer-account-settings`). Absent

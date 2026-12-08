@@ -33,6 +33,7 @@ import {
   forgeAccountKey,
   isForgeHostName,
 } from "@shared/forges";
+import { accountFolder, isAccountFolder } from "./accountFolder";
 import {
   GITHUB_CLI_KEPT_MS,
   type GitHubCli,
@@ -632,6 +633,7 @@ export type ForgeSignInEnding = "signed-in" | "expired" | "denied" | "cancelled"
 type Flight = {
   flow: ForgeSignInFlow;
   abort: AbortController;
+  another?: boolean;
   onEnd?: ((ending: ForgeSignInEnding) => void) | undefined;
 };
 
@@ -922,7 +924,7 @@ export class ForgeSignIns {
    */
   async signIn(
     host: string,
-    options: { onEnd?: (ending: ForgeSignInEnding) => void } = {},
+    options: { onEnd?: (ending: ForgeSignInEnding) => void; another?: boolean } = {},
   ): Promise<ForgeSignInFlow> {
     const provider = this.provider(host);
     if (!provider) throw new Error(`${host} offers no sign-in`);
@@ -957,6 +959,7 @@ export class ForgeSignIns {
       expiresAt: this.now() + code.expiresInS * 1000,
     };
     const flight: Flight = { flow, abort, onEnd: options.onEnd };
+    if (options.another) flight.another = true;
     this.flight = flight;
     this.pushView();
     void this.finish(provider, wait, code, flight);
@@ -1399,6 +1402,13 @@ export class ForgeSignIns {
     this.flight = undefined;
     const server = provider.server ? this.serverFor(provider.server.kind) : undefined;
     const login = reading.state === "ok" ? reading.login : null;
+    // Add another must never replace the default's file when the host names no login.
+    if (flight.another && !login) {
+      this.ended = { host: provider.host, end: "failed" };
+      flight.onEnd?.("failed");
+      this.pushView();
+      return;
+    }
     const account = this.keyOf(provider.host, login);
     const before = this.health.get(account)?.state ?? "none";
     const lifetime = lifetimeOf(result, issuedAt);
@@ -1774,26 +1784,4 @@ function filePresent(path: string): boolean {
   } catch {
     return true;
   }
-}
-
-/**
- * A login as its folder is named: GitHub's and GitLab's own letters, in lower
- * case. A login no folder can hold - an email a host answers with, such as
- * Bitbucket Data Center's - keeps its readable part and a digest of the whole,
- * the way an integration id folds a host, so the account is kept rather than
- * refused.
- */
-function accountFolder(login: string): string {
-  const lower = login.trim().toLowerCase();
-  if (isAccountFolder(lower)) return lower;
-  const readable = lower
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-+|-+$/g, "")
-    .slice(0, 40);
-  const digest = createHash("sha256").update(lower).digest("hex").slice(0, 8);
-  return `${readable || "account"}-${digest}`;
-}
-
-function isAccountFolder(name: string): boolean {
-  return /^[a-z0-9][a-z0-9_.-]{0,99}$/.test(name);
 }

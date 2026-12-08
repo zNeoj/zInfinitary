@@ -134,6 +134,9 @@ export async function workingCopyOrder<H extends CopyingConversation>(
             host: caught.host,
             // A long server address fits the order's word; the home names the host itself.
             name: caught.place.slice(0, 64),
+            // The account the project's changes go through, so the home
+            // waits for that one and never for another (`computer-forge-accounts`).
+            ...(caught.account ? { account: caught.account } : {}),
           };
           answer = refused;
         }

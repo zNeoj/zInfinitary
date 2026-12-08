@@ -719,6 +719,7 @@
 "cardFilesShowAll" = "Show all";
 "cardFilesShowFewer" = "Show fewer";
 "cardForgeOtherAccount" = "%1$@ signs in the account your browser is open with, so switch to the account you want there before you type the code.";
+"cardForgeSignInAs" = "Sign in as %1$@ %2$@";
 "cardHeadingAfter" = "After";
 "cardHeadingBefore" = "Before";
 "cardHeadingWhatChanged" = "What changed";

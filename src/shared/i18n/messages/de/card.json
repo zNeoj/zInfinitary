@@ -260,6 +260,7 @@
   "cardFilesShowAll": "Alle anzeigen",
   "cardFilesShowFewer": "Weniger anzeigen",
   "cardForgeOtherAccount": "{host} meldet das Konto an, das in deinem Browser geöffnet ist. Wechsle dort zum gewünschten Konto, bevor du den Code eingibst.",
+  "cardForgeSignInAs": "Als {account} {where} anmelden",
   "cardHeadingAfter": "Nachher",
   "cardHeadingBefore": "Vorher",
   "cardHeadingWhatChanged": "Was sich geändert hat",

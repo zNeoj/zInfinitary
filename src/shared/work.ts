@@ -1123,6 +1123,13 @@ export const workOrders = {
         .object({
           origin: z.string().min(1).max(4096),
           pushOrigin: z.string().min(1).max(4096).optional(),
+          /**
+           * The account the project's changes go through (`project-forge-account`),
+           * lower case, from `computer-forge-accounts`. The computer clones and
+           * pushes with it, writes its own projects.json and names it in the
+           * task's session. Absent from an older home, which names none.
+           */
+          account: z.string().min(1).max(100).optional(),
         })
         .optional(),
       /** Use another task's local repository at this commit, without cloning or fetching. */
@@ -1175,6 +1182,13 @@ export const workOrders = {
         host: z.string().min(1).max(253),
         /** The person's word for the host ("GitHub"). */
         name: z.string().min(1).max(64),
+        /**
+         * The account the project's changes go through, where the computer
+         * named it (`computer-forge-accounts`): the home holds the task
+         * behind that account's own gate and card. Absent from an older
+         * computer, which keeps one account per host.
+         */
+        account: z.string().min(1).max(100).optional(),
       }),
     ]),
   },

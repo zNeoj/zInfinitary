@@ -72,9 +72,15 @@ export type HeldForges = {
   /**
    * Starts a host's device flow here. Resolves once its code is known, which
    * `step` gets as a notice; its end goes to `step` once. A flow already
-   * running here ends first, cancelled.
+   * running here ends first, cancelled. `another` is the person choosing Add
+   * another account: the host keeps the account it has and the new login
+   * joins beside it.
    */
-  start: (host: string, step: (step: SignInStep) => void) => Promise<void>;
+  start: (
+    host: string,
+    step: (step: SignInStep) => void,
+    options?: { another?: true },
+  ) => Promise<void>;
   /**
    * Starts GitLab's browser code sign-in here with the public application
    * the person registered on that host; the same steps as `start`.
@@ -93,9 +99,14 @@ export type HeldForges = {
   signInWithCli: (host: string) => Promise<ForgeCliSignInResult>;
   /** Stops the flow running here, if any; its end goes to its `step` as cancelled. */
   cancel: () => void;
-  setCommitIdentity: (host: string, identity: CommitIdentity | null, revision: string) => void;
-  /** Forgets a host's sign-in here: its folder is deleted. */
-  signOut: (host: string) => void;
+  setCommitIdentity: (
+    host: string,
+    identity: CommitIdentity | null,
+    revision: string,
+    account?: string,
+  ) => void;
+  /** Forgets one account's sign-in here (`account`), or the default's; its files are deleted. */
+  signOut: (host: string, account?: string) => void;
   /** Reads every sign-in's health now, renewing one that is ending. */
   checkHealth: () => Promise<void>;
   close: () => void;
@@ -251,9 +262,14 @@ export function startComputerForges(options: ComputerForgesOptions): HeldForges 
 
   return {
     view,
-    start: (host, step) => {
+    start: (host, step, options) => {
       if (!signIns.nameOf(host)) throw new Error(`This computer offers no sign-in to ${host}.`);
-      return run(host, step, (onEnd) => signIns.signIn(host, { onEnd }));
+      return run(host, step, (onEnd) =>
+        signIns.signIn(host, {
+          onEnd,
+          ...(options?.another ? { another: true } : {}),
+        }),
+      );
     },
     startBrowser: (input, step) => {
       const host = hostOfAddress(input.address) ?? input.address;
@@ -264,11 +280,11 @@ export function startComputerForges(options: ComputerForgesOptions): HeldForges 
     // address; the service refuses one that is not GitHub's.
     signInWithCli: (host) => signIns.signInWithCli(`https://${host}`),
     cancel: () => signIns.cancel(),
-    setCommitIdentity: (host, identity, revision) =>
-      signIns.setCommitIdentity(host, identity, revision),
-    signOut: (host) => {
+    setCommitIdentity: (host, identity, revision, account) =>
+      signIns.setCommitIdentity(host, identity, revision, account),
+    signOut: (host, account) => {
       if (!signIns.nameOf(host)) throw new Error(`This computer offers no sign-in to ${host}.`);
-      signIns.signOut(host);
+      signIns.signOut(host, account);
     },
     checkHealth: () => signIns.checkHealth(),
     close: () => {

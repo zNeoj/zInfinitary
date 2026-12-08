@@ -387,7 +387,12 @@ export const signInChannels = {
     effect: "change",
     surface: "core",
     reach: "views",
-    request: z.tuple([z.string().min(1).max(253), DEVICE]),
+    request: z.tuple([
+      z.string().min(1).max(253),
+      DEVICE_BEFORE_ANOTHER,
+      /** Add another account on that computer (`computer-forge-accounts`). */
+      z.boolean().optional(),
+    ]),
     response: z.union([forgeSignInFlowSchema, signInStartedSchema]),
   },
   // A public application registered on the chosen host; no application secret.

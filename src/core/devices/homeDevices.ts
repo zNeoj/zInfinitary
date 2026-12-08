@@ -870,9 +870,9 @@ export async function startHomeDevices(options: {
         broadcastEvent,
         forgeNeeded: (deviceId, forgeHost, repo) =>
           supervisor.placement.projectForgeSignInNeeded(deviceId, forgeHost, repo),
-        forgeReady: (deviceId, forgeHost) =>
+        forgeReady: (deviceId, forgeHost, account) =>
           void supervisor.placement
-            .resumeDeviceForgeSignInTasks(deviceId, forgeHost)
+            .resumeDeviceForgeSignInTasks(deviceId, forgeHost, account)
             .catch((caught: unknown) => {
               console.warn("[crew] a held task's start after a computer's sign-in failed:", caught);
             }),

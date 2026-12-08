@@ -703,6 +703,7 @@
   {"said":{"m":"cardFilesShowAll"},"words":"Show all"},
   {"said":{"m":"cardFilesShowFewer"},"words":"Show fewer"},
   {"said":{"m":"cardForgeOtherAccount","a":{"host":"‹host›"}},"words":"‹host› signs in the account your browser is open with, so switch to the account you want there before you type the code."},
+  {"said":{"m":"cardForgeSignInAs","a":{"account":"‹account›","where":"‹where›"}},"words":"Sign in as ‹account› ‹where›"},
   {"said":{"m":"cardHeadingAfter"},"words":"After"},
   {"said":{"m":"cardHeadingBefore"},"words":"Before"},
   {"said":{"m":"cardHeadingWhatChanged"},"words":"What changed"},

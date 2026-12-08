@@ -3,6 +3,7 @@ import { HERE } from "./deviceNames";
 import { type ComputerReach, type FoundTools, namesInWords } from "./devices";
 import { forgePlace, kindByName } from "./forge";
 import { changeRequestKind } from "./forgeKinds";
+import { forgeAccountKey } from "./forges";
 import { catalogEntry } from "./providers";
 import type { RepoHost } from "./repos";
 import type { ComputerSignIns, PlaceWords } from "./signIns";
@@ -69,9 +70,11 @@ export function deviceSetupCardId(deviceId: string): string {
 /**
  * The gate a task waits behind for its computer's own GitHub sign-in, as
  * the task record names it; lifted when that computer reports the sign-in.
+ * A project's account narrows it, so the task waits for that account and
+ * never for another one of the same host (`computer-forge-accounts`).
  */
-export function deviceForgeGateRef(host: string, deviceId: string): string {
-  return `forge-sign-in:${host}@${deviceId}`;
+export function deviceForgeGateRef(host: string, deviceId: string, login?: string | null): string {
+  return `forge-sign-in:${forgeAccountKey(host, login)}@${deviceId}`;
 }
 
 export type DeviceSetupFacts = {
@@ -297,13 +300,22 @@ export function updateStartRefusal(handle: string, who: string): string {
 }
 
 /** The feed's line when a task waits for its computer's own GitHub sign-in; `subject` is who waits. */
-export function deviceForgeWaitLine(subject: string, who: string, name = "GitHub"): string {
-  return `${subject} waits for ${who}'s own ${name} sign-in.`;
+export function deviceForgeWaitLine(
+  subject: string,
+  who: string,
+  name = "GitHub",
+  account?: string | null,
+): string {
+  return `${subject} waits for ${who}'s own ${name} sign-in${account ? ` as ${account}` : ""}.`;
 }
 
 /** The gate's reason, which Start now's refusal reads back. */
-export function deviceForgeGateReason(who: string, name = "GitHub"): string {
-  return `waiting for ${who}'s own ${name} sign-in`;
+export function deviceForgeGateReason(
+  who: string,
+  name = "GitHub",
+  account?: string | null,
+): string {
+  return `waiting for ${who}'s own ${name} sign-in${account ? ` as ${account}` : ""}`;
 }
 
 /**
