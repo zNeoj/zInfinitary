@@ -19,6 +19,7 @@ import type { CoreEventSink } from "../events";
 import { type FeedbackHost, taskFeedback } from "../feedback/feedbackCommand";
 import type { startHomeFiles } from "../files/homeFiles";
 import type { HomeForges } from "../forge/homeForges";
+import { projectAccountAt } from "../forge/projectAccounts";
 import type { HostCapabilities } from "../host";
 import type { HomeIntegrations } from "../integrations/homeIntegrations";
 import type { IntegrationsService } from "../integrations/service";
@@ -262,8 +263,18 @@ export function startHomeCrew({
       if (isFolderRepair(facts) && facts.started_in === cwd) return resolveCommitName(cwd);
       // At first open the record holds no branch name yet; the task id finds the marked branch.
       const branch = task?.branch;
-      return sessionCommitName(cwd, branch ? { branch } : { taskId }, (host) =>
-        forgeSignIns.commitIdentity(host),
+      return sessionCommitName(
+        cwd,
+        branch ? { branch } : { taskId },
+        (host, account) => forgeSignIns.commitIdentity(host, account),
+        (host, project) =>
+          projectAccountAt(
+            repos.list(),
+            forgeSignIns.knownHosts(),
+            host,
+            project.owner,
+            project.name,
+          ),
       );
     },
     readerCheck: cardReader(decisions),

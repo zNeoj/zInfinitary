@@ -7,7 +7,7 @@ source:
   "#github-gitlab-github-enterprise-and-bitbucket":
     "aaf85f26d19f3420"
   "#more-than-one-github-account":
-    "75ac2e0153cd435d"
+    "3f9297c4526407c6"
   "#google-gmail-calendar-drive-docs-and-sheets":
     "fc0d3e6655c274bc"
   "#mcp-servers":
@@ -90,6 +90,7 @@ Cada proyecto también nombra la cuenta que usan sus solicitudes de incorporaci�
 Su página en **Ajustes → Proyectos** muestra una fila de cuenta de GitHub en cuanto hay dos cuentas, y también mientras la cuenta guardada no tiene sesión: la dueña del repositorio, la única que puede leerlo o tu predeterminada cuando varias pueden, y allí puedes elegir otra cuando quieras.
 Al agregar un proyecto, los repositorios de su host se listan una vez por cada cuenta, así que agregar uno desde la lista de una cuenta inicia su clonación con esa cuenta.
 
+Git sigue la misma cuenta: al clonar, subir o traer cambios de un proyecto se inicia sesión con la cuenta que nombra su página, y los commits de la tripulación llevan la identidad de commits de esa cuenta, así que un proyecto de tu otra cuenta nunca llega a GitHub como la primera.
 ## Google: Gmail, Calendar, Drive, Documentos y Hojas de cálculo {#google-gmail-calendar-drive-docs-and-sheets}
 
 Google es un solo inicio de sesión para Gmail, Calendar, Drive, Documentos y Hojas de cálculo.

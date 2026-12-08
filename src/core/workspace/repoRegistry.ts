@@ -18,11 +18,10 @@ import {
   contributionOriginMatches,
   contributionRouteSchema,
 } from "@shared/contributions";
-import { decisionCardsOf } from "@shared/decisionCards";
-import { type ForgeKind, forgeOf, type KnownForgeHost } from "@shared/forge";
+import { forgeOf, type KnownForgeHost } from "@shared/forge";
 import { changeRequestHost } from "@shared/forgeKinds";
 import * as m from "@shared/i18n/messages.generated";
-import { AUTOMATIC_COMPUTER, placementRequirementsSchema } from "@shared/placement";
+import { AUTOMATIC_COMPUTER } from "@shared/placement";
 import {
   type AppliedFileSettings,
   appliedFileSettingsSchema,
@@ -52,7 +51,6 @@ import {
   type RepoView,
   type ReviewGateRecord,
   readsPullRequestChecks,
-  repoForgeAccountSchema,
   repoHostFrom,
   reviewGateOn,
   reviewGateRecordSchema,
@@ -83,11 +81,11 @@ import {
   withFileSettings,
 } from "./repoFileSettings";
 import {
-  forgeAccountOf,
   listedForgeAccount,
   recordChosenAccount,
   recordDetectedAccount,
 } from "./repoForgeAccounts";
+import { batchOf, fromRow, ROW_COLUMNS, type Row } from "./repoRows";
 import { applyRepositoryMove, planRepositoryMove, type RepositoryMove } from "./repositoryMove";
 
 /** A fleet-root link to a project folder: a junction on Windows (`folderLinkType`). */
@@ -145,115 +143,11 @@ export type RepoRegistryOptions = {
 
 export type { RepoSetupResult, RepoSetupSpec } from "@shared/repos";
 
-type Row = {
-  id: string;
-  name: string;
-  path: string;
-  setup_kind: RepoSetupKind;
-  kind: RepoKind;
-  origin: string | null;
-  forge_kind: ForgeKind | null;
-  forge_host: string | null;
-  forge_account?: string | null;
-  delivery: RepoDelivery;
-  autonomy: number;
-  rigor: Rigor | null;
-  scope: string | null;
-  runs_on: string | null;
-  placement_requirements_json?: string | null;
-  contribution_json?: string | null;
-  batch_json?: string | null;
-  no_checks_json?: string | null;
-  batch_gap_minutes?: number | null;
-  contributor_disclosure?: string | null;
-  decision_cards?: string | null;
-  file_settings_json?: string | null;
-  review_gate_json?: string | null;
-  working_branch?: string | null;
-};
-
 /** Where a new repository goes: a task key of its own, or the existing project it joins by key. */
 type Into = { key?: string | undefined; project?: string | undefined };
 
 /** A large project over a slow line clones in this; a remote that never answers does not hold the setup forever. */
 const CLONE_TIMEOUT_MS = 60 * 60 * 1000;
-
-const ROW_COLUMNS =
-  "id, name, path, setup_kind, kind, origin, forge_kind, forge_host, forge_account, delivery, autonomy, rigor, runs_on, placement_requirements_json, scope, contribution_json, batch_json, no_checks_json, batch_gap_minutes, contributor_disclosure, file_settings_json, review_gate_json, decision_cards, working_branch";
-
-function fromRow(
-  row: Row,
-  readBatch: (json: string) => { batch?: BatchRecord } = batchOf,
-): RepoView {
-  const contribution = row.contribution_json ? JSON.parse(row.contribution_json) : null;
-  return {
-    id: row.id,
-    name: row.name,
-    scope: row.scope,
-    ...(row.contribution_json != null ? { contributionChecked: true } : {}),
-    ...(contribution ? { contribution: contributionRouteSchema.parse(contribution) } : {}),
-    path: row.path,
-    setupKind: row.setup_kind,
-    kind: row.kind,
-    origin: row.origin,
-    // Where the project lives is stamped at insert or approved address change; a row
-    // written without it reads its origin the same way the stamp would.
-    host: repoHostFrom(
-      row.forge_kind ? { kind: row.forge_kind, host: row.forge_host } : forgeOf(row.origin),
-    ),
-    ...(row.forge_account ? forgeAccountOf(row.forge_account) : {}),
-    delivery: row.delivery,
-    autonomy: row.autonomy === 1,
-    rigor: row.rigor,
-    runsOn: row.runs_on ?? null,
-    ...(row.placement_requirements_json && row.placement_requirements_json !== "null"
-      ? {
-          placementRequirements: placementRequirementsSchema.parse(
-            JSON.parse(row.placement_requirements_json),
-          ),
-        }
-      : {}),
-    ...(row.batch_json ? readBatch(row.batch_json) : {}),
-    ...(row.no_checks_json ? noChecksOf(row.no_checks_json) : {}),
-    ...(row.batch_gap_minutes ? { batchGap: row.batch_gap_minutes } : {}),
-    ...(row.contributor_disclosure != null
-      ? { contributorDisclosure: row.contributor_disclosure }
-      : {}),
-    ...(row.review_gate_json ? reviewGateOf(row.review_gate_json) : {}),
-    decisionCards: decisionCardsOf(row.decision_cards),
-    ...(row.working_branch ? { workingBranch: row.working_branch } : {}),
-  };
-}
-
-/** Whether the project's merges need a review; a garbled value reads as nothing said, so pull requests open ready. */
-function reviewGateOf(json: string): { reviewGate?: ReviewGateRecord } {
-  try {
-    const parsed = reviewGateRecordSchema.safeParse(JSON.parse(json));
-    return parsed.success ? { reviewGate: parsed.data } : {};
-  } catch {
-    return {};
-  }
-}
-
-/** The record that the project runs no checks; a garbled value reads as none, so checks hold. */
-function noChecksOf(json: string): { noChecks?: NoChecksRecord } {
-  try {
-    const parsed = noChecksRecordSchema.safeParse(JSON.parse(json));
-    return parsed.success ? { noChecks: parsed.data } : {};
-  } catch {
-    return {};
-  }
-}
-
-/** The saved line and open batch; a garbled value reads as none. */
-function batchOf(json: string): { batch?: BatchRecord } {
-  try {
-    const parsed = batchRecordSchema.safeParse(JSON.parse(json));
-    return parsed.success ? { batch: normalizeBatchRecord(parsed.data) } : {};
-  } catch {
-    return {};
-  }
-}
 
 function frozen<T>(value: T): T {
   if (value === null || typeof value !== "object" || Object.isFrozen(value)) return value;
@@ -387,6 +281,11 @@ export class RepoRegistry {
   /** Who hears a project's Runs on change (`onRunsOn`). */
   private readonly runsOnListeners = new Set<(repo: RepoView) => void>();
   private readonly addressListeners = new Set<(former: RepoView, origin: string | null) => void>();
+  /**
+   * Who hears what git should answer for a project: its account, its address
+   * or the fork its changes go through (`onGitRouting`).
+   */
+  private readonly routingListeners = new Set<(repo: RepoView) => void>();
   /** Who hears a project's line of approved changes or its open batch change (`onBatch`). */
   private readonly batchListeners = new Set<(repo: RepoView) => void>();
   /** Who hears the app start or end a project's no-checks record (`onNoChecks`). */
@@ -841,7 +740,9 @@ export class RepoRegistry {
       .prepare("UPDATE repos SET contribution_json = ? WHERE id = ?")
       .run(JSON.stringify(contribution), id);
     this.projection?.delete(id);
-    return { ...repo, contribution, contributionChecked: true };
+    const saved = { ...repo, contribution, contributionChecked: true };
+    this.heardRouting(saved);
+    return saved;
   }
 
   /** JSON null records a successful inspection without a contribution route; SQL null is undiscovered. */
@@ -992,6 +893,7 @@ export class RepoRegistry {
     const next = this.get(id) as RepoView;
     if (next.runsOn !== repo.runsOn)
       for (const listener of [...this.runsOnListeners]) listener(next);
+    if (next.origin !== repo.origin || changes.forgeAccount !== undefined) this.heardRouting(next);
     return next;
   }
 
@@ -1151,7 +1053,9 @@ export class RepoRegistry {
     if (!repo) return undefined;
     if (!recordDetectedAccount(this.db, repo, account)) return repo;
     this.projection?.delete(id);
-    return this.get(id);
+    const next = this.get(id);
+    if (next) this.heardRouting(next);
+    return next;
   }
 
   /**
@@ -1275,6 +1179,22 @@ export class RepoRegistry {
   /** Keep the local records tied to the approved address in the same transaction. */
   onAddressChange(listener: (former: RepoView, origin: string | null) => void): void {
     this.addressListeners.add(listener);
+  }
+
+  /**
+   * Hears each change of what git answers for a project - the account its
+   * changes go through, its address, the fork they are sent to - after it is
+   * written; answers its own unsubscribe.
+   */
+  onGitRouting(listener: (repo: RepoView) => void): () => void {
+    this.routingListeners.add(listener);
+    return () => {
+      this.routingListeners.delete(listener);
+    };
+  }
+
+  private heardRouting(repo: RepoView): void {
+    for (const listener of [...this.routingListeners]) listener(repo);
   }
 
   /** Hears each change of a project's line or open batch, after it is written; answers its own unsubscribe. */

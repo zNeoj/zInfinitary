@@ -10,6 +10,18 @@
 # reads the sign-in from its 0600 file and prints it to git alone: never an
 # argument, never the environment.
 #
+# A host may hold several accounts (docs/forge.md, "The project's account"),
+# and this helper answers with the one the app saved for the repository git
+# asks about, in this order:
+#   1. INFINITARY_GIT_ACCOUNT: the account the app named for this clone or
+#      for this session's project;
+#   2. the account the project's own address is saved with, in
+#      <host>/projects.json ({"owner/name": "login"}, written by the app);
+#   3. the host's default account.
+# Either of the first two names an account: when it has no sign-in here, the
+# helper answers nothing, so git fails rather than push as somebody else. It
+# never falls back to the default account for a name it could not find.
+#
 # A sign-in made through GitHub CLI names the way ("way":"cli") and the
 # program's path instead of a token: the helper asks that program for the
 # host's token (gh auth token --hostname <host>) each time git asks.
@@ -18,9 +30,12 @@
 # names one (a host on the person's own server), else GitHub's
 # x-access-token.
 #
-# Git asks twice, with the address in quotes:
-#   Username for 'https://github.com':
-#   Password for 'https://x-access-token@github.com':
+# Git asks twice, with the address in quotes. The app sets
+# credential.useHttpPath for its hosts (src/core/hostEnv.ts), so the address
+# git names carries the repository's whole path - which is how step 2 knows
+# which project it is:
+#   Username for 'https://github.com/owner/name.git':
+#   Password for 'https://x-access-token@github.com/owner/name.git':
 
 prompt=$1
 dir=${INFINITARY_GIT_SIGNIN_DIR:-${FM3000_GIT_SIGNIN_DIR:-}}
@@ -32,31 +47,102 @@ case $url in
   *) exit 1 ;;
 esac
 
-host=${url#https://}
-host=${host%%/*}
-host=${host##*@}
+# The host git answers for, and the project's "owner/name" where the address
+# carries one: lower case, without a leading or trailing slash or `.git`.
+lower() {
+  printf '%s' "$1" | tr 'ABCDEFGHIJKLMNOPQRSTUVWXYZ' 'abcdefghijklmnopqrstuvwxyz'
+}
+rest=${url#https://}
+authority=${rest%%/*}
+host=${authority##*@}
 host=${host%%:*}
-host=$(printf '%s' "$host" | tr 'ABCDEFGHIJKLMNOPQRSTUVWXYZ' 'abcdefghijklmnopqrstuvwxyz')
+host=$(lower "$host")
 case $host in
   '' | .* | *..* | *[!a-z0-9.-]*) exit 1 ;;
 esac
+project=
+case $rest in
+  */*) project=$(lower "${rest#*/}" | sed -e 's|^/*||' -e 's|/*$||' -e 's|\.git$||') ;;
+esac
 
-# One account answers a clone the app started for it (docs/forge.md, "The
-# project's account"): INFINITARY_GIT_ACCOUNT_DIR names the folder holding
-# that account's sign-in. Unset, the host's own file answers, as before. The
-# folder is absolute: a leading `/` on this computer, or a drive letter such
-# as `C:\` where Windows keeps it.
-if [ -n "${INFINITARY_GIT_ACCOUNT_DIR:-}" ]; then
-  case $INFINITARY_GIT_ACCOUNT_DIR in
-    /*) ;;
-    [A-Za-z]:[\\/]*) ;;
-    *) exit 1 ;;
+# The sign-in file of one account on this host, named by its login: the
+# host's own file while its record answers with that login, the account's
+# own folder, or the folder whose record now answers with a renamed login.
+# Prints nothing when this host holds no sign-in for it.
+account_file() {
+  wanted=$1
+  case $wanted in
+    '' | .* | *..* | *[!a-z0-9._-]*) return ;;
   esac
-  file=$INFINITARY_GIT_ACCOUNT_DIR/sign-in.json
-else
-  file=$dir/$host/sign-in.json
+  own=$dir/$host/sign-in.json
+  if [ -f "$own" ]; then
+    own_login=$(lower "$(sed -n 's/.*"login":"\([^"\\]*\)".*/\1/p' "$own" | head -n 1)")
+    if [ "$own_login" = "$wanted" ]; then
+      printf '%s\n' "$own"
+      return
+    fi
+  fi
+  found=$dir/$host/accounts/$wanted/sign-in.json
+  if [ -f "$found" ]; then
+    printf '%s\n' "$found"
+    return
+  fi
+  for found in "$dir/$host"/accounts/*/sign-in.json; do
+    [ -f "$found" ] || continue
+    folder_login=$(lower "$(sed -n 's/.*"login":"\([^"\\]*\)".*/\1/p' "$found" | head -n 1)")
+    if [ "$folder_login" = "$wanted" ]; then
+      printf '%s\n' "$found"
+      return
+    fi
+  done
+}
+
+file=
+if [ -n "${INFINITARY_GIT_ACCOUNT:-}" ]; then
+  # The account the app named for this clone or session. A name this host
+  # holds no sign-in for answers nothing: git stops instead of pushing as
+  # the default account.
+  file=$(account_file "$(lower "$INFINITARY_GIT_ACCOUNT")")
+  [ -n "$file" ] || exit 1
 fi
-[ -f "$file" ] || exit 1
+if [ -z "$file" ] && [ -n "$project" ] && [ -f "$dir/$host/projects.json" ]; then
+  # The account the app saved for this project's address; a name with no
+  # sign-in here stops git for the same reason.
+  saved=$(sed -n 's/^ *"\([^"]*\)": *"\([^"]*\)".*$/\1 \2/p' "$dir/$host/projects.json" |
+    while read -r saved_project saved_login; do
+      if [ "$saved_project" = "$project" ]; then
+        printf '%s\n' "$saved_login"
+        break
+      fi
+    done)
+  if [ -n "$saved" ]; then
+    file=$(account_file "$(lower "$saved")")
+    [ -n "$file" ] || exit 1
+  fi
+fi
+if [ -z "$file" ]; then
+  # No name: the host's default account, the one the app uses when nothing
+  # names another. It is the account `default-account` names while that file
+  # is there and its sign-in is, else the host's own file, else the first
+  # account left beside it.
+  named=
+  if [ -f "$dir/$host/default-account" ]; then
+    named=$(lower "$(sed -n 's/.*"login":"\([^"\\]*\)".*/\1/p' "$dir/$host/default-account" |
+      head -n 1)")
+  fi
+  if [ -n "$named" ]; then file=$(account_file "$named"); fi
+  if [ -z "$file" ] && [ -f "$dir/$host/sign-in.json" ]; then
+    file=$dir/$host/sign-in.json
+  fi
+  if [ -z "$file" ]; then
+    for file in "$dir/$host"/accounts/*/sign-in.json; do
+      [ -f "$file" ] && break
+      file=
+    done
+  fi
+fi
+[ -n "$file" ] || exit 1
+
 way=$(sed -n 's/.*"way":"\([^"\\]*\)".*/\1/p' "$file" | head -n 1)
 if [ "$way" = cli ]; then
   # A sign-in through GitHub CLI holds no token: ask the program it names.

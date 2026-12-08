@@ -395,7 +395,7 @@ export class CrewToolHooks {
     commitName?: (
       cwd: string,
       taskId: string,
-    ) => Promise<import("../workspace/commitName").CommitName>,
+    ) => Promise<import("../workspace/commitName").SessionCommit>,
   ): Promise<import("../session/session").TaskShell | undefined> {
     let shell = spec.shell;
     const taskCommands = this.core.options.taskCommands;

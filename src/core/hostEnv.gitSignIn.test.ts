@@ -6,6 +6,7 @@ import { join } from "node:path";
 import { afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { scratchDir } from "../../tests/helpers/scratchDirs";
 import { ForgeSignInStore } from "./forge";
+import { writeProjects } from "./forge/projectsFile";
 import { configureBundledGit, configureGitSignIn, hostEnv } from "./hostEnv";
 import { resolveBundledGit } from "./workspace/bundledGit";
 
@@ -96,11 +97,17 @@ function setup(signedIn: boolean, port: number) {
   return { home, globalConfig };
 }
 
-function lsRemote(port: number, globalConfig: string, home: string) {
+function lsRemote(
+  port: number,
+  globalConfig: string,
+  home: string,
+  extra: NodeJS.ProcessEnv = {},
+  repository = "o/r.git",
+) {
   return new Promise<{ code: number | null; stderr: string }>((resolve) => {
     const child = execFile(
       "git",
-      ["ls-remote", `https://127.0.0.1:${port}/o/r.git`],
+      ["ls-remote", `https://127.0.0.1:${port}/${repository}`],
       {
         cwd: home,
         env: hostEnv({
@@ -108,6 +115,7 @@ function lsRemote(port: number, globalConfig: string, home: string) {
           GIT_CONFIG_GLOBAL: globalConfig,
           GIT_CONFIG_NOSYSTEM: "1",
           GIT_SSL_NO_VERIFY: "1",
+          ...extra,
         }),
         timeout: 20_000,
       },
@@ -117,6 +125,34 @@ function lsRemote(port: number, globalConfig: string, home: string) {
     );
     child.stdin?.end();
   });
+}
+
+/**
+ * Two accounts on one host, the host's own file its default, and the projects
+ * file naming each project's own account - the store and the file the app
+ * writes (`docs/forge.md`, "The project's account").
+ */
+function twoAccounts(port: number) {
+  const home = scratchDir("infinitary-git-accounts-");
+  const store = new ForgeSignInStore(join(home, "forges"));
+  store.write("127.0.0.1", { token: "gho_octo", scopes: [], login: "octo", createdAt: 1 });
+  store.write(
+    "127.0.0.1",
+    { token: "gho_hubot", scopes: [], login: "hubot", createdAt: 1 },
+    "hubot",
+  );
+  writeProjects(store.root, "127.0.0.1", { "hubot-lab/site": "hubot", "octo/one": "octo" });
+  const globalConfig = join(home, "gitconfig");
+  writeFileSync(
+    globalConfig,
+    '[credential]\n\thelper = "!f() { echo username=someone-else; echo password=not-the-app; }; f"\n',
+  );
+  configureGitSignIn({
+    askpass: ASKPASS,
+    signInDir: store.root,
+    hosts: [`127.0.0.1:${port}`],
+  });
+  return { home, globalConfig, store };
 }
 
 /**
@@ -175,5 +211,62 @@ describe.each(gits)("$name under the app", ({ bundled }) => {
     expect(result.code).not.toBe(0);
     expect(host.auths.join("\n")).not.toContain("not-the-app");
     expect(host.auths.join("\n")).not.toContain("gho_");
+  });
+
+  it("answers a project's address with that project's account, and the person's helper never answers", async () => {
+    const host = await challengingHost();
+    const { home, globalConfig } = twoAccounts(host.port);
+    const result = await lsRemote(host.port, globalConfig, home, {}, "hubot-lab/site.git");
+    expect(result.code).not.toBe(0);
+    expect(host.auths).toContain("x-access-token:gho_hubot");
+    expect(host.auths.join("\n")).not.toContain("gho_octo");
+    expect(host.auths.join("\n")).not.toContain("not-the-app");
+  });
+
+  it("answers an address no project names with the host's default account", async () => {
+    const host = await challengingHost();
+    const { home, globalConfig } = twoAccounts(host.port);
+    const result = await lsRemote(host.port, globalConfig, home, {}, "somebody/else.git");
+    expect(result.code).not.toBe(0);
+    expect(host.auths).toContain("x-access-token:gho_octo");
+    expect(host.auths.join("\n")).not.toContain("gho_hubot");
+  });
+
+  it("answers nothing for a project saved with an account this host holds no sign-in for", async () => {
+    const host = await challengingHost();
+    const { home, globalConfig, store } = twoAccounts(host.port);
+    writeProjects(store.root, "127.0.0.1", { "gone/away": "ghost" });
+    const result = await lsRemote(host.port, globalConfig, home, {}, "gone/away.git");
+    expect(result.code).not.toBe(0);
+    expect(host.auths).toEqual([]);
+  });
+
+  it("answers as the account the app names for a clone, whatever its address", async () => {
+    const host = await challengingHost();
+    const { home, globalConfig } = twoAccounts(host.port);
+    const result = await lsRemote(host.port, globalConfig, home, {
+      INFINITARY_GIT_ACCOUNT: "hubot",
+    });
+    expect(result.code).not.toBe(0);
+    expect(host.auths).toContain("x-access-token:gho_hubot");
+    expect(host.auths.join("\n")).not.toContain("gho_octo");
+  });
+
+  it("answers nothing when the account the app names has no sign-in here, never the default's", async () => {
+    const host = await challengingHost();
+    const { home, globalConfig } = twoAccounts(host.port);
+    const result = await lsRemote(host.port, globalConfig, home, {
+      INFINITARY_GIT_ACCOUNT: "ghost",
+    });
+    expect(result.code).not.toBe(0);
+    expect(host.auths).toEqual([]);
+  });
+
+  it("hands the helper the whole repository address for the app's hosts, its own helper still emptied", async () => {
+    const host = await challengingHost();
+    twoAccounts(host.port);
+    const parameters = hostEnv().GIT_CONFIG_PARAMETERS ?? "";
+    expect(parameters).toContain(`'credential.https://127.0.0.1:${host.port}.useHttpPath=true'`);
+    expect(parameters).toContain(`'credential.https://127.0.0.1:${host.port}.helper='`);
   });
 });

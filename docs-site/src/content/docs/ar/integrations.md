@@ -7,7 +7,7 @@ source:
   "#github-gitlab-github-enterprise-and-bitbucket":
     "aaf85f26d19f3420"
   "#more-than-one-github-account":
-    "75ac2e0153cd435d"
+    "3f9297c4526407c6"
   "#google-gmail-calendar-drive-docs-and-sheets":
     "fc0d3e6655c274bc"
   "#mcp-servers":
@@ -90,6 +90,7 @@ description: ربط GitHub وGitLab وBitbucket وGoogle وخوادم MCP كي �
 تعرض صفحة المشروع في **الإعدادات ← المشاريع** صف حساب GitHub حين يكون حسابان مسجّلين، وكذلك حين لا يكون الحساب المحفوظ مسجّل الدخول: الحساب المالك للمستودع، أو الحساب الوحيد الذي يمكنه قراءته، أو حسابك الافتراضي حين يمكن لأكثر من حساب قراءته، ويمكنك اختيار حساب آخر هناك في أي وقت.
 عند إضافة مشروع، تُعرض مستودعات مضيفه مرة لكل حساب، لذا فإن إضافة مشروع من قائمة حساب تجعل نسخه يستخدم ذلك الحساب.
 
+يتبع Git الحساب نفسه: نسخ المشروع أو دفعه أو جلب تحديثاته يسجّل دخول الحساب الذي يسمّيه صفته، والالتزامات التي يصنعها فرد الطاقم تحمل هوية الالتزامات لذلك الحساب، فلا يصل مشروع حسابك الآخر إلى GitHub أبدًا بصفته الحساب الأول.
 ## Google: Gmail وCalendar وDrive وDocs وSheets {#google-gmail-calendar-drive-docs-and-sheets}
 
 Google تسجيل دخول واحد لكل من Gmail وCalendar وDrive وDocs وSheets.

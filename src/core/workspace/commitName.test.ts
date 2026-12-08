@@ -3,9 +3,15 @@ import { writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { scratchDir } from "../../../tests/helpers/scratchDirs";
+import { projectAccountIn, writeProjects } from "../forge/projectsFile";
 import { commitIdentityRevision, ForgeSignInStore } from "../forge/signIns";
 import { hostEnv, withTaskShell } from "../hostEnv";
-import { resolveCommitName, sessionCommitName, withCommitName } from "./commitName";
+import {
+  resolveCommitName,
+  type SessionCommit,
+  sessionCommitName,
+  withCommitName,
+} from "./commitName";
 
 // This file chains real git and is not about the utility-QoS clamp, so what
 // the product spawns runs at this run's own priority (tests/helpers/unclampedQos.ts).
@@ -40,14 +46,17 @@ describe("a crewmate session's commit name", () => {
   });
 
   /** Commits in the session's shell with a stand-in name passed by `-c`, and reads the commit's author and committer. */
-  async function commitWithStandIn(identity = resolveCommitName(repo)): Promise<string> {
+  async function commitWithStandIn(
+    identity: SessionCommit | Promise<SessionCommit> = resolveCommitName(repo),
+    folder = repo,
+  ): Promise<string> {
     const shell = withCommitName(undefined, await identity);
     const env = withTaskShell(hostEnv(), shell);
     execFileSync(
       "git",
       [
         "-C",
-        repo,
+        folder,
         "-c",
         "user.name=Crewmate",
         "-c",
@@ -62,7 +71,7 @@ describe("a crewmate session's commit name", () => {
       ],
       { env },
     );
-    return execFileSync("git", ["-C", repo, "log", "-1", "--format=%an <%ae> | %cn <%ce>"], {
+    return execFileSync("git", ["-C", folder, "log", "-1", "--format=%an <%ae> | %cn <%ce>"], {
       encoding: "utf8",
     }).trim();
   }
@@ -70,7 +79,12 @@ describe("a crewmate session's commit name", () => {
   it("uses the task branch’s connection for both commit fields without substituting Git defaults for damaged settings", async () => {
     const store = new ForgeSignInStore(join(home, "forges"));
     const saved = () =>
-      sessionCommitName(repo, { branch: "main" }, (host) => store.commitIdentity(host));
+      sessionCommitName(
+        repo,
+        { branch: "main" },
+        (host, account) => store.commitIdentity(host, account),
+        () => null,
+      );
     const run = (...args: string[]) => execFileSync("git", ["-C", repo, ...args]);
     run("config", "user.name", "Repository Example");
     run("config", "user.email", "repo@example.invalid");
@@ -144,6 +158,68 @@ describe("a crewmate session's commit name", () => {
   it("commits as Infinitary on a computer with no saved name", async () => {
     expect(await commitWithStandIn()).toBe(
       "Infinitary <infinitary@localhost> | Infinitary <infinitary@localhost>",
+    );
+  });
+
+  /** Two projects on one host, each saved with its own account's identity and address. */
+  async function twoAccounts(): Promise<(folder: string) => Promise<SessionCommit>> {
+    const store = new ForgeSignInStore(join(home, "forges"));
+    const identities = [
+      ["octo", "Octo Example", "octo@example.invalid"],
+      ["hubot", "Hubot Example", "hubot@example.invalid"],
+    ] as const;
+    for (const [login, name, email] of identities) {
+      const record = { token: "fixture", scopes: [], createdAt: 1, login };
+      store.write("github.com", record, login === "octo" ? undefined : login);
+      const saved = store.read("github.com", login);
+      if (!saved || saved === "unreadable") throw new Error("no saved sign-in");
+      store.setCommitIdentity("github.com", { name, email }, commitIdentityRevision(saved), login);
+    }
+    // The one file git's helper reads: each project's address and the account
+    // the app saved for it (`docs/forge.md`, "The project's account").
+    writeProjects(store.root, "github.com", { "hubot-lab/site": "hubot", "octo/one": "octo" });
+    return (folder) =>
+      sessionCommitName(
+        folder,
+        { branch: "main" },
+        (host, account) => store.commitIdentity(host, account),
+        (host, project) => projectAccountIn(store.root, host, project.owner, project.name),
+      );
+  }
+
+  it("commits each project as the account its address is saved with, and its shell names that account", async () => {
+    const saved = await twoAccounts();
+    const other = scratchDir("infinitary-commit-repo-");
+    execFileSync("git", ["-C", other, "init", "-q", "-b", "main"]);
+    execFileSync("git", ["-C", repo, "remote", "add", "origin", "https://github.com/octo/one.git"]);
+    execFileSync("git", [
+      "-C",
+      other,
+      "remote",
+      "add",
+      "origin",
+      "https://github.com/hubot-lab/site.git",
+    ]);
+    const mine = await saved(repo);
+    const theirs = await saved(other);
+    expect(mine).toMatchObject({
+      name: "Octo Example",
+      email: "octo@example.invalid",
+      account: "octo",
+    });
+    expect(theirs).toMatchObject({
+      name: "Hubot Example",
+      email: "hubot@example.invalid",
+      account: "hubot",
+    });
+    // The account rides the session's shell beside its commit name, so the
+    // helper answers with it (`resources/git-askpass`).
+    expect(withCommitName(undefined, theirs).env?.INFINITARY_GIT_ACCOUNT).toBe("hubot");
+    expect(await commitWithStandIn(mine)).toBe(
+      "Octo Example <octo@example.invalid> | Octo Example <octo@example.invalid>",
+    );
+    expect(await commitWithStandIn(theirs, other)).toBe(
+      "Hubot Example <hubot@example.invalid> | Hubot Example <hubot@example.invalid>",
     );
   });
 });

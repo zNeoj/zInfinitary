@@ -31,7 +31,8 @@ import {
   isSignInForgeFailure,
   remoteProjectsText,
 } from "./index";
-import { pickProjectAccount } from "./projectAccounts";
+import { pickProjectAccount, projectAddresses } from "./projectAccounts";
+import { projectsOf, writeProjects } from "./projectsFile";
 import { BitbucketForge } from "./providers/bitbucket/bitbucketForge";
 import { readBitbucketOpenChanges } from "./providers/bitbucket/changes";
 import { bitbucketApiBaseFor } from "./providers/bitbucket/client";
@@ -177,6 +178,43 @@ export function startHomeForges(options: {
   // A host known by a sign-in on file, or a `.ghe.com` host by its name,
   // whose projects an earlier run stamped plain Git hosts.
   repos.stampKnownHosts(forgeSignIns.knownHosts());
+  /**
+   * What git answers for each project's address (`docs/forge.md`, "The
+   * project's account"): the host's `projects.json`, naming each project's
+   * account, which `resources/git-askpass` reads. Rebuilt from the registry
+   * alone - at every start, and whenever a project's account, its address or
+   * the fork its changes go through changes - so one writer, `projectsFile`,
+   * holds what the rows say.
+   */
+  const syncProjectAccounts = () => {
+    const known = forgeSignIns.knownHosts();
+    const byHost = new Map<string, Record<string, string>>();
+    for (const repo of repos.list()) {
+      const login = repo.forgeAccount?.login.trim().toLowerCase();
+      if (!login || repo.kind === "personal") continue;
+      for (const at of projectAddresses(repo, known)) {
+        const projects = byHost.get(at.host) ?? {};
+        projects[at.address] = login;
+        byHost.set(at.host, projects);
+      }
+    }
+    // A host a project left keeps no address of its own.
+    for (const forgeHost of signInStore.hosts())
+      if (!byHost.has(forgeHost)) byHost.set(forgeHost, {});
+    for (const [forgeHost, projects] of byHost) {
+      const saved = projectsOf(signInStore.root, forgeHost);
+      const keys = Object.keys(projects).sort();
+      if (
+        keys.join("\n") === Object.keys(saved).sort().join("\n") &&
+        keys.every((address) => saved[address] === projects[address])
+      )
+        continue;
+      writeProjects(signInStore.root, forgeHost, projects);
+    }
+  };
+  syncProjectAccounts();
+  repos.onGitRouting(() => syncProjectAccounts());
+  repos.onAddressChange(() => syncProjectAccounts());
   // The account a project's location names answers for it; none is the
   // host's default, as every request read it before accounts existed.
   /**
@@ -365,6 +403,7 @@ export function startHomeForges(options: {
         console.warn("[forge] could not read a project's account:", caught);
       }
     }
+    syncProjectAccounts();
   };
 
   const assignProjectAccount = async (repoId: string, listedBy?: string | undefined) => {
@@ -375,17 +414,21 @@ export function startHomeForges(options: {
     } catch (caught) {
       console.warn("[forge] could not read a project's account:", caught);
     }
+    syncProjectAccounts();
   };
 
   /**
-   * Git children that clone or push a project answer as its account: the
-   * helper reads INFINITARY_GIT_ACCOUNT_DIR, the folder holding that
-   * account's sign-in (`docs/forge.md`, "The project's account").
+   * Git children that clone a project answer as its account: the helper
+   * reads `INFINITARY_GIT_ACCOUNT`, the login it answers with, which it finds
+   * in that host's store (`docs/forge.md`, "The project's account"). A
+   * project's other git children find the same answer in `projects.json`,
+   * written just above, so only the clone, which runs before the project is
+   * registered, needs the name.
    */
   repos.setGitAccount(
     (forgeHost, login): Record<string, string> =>
       signInStore.present(forgeHost, login)
-        ? { INFINITARY_GIT_ACCOUNT_DIR: signInStore.placeOf(forgeHost, login) }
+        ? { INFINITARY_GIT_ACCOUNT: login.trim().toLowerCase() }
         : {},
   );
 

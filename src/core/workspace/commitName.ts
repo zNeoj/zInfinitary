@@ -7,6 +7,22 @@ import { branchOfTask } from "./taskBranches";
 export type CommitName = { name: string; email: string };
 
 /**
+ * A session's commit identity, and the account whose git answers in its shell
+ * (`docs/forge.md`, "The project's account"): `resources/git-askpass` reads
+ * that name from the environment ahead of the address it was saved for.
+ */
+export type SessionCommit = CommitName & { account?: string };
+
+/**
+ * The account one project's address is saved with, read from the same file
+ * git's helper reads, so a session commits as the account it pushes as.
+ */
+export type ProjectAccountOf = (
+  host: string,
+  project: { owner?: string; name?: string },
+) => string | null;
+
+/**
  * The name a crew commit carries when the computer's saved git settings give
  * none: the app's own identity, whose address has no account behind it.
  */
@@ -48,8 +64,9 @@ export async function resolveCommitName(cwd: string, signal?: AbortSignal): Prom
 export async function sessionCommitName(
   cwd: string,
   task: { branch: string | null | undefined } | { taskId: string },
-  identity: (host: string) => CommitName | null,
-): Promise<CommitName> {
+  identity: (host: string, account: string | null) => CommitName | null,
+  accountOf: ProjectAccountOf,
+): Promise<SessionCommit> {
   const signal = AbortSignal.timeout(RESOLVE_TIMEOUT_MS);
   // A review can detach HEAD. Attribution belongs to the assigned branch,
   // not its checkout or a URL rewritten to a transport mirror.
@@ -58,8 +75,16 @@ export async function sessionCommitName(
   const remote = branch && (await values(`branch.${branch}.remote`)).at(-1);
   const url = effectiveConfigValues(await values(`remote.${remote || "origin"}.url`))[0];
   if (remote && remote !== "." && !url) throw new Error("The task's saved remote has no address.");
-  const host = forgeOf(url).host;
-  return (host && isForgeHostName(host) ? identity(host) : null) ?? resolveCommitName(cwd, signal);
+  const at = forgeOf(url);
+  const host = at.host;
+  if (!host || !isForgeHostName(host)) return resolveCommitName(cwd, signal);
+  // The project's account, and its identity where one is saved: a project
+  // with none keeps the name git resolves, as it always did.
+  const account = accountOf(host, at);
+  return {
+    ...(identity(host, account) ?? (await resolveCommitName(cwd, signal))),
+    ...(account ? { account } : {}),
+  };
 }
 
 /**
@@ -67,9 +92,10 @@ export async function sessionCommitName(
  * these variables ahead of `-c user.name` and every saved setting, so a
  * command that passes another name that way still commits under this one;
  * a command's own `--author`, or its own `GIT_AUTHOR_*` or
- * `GIT_COMMITTER_*` prefix, still outranks them.
+ * `GIT_COMMITTER_*` prefix, still outranks them. The project's account rides
+ * beside them, so every git the session runs answers as it.
  */
-export function withCommitName(shell: TaskShell | undefined, commit: CommitName): TaskShell {
+export function withCommitName(shell: TaskShell | undefined, commit: SessionCommit): TaskShell {
   return {
     env: {
       ...shell?.env,
@@ -77,6 +103,7 @@ export function withCommitName(shell: TaskShell | undefined, commit: CommitName)
       GIT_AUTHOR_EMAIL: commit.email,
       GIT_COMMITTER_NAME: commit.name,
       GIT_COMMITTER_EMAIL: commit.email,
+      ...(commit.account ? { INFINITARY_GIT_ACCOUNT: commit.account } : {}),
     },
     path: shell?.path ?? [],
   };

@@ -7,7 +7,7 @@ source:
   "#github-gitlab-github-enterprise-and-bitbucket":
     "aaf85f26d19f3420"
   "#more-than-one-github-account":
-    "75ac2e0153cd435d"
+    "3f9297c4526407c6"
   "#google-gmail-calendar-drive-docs-and-sheets":
     "fc0d3e6655c274bc"
   "#mcp-servers":
@@ -90,6 +90,7 @@ Cada projeto também nomeia a conta que suas solicitações de pull, verificaç�
 A página dele em **Ajustes → Projetos** mostra uma linha de conta do GitHub assim que há duas contas, e também enquanto a conta salva não está conectada: a dona do repositório, a única que consegue lê-lo ou a sua padrão quando várias conseguem, e você pode escolher outra ali a qualquer momento.
 Ao adicionar um projeto, os repositórios do host são listados uma vez por conta, então adicionar um pela lista de uma conta clona com essa conta.
 
+O Git segue a mesma conta: clonar, enviar e buscar um projeto entra com a conta que a página dele nomeia, e os commits da tripulação levam a identidade dos commits dessa conta, então um projeto da sua outra conta nunca vai ao GitHub como a primeira.
 ## Google: Gmail, Agenda, Drive, Documentos e Planilhas {#google-gmail-calendar-drive-docs-and-sheets}
 
 O Google é um único login para o Gmail, a Agenda, o Drive, o Documentos e o Planilhas.

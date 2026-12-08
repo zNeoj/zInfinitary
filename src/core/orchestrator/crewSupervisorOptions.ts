@@ -51,7 +51,7 @@ import type { InboxStore } from "../storage/inboxStore";
 import type { ScheduleRecord } from "../storage/scheduleStore";
 import type { TaskService } from "../tasks/taskService";
 import type { WebReadInput } from "../web/publicPage";
-import type { CommitName } from "../workspace/commitName";
+import type { SessionCommit } from "../workspace/commitName";
 import type { RepoRegistry } from "../workspace/repoRegistry";
 import type { WorkspaceService } from "../workspace/workspaceService";
 import type { PrCiOverall } from "./changeChecks";
@@ -390,7 +390,7 @@ export type CrewSupervisorOptions = {
    * working copy when it opens here (`workspace/commitName.ts`). Absent, as
    * in tests that open sessions with no real git, the shell carries none.
    */
-  commitName?: (cwd: string, taskId: string) => Promise<CommitName>;
+  commitName?: (cwd: string, taskId: string) => Promise<SessionCommit>;
   workspace: WorkspaceService;
   repos: RepoRegistry;
   /** Resolve a project's contribution destination before starting code work, on either computer. */

@@ -7,7 +7,7 @@ source:
   "#github-gitlab-github-enterprise-and-bitbucket":
     "aaf85f26d19f3420"
   "#more-than-one-github-account":
-    "75ac2e0153cd435d"
+    "3f9297c4526407c6"
   "#google-gmail-calendar-drive-docs-and-sheets":
     "fc0d3e6655c274bc"
   "#mcp-servers":
@@ -90,6 +90,7 @@ Chaque projet nomme aussi le compte qu'utilisent ses demandes de tirage, ses vé
 Sa page dans **Réglages → Projets** affiche une ligne de compte GitHub dès que deux comptes sont connectés, et aussi tant que le compte enregistré n'est pas connecté : le compte propriétaire du dépôt, le seul qui peut le lire, ou votre compte par défaut quand plusieurs le peuvent, et vous pouvez en choisir un autre à tout moment.
 Quand vous ajoutez un projet, les dépôts de son hôte sont listés une fois par compte : ajouter l'un depuis la liste d'un compte fait signer son clone avec ce compte.
 
+Git suit le même compte : cloner, envoyer et récupérer un projet se connecte avec le compte que nomme sa page, et les commits de l'équipage portent l'identité des commits de ce compte, si bien qu'un projet de votre autre compte ne part jamais vers GitHub comme le premier.
 ## Google : Gmail, Agenda, Drive, Docs et Sheets {#google-gmail-calendar-drive-docs-and-sheets}
 
 Google est une seule connexion pour Gmail, Agenda, Drive, Docs et Sheets.

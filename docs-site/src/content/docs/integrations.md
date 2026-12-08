@@ -63,6 +63,7 @@ Each project also names the account its pull requests, checks and merges go thro
 Its page in **Settings → Projects** shows a GitHub account row once two accounts are signed in, and also while the account it saved is no longer signed in: the account that owns the repository, the only one that can read it, or your default when several can, and you can choose another there at any time.
 When you add a project, its host's repositories are listed once for each account, so adding one from an account's list signs its clone in as that account.
 
+Git follows the same account: cloning, pushing and fetching a project sign in as the account its page names, and a crewmate's commits carry that account's commit identity, so a project of your other account never goes to GitHub as the first one.
 ## Google: Gmail, Calendar, Drive, Docs and Sheets
 
 Google is one sign-in for Gmail, Calendar, Drive, Docs and Sheets.

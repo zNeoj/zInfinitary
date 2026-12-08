@@ -198,6 +198,10 @@ function settingsSearchPath(
  *   "ignore the existing gh sign-in"). Every other host keeps the person's
  *   own helpers; an SSH origin is the person's own agent, untouched. The
  *   hosts are read at each spawn, so a sign-in made since counts.
+ *   Those hosts also set `credential.useHttpPath`, so the address git names
+ *   to the helper carries the repository's path: that is how one host's
+ *   several accounts are told apart by the project they belong to
+ *   (`docs/forge.md`, "The project's account").
  *
  * Unset until the composition root names the helper (a unit test's child
  * gets none of it).
@@ -214,18 +218,24 @@ export function configureGitSignIn(config: GitSignInEnv | undefined): void {
   gitSignIn = config;
 }
 
-/** The `GIT_CONFIG_PARAMETERS` entries that empty the credential helpers for the app's hosts. */
-export function gitHelperResetParameters(): string[] {
+/**
+ * The `GIT_CONFIG_PARAMETERS` entries for the app's hosts: the credential
+ * helpers emptied, and the whole address handed to the helper.
+ */
+export function gitHostParameters(): string[] {
   const hosts =
     typeof gitSignIn?.hosts === "function" ? gitSignIn.hosts() : (gitSignIn?.hosts ?? []);
-  return hosts.map((host) => `'credential.https://${host}.helper='`);
+  return hosts.flatMap((host) => [
+    `'credential.https://${host}.helper='`,
+    `'credential.https://${host}.useHttpPath=true'`,
+  ]);
 }
 
 /** The git half of every child's environment (see `configureGitSignIn`). */
 export function gitSignInEnv(): NodeJS.ProcessEnv {
   if (!gitSignIn) return {};
   const inherited = process.env.GIT_CONFIG_PARAMETERS?.trim();
-  const parameters = [...(inherited ? [inherited] : []), ...gitHelperResetParameters()];
+  const parameters = [...(inherited ? [inherited] : []), ...gitHostParameters()];
   return {
     GIT_TERMINAL_PROMPT: "0",
     GIT_ASKPASS: gitSignIn.askpass,
@@ -383,6 +393,10 @@ export function hostEnv(extra: NodeJS.ProcessEnv = {}): NodeJS.ProcessEnv {
   // starts, such as a crewmate's test run, never reads its session or asks it to update.
   for (const prefix of SETTING_PREFIXES) delete inherited[`${prefix}${DEV_STARTER_SETTING}`];
   for (const name of REPOSITORY_GIT_VARIABLES) delete inherited[name];
+  // An app started from a crewmate's shell inherits that shell's project
+  // account. Its own git must choose by the repository it is asked about, so
+  // a session names the account again (`withCommitName`); nothing inherits it.
+  delete inherited.INFINITARY_GIT_ACCOUNT;
   return {
     ...inherited,
     ...gitSignInEnv(),

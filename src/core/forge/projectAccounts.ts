@@ -1,3 +1,6 @@
+import { forgeOf, type KnownForgeHost } from "@shared/forge";
+import type { RepoView } from "@shared/repos";
+
 /**
  * Which GitHub account a project's changes go through (docs/forge.md, "The
  * project's account"): the person's own choice, else the account whose
@@ -50,4 +53,52 @@ export function pickProjectAccount(input: {
       input.defaultLogin)
     : null;
   return fallback ? { login: fallback, because: "default" } : null;
+}
+
+/** A project's git may be asked about these addresses: its own and the fork's or the original's. */
+export type ProjectAddress = { host: string; address: string };
+
+/**
+ * Each address a project's git answers for - its own, and the two a
+ * contribution route names - as the host and the `owner/name` the account is
+ * saved by (`docs/forge.md`, "The project's account").
+ */
+export function projectAddresses(
+  repo: Pick<RepoView, "origin" | "contribution">,
+  known: readonly KnownForgeHost[],
+): ProjectAddress[] {
+  const addresses = [
+    repo.origin,
+    ...(repo.contribution
+      ? [repo.contribution.upstream.origin, repo.contribution.fork?.origin]
+      : []),
+  ];
+  return addresses.flatMap((address) => {
+    const at = forgeOf(address, known);
+    return at.host && at.owner && at.name
+      ? [{ host: at.host, address: `${at.owner}/${at.name}`.toLowerCase() }]
+      : [];
+  });
+}
+
+/**
+ * The account a project's git commits and pushes as, from the rows alone: the
+ * same answer the host's projects file holds, so a session reads it without
+ * reading what git's helper reads.
+ */
+export function projectAccountAt(
+  repos: readonly RepoView[],
+  known: readonly KnownForgeHost[],
+  host: string,
+  owner?: string,
+  name?: string,
+): string | null {
+  if (!owner || !name) return null;
+  const wanted = `${owner}/${name}`.toLowerCase();
+  for (const repo of repos) {
+    if (!repo.forgeAccount?.login || repo.kind === "personal") continue;
+    if (projectAddresses(repo, known).some((at) => at.host === host && at.address === wanted))
+      return repo.forgeAccount.login.trim().toLowerCase();
+  }
+  return null;
 }
