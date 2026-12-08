@@ -7,7 +7,7 @@ source:
   "#github-gitlab-github-enterprise-and-bitbucket":
     "aaf85f26d19f3420"
   "#more-than-one-github-account":
-    "87bcd59fac2f13b2"
+    "7fd3307ea0bf1024"
   "#google-gmail-calendar-drive-docs-and-sheets":
     "fc0d3e6655c274bc"
   "#mcp-servers":
@@ -84,7 +84,7 @@ Infinitary 如何用它來複製專案、提出變更，請看 [專案](/zh-hant
 你可以同時讓多個 GitHub 帳號保持登入，每個帳號在這裡有自己的列。
 **新增其他帳號** 會顯示同一個代碼和一行要記住的話：GitHub 會用瀏覽器中已開啟的帳號登入，而不是你在 Infinitary 裡選擇的帳號，所以在輸入代碼前，請先在 GitHub 的頁面上切換帳號。
 每列的選單有 **設為預設**（沒有任何帳號被指定時 Infinitary 使用的帳號）、**提交身分**（該帳號的提交所使用的名字和電子郵件），以及 **登出並移除**（你的其他帳號保持原樣）。
-新帳號從 GitHub 的私人電子郵件 `id+name@users.noreply.github.com` 開始，這樣真實地址不會出現在提交中。
+新帳號的 **提交身分** 會建議 GitHub 的私人電子郵件 `id+name@users.noreply.github.com`，這樣真實地址不會出現在提交中；儲存後即為該帳號設好。
 
 ## Google：Gmail、日曆、雲端硬碟、文件和試算表 {#google-gmail-calendar-drive-docs-and-sheets}
 

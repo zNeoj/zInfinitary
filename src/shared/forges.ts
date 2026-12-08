@@ -501,9 +501,12 @@ export function forgeSignInCardId(host: string, deviceId?: string, login?: strin
     .join("-");
 }
 
-/** The gate a task waits behind for one account's sign-in where its project lives. */
-export function forgeSignInGateRef(host: string, login?: string | null): string {
-  return `forge-sign-in:${forgeAccountKey(host, login)}`;
+/**
+ * The gate a task waits behind for its host's sign-in where its project lives.
+ * A git refusal names only a host, so no account narrows this gate.
+ */
+export function forgeSignInGateRef(host: string): string {
+  return `forge-sign-in:${forgeAccountKey(host)}`;
 }
 
 /**

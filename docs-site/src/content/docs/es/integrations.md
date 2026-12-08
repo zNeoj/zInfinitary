@@ -7,7 +7,7 @@ source:
   "#github-gitlab-github-enterprise-and-bitbucket":
     "aaf85f26d19f3420"
   "#more-than-one-github-account":
-    "87bcd59fac2f13b2"
+    "7fd3307ea0bf1024"
   "#google-gmail-calendar-drive-docs-and-sheets":
     "fc0d3e6655c274bc"
   "#mcp-servers":
@@ -84,7 +84,7 @@ Cerrar sesión en GitHub detiene los clones privados y las solicitudes de incorp
 Puedes tener varias cuentas de GitHub con la sesión iniciada a la vez, cada una con su propia fila aquí.
 **Agregar otra cuenta** muestra el mismo código y una línea para recordar: GitHub inicia la sesión de la cuenta que tienes abierta en el navegador, no la que elijas en Infinitary, así que cambia de cuenta en la página de GitHub antes de escribir el código.
 El menú de cada fila tiene **Usar como predeterminada**, la cuenta que Infinitary usa cuando nada nombra otra, **Identidad de los commits**, el nombre y el correo que llevan sus commits, y **Cerrar sesión y quitar**, que deja tus otras cuentas como estaban.
-Una cuenta nueva empieza con el correo privado de GitHub, `id+name@users.noreply.github.com`, que mantiene tu dirección real fuera de los commits.
+**Identidad de los commits** de una cuenta nueva propone el correo privado de GitHub, `id+name@users.noreply.github.com`, que mantiene tu dirección real fuera de los commits; guardarlo lo fija en esa cuenta.
 
 ## Google: Gmail, Calendar, Drive, Documentos y Hojas de cálculo {#google-gmail-calendar-drive-docs-and-sheets}
 

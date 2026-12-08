@@ -660,6 +660,10 @@ export function authDecisionCard(
  * `components/devices/SignInOnAMac`, "GitHub on another device";
  * docs/forge.md, "A computer's own sign-in"): "Sign in to GitHub on Mac
  * mini", whose action starts that computer's sign-in under its row.
+ *
+ * `account` names a sign-in that is not the default one when the host holds
+ * several, as the settings row names it: without it two refused accounts of
+ * one host raised two cards that read alike.
  */
 export function forgeSignInCard(
   id: string,
@@ -670,6 +674,7 @@ export function forgeSignInCard(
     reauth?: boolean;
     cli?: boolean;
     there?: { deviceId: string; project: string; place: PlaceWords };
+    account?: string;
   } = {},
 ): HostCard {
   const there = options.there;
@@ -697,6 +702,7 @@ export function forgeSignInCard(
   const reauth = options.reauth ?? true;
   // A sign-in through GitHub CLI is signed in again in GitHub CLI itself, never here.
   const cli = reauth && options.cli === true;
+  const shown = options.account ? `${name} · ${options.account}` : name;
   const waiting =
     waitingChanges === 0
       ? ""
@@ -705,16 +711,16 @@ export function forgeSignInCard(
         : ` ${waitingChanges} pull requests are waiting on it.`;
   return hostCard({
     id,
-    title: forgeSignInTitle(name, reauth),
-    meta: name,
+    title: forgeSignInTitle(shown, reauth),
+    meta: shown,
     body: reauth
-      ? `<p>${cli ? forgeCliRefusedText(name) : forgeRefusedText(name)}${waiting}</p><p>${LOCAL_PROJECTS_UNAFFECTED}</p>`
-      : `<p>A task for a project on ${name} is waiting for your sign-in.${waiting}</p><p>Once you sign in, your first mate will retry starting the task. ${LOCAL_PROJECTS_UNAFFECTED}</p>`,
+      ? `<p>${cli ? forgeCliRefusedText(shown) : forgeRefusedText(shown)}${waiting}</p><p>${LOCAL_PROJECTS_UNAFFECTED}</p>`
+      : `<p>A task for a project on ${shown} is waiting for your sign-in.${waiting}</p><p>Once you sign in, your first mate will retry starting the task. ${LOCAL_PROJECTS_UNAFFECTED}</p>`,
 
     actions: [
       {
         id: "sign-in",
-        label: cli ? INTEGRATIONS_WORDS.open : reauth ? "Sign in again" : `Sign in to ${name}`,
+        label: cli ? INTEGRATIONS_WORDS.open : reauth ? "Sign in again" : `Sign in to ${shown}`,
         variant: "primary",
         effect: { kind: "open", target: "projects", signIn: host },
       },

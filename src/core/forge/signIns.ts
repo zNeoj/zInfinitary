@@ -1138,13 +1138,16 @@ export class ForgeSignIns {
     if (this.flight?.flow.host === host || this.starting?.host === host) this.cancel();
     const account = this.keyOf(host, login);
     const before = this.health.get(account)?.state ?? "none";
+    // Asked before the files go: once they have, another account may hold the
+    // default, and the card to take down is the one this account raised.
+    const wasDefault = this.options.store.isDefault(host, login);
     this.options.store.remove(host, login);
     this.onServers.delete(host);
     this.cliTokens.delete(account);
     this.health.delete(account);
     this.ended = null;
     this.record(account, before, "none", "signed out");
-    this.changed(host, login, before, "none");
+    this.changed(host, login, before, "none", wasDefault);
     this.pushView();
   }
 
@@ -1563,11 +1566,12 @@ export class ForgeSignIns {
     login: string | null | undefined,
     from: ForgeSignInState | "none",
     to: ForgeSignInState | "none",
+    wasDefault = this.options.store.isDefault(host, login),
   ): void {
     if (from === to) return;
     // A card and a gate name the default account by its host alone, as every
     // earlier build did, so a change of the default names no login.
-    const account = login && !this.options.store.isDefault(host, login) ? login : null;
+    const account = login && !wasDefault ? login : null;
     this.options.onHealthChange?.({
       host,
       login: account,
@@ -1768,11 +1772,22 @@ function filePresent(path: string): boolean {
   }
 }
 
-/** A login as its folder is named: GitHub's and GitLab's own letters, in lower case. */
+/**
+ * A login as its folder is named: GitHub's and GitLab's own letters, in lower
+ * case. A login no folder can hold - an email a host answers with, such as
+ * Bitbucket Data Center's - keeps its readable part and a digest of the whole,
+ * the way an integration id folds a host, so the account is kept rather than
+ * refused.
+ */
 function accountFolder(login: string): string {
   const lower = login.trim().toLowerCase();
-  if (!isAccountFolder(lower)) throw new Error(`not an account login: ${login}`);
-  return lower;
+  if (isAccountFolder(lower)) return lower;
+  const readable = lower
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "")
+    .slice(0, 40);
+  const digest = createHash("sha256").update(lower).digest("hex").slice(0, 8);
+  return `${readable || "account"}-${digest}`;
 }
 
 function isAccountFolder(name: string): boolean {

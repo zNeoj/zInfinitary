@@ -1,5 +1,13 @@
 import { spawnSync } from "node:child_process";
-import { existsSync, mkdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
+import {
+  existsSync,
+  mkdirSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  statSync,
+  writeFileSync,
+} from "node:fs";
 import { join } from "node:path";
 import type { KnownForgeHost } from "@shared/forge";
 import type { ForgesView } from "@shared/forges";
@@ -1482,6 +1490,40 @@ describe("several accounts on one host", () => {
     const rows = service().view().signIns;
     expect(rows).toHaveLength(1);
     expect(rows[0]).toMatchObject({ account: "octo", default: true, login: "octo" });
+  });
+
+  it("keeps a login no folder can hold, as an email host answers with", () => {
+    // A Bitbucket Data Center whoami may be an address; a second sign-in there
+    // joins the accounts on file instead of failing on its folder name.
+    const { root, store } = harness(scripted({}));
+    const email = "paco@corp.example";
+    store.write("bitbucket.example", { ...first, login: "octo" });
+    store.replace("bitbucket.example", { ...second, login: email });
+    const folders = readdirSync(join(root, "bitbucket.example", "accounts"));
+    expect(folders).toHaveLength(1);
+    expect(folders[0]).toMatch(/^paco-corp-example-[0-9a-f]{8}$/);
+    expect(store.read("bitbucket.example", email)).toMatchObject({ login: email });
+    expect(store.read("bitbucket.example")).toMatchObject({ login: "octo" });
+    expect(store.accounts("bitbucket.example")).toEqual([
+      { login: "octo", default: true },
+      { login: email, default: false },
+    ]);
+  });
+
+  it("takes down the host's own card when the default account is signed out", () => {
+    // The card a refused default raises is named by its host alone, so signing
+    // that account out has to clear that name, not one that names its login.
+    const h = harness(scripted({}));
+    h.store.write("github.com", first);
+    h.store.replace("github.com", second);
+    const signIns = h.service();
+    signIns.signOut("github.com", "octo");
+    expect(h.store.read("github.com", "grpaco")).toMatchObject({ token: "gho_second" });
+    expect(h.changes.at(-1)).toMatchObject({
+      host: "github.com",
+      login: null,
+      to: "none",
+    });
   });
 
   it("health and the log name the account that changed, never the other", async () => {

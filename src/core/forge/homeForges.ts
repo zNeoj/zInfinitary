@@ -400,7 +400,10 @@ export function startHomeForges(options: {
             change.host,
             change.name,
             waitingChangesOn(change.host),
-            { cli: forgeSignIns.wayOf(change.host, change.login) === "cli" },
+            {
+              cli: forgeSignIns.wayOf(change.host, change.login) === "cli",
+              ...(change.login ? { account: change.login } : {}),
+            },
           );
         } else if (change.to === "ok") {
           onSignInReady(change.host, change.name, change.login);

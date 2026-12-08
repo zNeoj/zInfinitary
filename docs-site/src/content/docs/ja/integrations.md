@@ -7,7 +7,7 @@ source:
   "#github-gitlab-github-enterprise-and-bitbucket":
     "aaf85f26d19f3420"
   "#more-than-one-github-account":
-    "87bcd59fac2f13b2"
+    "7fd3307ea0bf1024"
   "#google-gmail-calendar-drive-docs-and-sheets":
     "fc0d3e6655c274bc"
   "#mcp-servers":
@@ -84,7 +84,7 @@ GitHub からサインアウトすると、もう一度サインインするま�
 複数の GitHub アカウントを同時にサインインしたままにでき、それぞれがここに自分の行を持ちます。
 **別のアカウントを追加** は同じコードと、覚えておきたい一行を表示します。GitHub は Infinitary で選んだアカウントではなく、ブラウザで開いているアカウントでサインインするので、コードを入力する前に GitHub のページでアカウントを切り替えてください。
 各行のメニューには **既定として使う**（何も他のアカウントを指定しないときに Infinitary が使うアカウント）、**コミットの識別情報**（そのコミットが持つ名前とメールアドレス）、**サインアウトして削除**（ほかのアカウントはそのまま残ります）があります。
-新しいアカウントは GitHub のプライベートメール `id+name@users.noreply.github.com` で始まり、実際のアドレスはコミットに残りません。
+新しいアカウントの **コミットの識別情報** は GitHub のプライベートメール `id+name@users.noreply.github.com` を提案し、保存するとそのアカウントに設定されます。実際のアドレスはコミットに残りません。
 
 ## Google：Gmail、カレンダー、ドライブ、ドキュメント、スプレッドシート {#google-gmail-calendar-drive-docs-and-sheets}
 

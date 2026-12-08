@@ -278,6 +278,19 @@ describe("host cards", () => {
     });
     cards.hostCards.addForgeSignInCard("card-forge-0", "github.com", "GitHub", 5);
     expect(cards.get("card-forge-0")?.body).not.toContain("5 pull requests");
+    // Two accounts of one host refused together must not read alike.
+    cards.hostCards.addForgeSignInCard(
+      forgeSignInCardId("github.com", undefined, "hubot"),
+      "github.com",
+      "GitHub",
+      0,
+      { account: "hubot" },
+    );
+    expect(face(cards.get(forgeSignInCardId("github.com", undefined, "hubot")))).toMatchObject({
+      title: "Sign in to GitHub · hubot again",
+      meta: "GitHub · hubot",
+      body: `<p>${forgeRefusedText("GitHub · hubot")}</p><p>${LOCAL_PROJECTS_UNAFFECTED}</p>`,
+    });
     cards.dispose();
   });
 

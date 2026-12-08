@@ -1475,11 +1475,12 @@ export class CrewSupervisor {
 
   /**
    * Resume work paused by a typed askpass/auth refusal once that account's
-   * sign-in is ready. No login resumes the waits that name the host alone,
-   * which are the default account's.
+   * sign-in is ready. A refusal names its host alone, so the work it held
+   * waits on the default account, which is no login.
    */
   async resumeForgeSignInTasks(host: string, login?: string | null): Promise<void> {
-    const ref = forgeSignInGateRef(host, login);
+    if (login) return;
+    const ref = forgeSignInGateRef(host);
     for (const record of this.options.tasks.listOpen()) {
       if (record.kind !== "work" || record.gate?.ref !== ref) continue;
       this.options.tasks.placement.setGate(

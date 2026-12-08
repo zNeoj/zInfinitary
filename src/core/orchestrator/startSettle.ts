@@ -115,13 +115,7 @@ export class StartSettle {
    * refused for it and an Automatic start no computer took for want of it
    * (INF-9012) wait here, until the sign-in resumes them.
    */
-  holdForSignIn(
-    taskId: string,
-    machine: string,
-    host: string,
-    place: string,
-    login?: string | null,
-  ): void {
+  holdForSignIn(taskId: string, machine: string, host: string, place: string): void {
     if (machine !== LOCAL_MACHINE_ID) {
       this.core.placement.holdForDeviceForge(taskId, machine, host);
       const waiting = this.core.options.tasks.get(taskId);
@@ -135,17 +129,13 @@ export class StartSettle {
         kind: "held",
         gate: {
           kind: "captain",
-          ref: forgeSignInGateRef(host, login),
+          ref: forgeSignInGateRef(host),
           reason: `waiting for ${place} sign-in`,
         },
       });
-      this.core.cards.hostCards.addForgeSignInCard(
-        forgeSignInCardId(host, undefined, login),
-        host,
-        place,
-        0,
-        { reauth: false },
-      );
+      this.core.cards.hostCards.addForgeSignInCard(forgeSignInCardId(host), host, place, 0, {
+        reauth: false,
+      });
     }
     this.core.cards.scheduleBroadcast();
     this.core.facts.broadcastCrewCounts();
