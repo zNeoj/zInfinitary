@@ -212,6 +212,29 @@ GitHub, each GitLab host and each GitHub Enterprise host are shown in Settings -
   Each other computer's own GitHub, GitHub Enterprise and GitLab sign-ins are rows there too ("A computer's own sign-in" below), and Projects holds no sign-in; with no integrations and no such row, the tab shows its quiet line and connect chips.
   The first launch never shows it.
 
+## The project's account
+
+A host may hold several accounts at once ("The app's own sign-in" above), and each project names the one its changes go through: pull requests, checks, merges, Actions and the `github_read`/`github_write` calls on its own project use that account's sign-in, never another's.
+The account is saved on the project's row, `repos.forge_account`, as JSON: `{ login, how }`, where `how` is `chosen` for a person's own pick or `detected` for one the app found, with `because` saying which fact found it.
+`RepoRegistry` is its only writer and a project's saved view carries it as `forgeAccount`.
+A project with no account saved, and every project from before accounts existed, answers with the host's default account as it always did.
+
+- **The rule** (`src/core/forge/projectAccounts.ts`) reads only typed facts, in this order: the account the person chose in the project's page; else the account whose login is the owner in the project's address, compared without case; else the account that can read the repository, asked once per account (`findProject`, a `GET /repos/<owner>/<name>`); on a tie the default account.
+  A read that failed proves nothing, so the account already saved stays rather than being replaced by a guess, and a project whose address names no owner keeps none.
+- **When it is read**: when a project is added - the account whose listing offered it proves it can read the repository without another read - and once for every project on a host the person has not chosen an account for when another account signs in there (`onSignedIn`), which is what moves a project owned by the new account onto it.
+  A person's choice is never moved by a reading; choosing Automatic in the project's page clears it and finds one again at once.
+- **The project's page** (`src/renderer/src/settings/ProjectPage.tsx`, `ForgeAccountRow`): Settings → Projects → the project shows "{host} account" among its policy rows once that host holds two accounts or more, with Automatic and each account as choices (`app_change project-settings` writes `changes.forgeAccount`: a login, or null for Automatic).
+  The line under the title says why the app named the account it did - "You chose octo.", "octo owns the repository.", "octo is the only account that can read the repository.", "More than one account can read the repository, so the default account, octo, is used." - so a tie that fell to the default reads as one.
+- **Adding a project**: Add project lists each of the host's accounts' repositories under its own heading ("Repos for grpaco"), and Add clones from the account that listed it (`inf:repos:setup`'s `account`), so a private repository of the second account arrives.
+  The clone's git child carries `INFINITARY_GIT_ACCOUNT_DIR` (the folder holding that account's sign-in) and `resources/git-askpass` answers with that file instead of the host's own; a pasted address names no account, and the rule above finds one afterwards.
+  `locate_project` names each account too, one row per account, so the first mate's listing says whose projects they are.
+- **The seam** (`src/core/forge/homeForges.ts`): `forgeLocationOf` carries the project's `account`, and the three factories ask `signIns.token(host, account)` and `signIns.rejected(host, account)` with it, so every read and write of the project's repository, its checks, workflows, comments and releases uses that account.
+  Tools with no project of their own (`github_read`, `github_write` on a task whose project lives nowhere the app has an API) use the default account, or the account a connection's row names (`through`).
+  The `forge.changes` panel reads every account's open changes (`inf:forges:changes`), and each account's row in Integrations counts the projects that go through it.
+- **When the account cannot reach the project** (`GitHubForge`'s `onProjectRefused`): a 401, a 403 or a 404 on the project's own repository raises one card naming the project and the account, "Sign in again" (`open projects` with `signIn`) and "Choose another account" (`open projects`), and says that nothing is retried with another account.
+  The app never tries the other account on its own; the card comes down when that account answers again.
+  A 401 still asks for the host's health read at once (`onSignInRejected`), so a sign-in GitHub no longer accepts reads `needs_reauth` rather than one project's failure.
+
 ## Hosts on your own server
 
 GitHub Enterprise - GitHub Enterprise Server, or GitHub Enterprise Cloud on its own `<name>.ghe.com` - is GitHub on the person's own server.

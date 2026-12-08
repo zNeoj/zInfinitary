@@ -876,7 +876,7 @@ export class ViewBackend {
       if (channel === "inf:forges:projects-listed")
         return namedHere(
           channel,
-          await projectsListedFrom(homeChanges, rawArgs[0], {
+          await projectsListedFrom(homeChanges, rawArgs[0], rawArgs[1], {
             listed: (args) =>
               this.link.invoke(channel, args) as Promise<
                 InvokeResponse<"inf:forges:projects-listed">

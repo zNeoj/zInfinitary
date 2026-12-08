@@ -3438,6 +3438,36 @@
                 }
               ]
             },
+            "forgeAccount": {
+              "type": "object",
+              "properties": {
+                "login": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 100
+                },
+                "how": {
+                  "type": "string",
+                  "enum": [
+                    "chosen",
+                    "detected"
+                  ]
+                },
+                "because": {
+                  "type": "string",
+                  "enum": [
+                    "owner",
+                    "access",
+                    "tie",
+                    "default"
+                  ]
+                }
+              },
+              "required": [
+                "login",
+                "how"
+              ]
+            },
             "contribution": {
               "type": "object",
               "properties": {
@@ -5467,6 +5497,11 @@
                     "type": "string",
                     "minLength": 1,
                     "maxLength": 16
+                  },
+                  "account": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 100
                   }
                 },
                 "required": [
@@ -5646,6 +5681,36 @@
                   {
                     "type": "null"
                   }
+                ]
+              },
+              "forgeAccount": {
+                "type": "object",
+                "properties": {
+                  "login": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 100
+                  },
+                  "how": {
+                    "type": "string",
+                    "enum": [
+                      "chosen",
+                      "detected"
+                    ]
+                  },
+                  "because": {
+                    "type": "string",
+                    "enum": [
+                      "owner",
+                      "access",
+                      "tie",
+                      "default"
+                    ]
+                  }
+                },
+                "required": [
+                  "login",
+                  "how"
                 ]
               },
               "contribution": {
@@ -8137,6 +8202,18 @@
                     "type": "null"
                   }
                 ]
+              },
+              "forgeAccount": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 100
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
               }
             },
             "additionalProperties": false
@@ -8226,6 +8303,36 @@
               {
                 "type": "null"
               }
+            ]
+          },
+          "forgeAccount": {
+            "type": "object",
+            "properties": {
+              "login": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 100
+              },
+              "how": {
+                "type": "string",
+                "enum": [
+                  "chosen",
+                  "detected"
+                ]
+              },
+              "because": {
+                "type": "string",
+                "enum": [
+                  "owner",
+                  "access",
+                  "tie",
+                  "default"
+                ]
+              }
+            },
+            "required": [
+              "login",
+              "how"
             ]
           },
           "contribution": {
@@ -10324,6 +10431,36 @@
               {
                 "type": "null"
               }
+            ]
+          },
+          "forgeAccount": {
+            "type": "object",
+            "properties": {
+              "login": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 100
+              },
+              "how": {
+                "type": "string",
+                "enum": [
+                  "chosen",
+                  "detected"
+                ]
+              },
+              "because": {
+                "type": "string",
+                "enum": [
+                  "owner",
+                  "access",
+                  "tie",
+                  "default"
+                ]
+              }
+            },
+            "required": [
+              "login",
+              "how"
             ]
           },
           "contribution": {
@@ -20487,6 +20624,36 @@
               {
                 "type": "null"
               }
+            ]
+          },
+          "forgeAccount": {
+            "type": "object",
+            "properties": {
+              "login": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 100
+              },
+              "how": {
+                "type": "string",
+                "enum": [
+                  "chosen",
+                  "detected"
+                ]
+              },
+              "because": {
+                "type": "string",
+                "enum": [
+                  "owner",
+                  "access",
+                  "tie",
+                  "default"
+                ]
+              }
+            },
+            "required": [
+              "login",
+              "how"
             ]
           },
           "contribution": {
@@ -45454,11 +45621,16 @@
             "type": "string",
             "minLength": 1,
             "maxLength": 253
+          },
+          {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100
           }
         ],
         "items": false,
         "minItems": 1,
-        "maxItems": 1
+        "maxItems": 2
       },
       "response": {
         "type": "object",

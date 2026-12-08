@@ -7,7 +7,7 @@ source:
   "#github-gitlab-github-enterprise-and-bitbucket":
     "aaf85f26d19f3420"
   "#more-than-one-github-account":
-    "7fd3307ea0bf1024"
+    "29f90ae3f991dcef"
   "#google-gmail-calendar-drive-docs-and-sheets":
     "fc0d3e6655c274bc"
   "#mcp-servers":
@@ -85,6 +85,10 @@ Puedes tener varias cuentas de GitHub con la sesión iniciada a la vez, cada una
 **Agregar otra cuenta** muestra el mismo código y una línea para recordar: GitHub inicia la sesión de la cuenta que tienes abierta en el navegador, no la que elijas en Infinitary, así que cambia de cuenta en la página de GitHub antes de escribir el código.
 El menú de cada fila tiene **Usar como predeterminada**, la cuenta que Infinitary usa cuando nada nombra otra, **Identidad de los commits**, el nombre y el correo que llevan sus commits, y **Cerrar sesión y quitar**, que deja tus otras cuentas como estaban.
 **Identidad de los commits** de una cuenta nueva propone el correo privado de GitHub, `id+name@users.noreply.github.com`, que mantiene tu dirección real fuera de los commits; guardarlo lo fija en esa cuenta.
+
+Cada proyecto también nombra la cuenta que usan sus pull requests, comprobaciones y fusiones.
+Su página en **Ajustes → Proyectos** muestra una fila de cuenta de GitHub en cuanto hay dos cuentas: la dueña del repositorio, la única que puede leerlo o tu predeterminada cuando varias pueden, y allí puedes elegir otra cuando quieras.
+Al agregar un proyecto, los repositorios de su host se listan una vez por cada cuenta, así que agregar uno desde la lista de una cuenta inicia su clonación con esa cuenta.
 
 ## Google: Gmail, Calendar, Drive, Documentos y Hojas de cálculo {#google-gmail-calendar-drive-docs-and-sheets}
 

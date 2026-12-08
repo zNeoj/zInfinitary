@@ -28,9 +28,9 @@ export type Cloned = { empty: boolean };
 export async function cloneProject(
   origin: string,
   dir: string,
-  options: { bare: boolean; timeoutMs: number },
+  options: { bare: boolean; timeoutMs: number; env?: NodeJS.ProcessEnv },
 ): Promise<Cloned> {
-  const remote = { timeoutMs: options.timeoutMs, env: NO_PROMPT };
+  const remote = { timeoutMs: options.timeoutMs, env: { ...NO_PROMPT, ...options.env } };
   try {
     if (!options.bare) return await cloneWhole(origin, dir, remote);
     await git(dirname(dir), ["init", "--quiet", "--bare", "--", dir]);

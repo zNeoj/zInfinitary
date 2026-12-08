@@ -7,7 +7,7 @@ source:
   "#github-gitlab-github-enterprise-and-bitbucket":
     "aaf85f26d19f3420"
   "#more-than-one-github-account":
-    "7fd3307ea0bf1024"
+    "29f90ae3f991dcef"
   "#google-gmail-calendar-drive-docs-and-sheets":
     "fc0d3e6655c274bc"
   "#mcp-servers":
@@ -85,6 +85,10 @@ GitHub에서 로그아웃하면 다시 로그인할 때까지 비공개 복제�
 **다른 계정 추가**는 같은 코드와 함께 기억할 한 줄을 보여 줍니다. GitHub는 Infinitary에서 고른 계정이 아니라 브라우저에 열려 있는 계정으로 로그인하므로, 코드를 입력하기 전에 GitHub 페이지에서 계정을 전환하세요.
 각 줄의 메뉴에는 **기본으로 사용**(아무것도 다른 계정을 지정하지 않을 때 Infinitary가 쓰는 계정), **커밋 신원**(그 커밋이 지니는 이름과 이메일), **로그아웃하고 제거**(다른 계정은 그대로 둡니다)가 있습니다.
 새 계정의 **커밋 신원**은 GitHub의 비공개 이메일 `id+name@users.noreply.github.com`을 제안하며, 저장하면 그 계정에 설정되어 실제 주소는 커밋에 남지 않습니다.
+
+각 프로젝트는 풀 리퀘스트, 검사, 병합에 사용할 계정도 지정합니다.
+**설정 → 프로젝트**의 프로젝트 페이지에는 두 계정으로 로그인하면 GitHub 계정 행이 나타납니다. 저장소의 소유자, 저장소를 읽을 수 있는 유일한 계정, 여러 계정이 읽을 수 있을 때는 기본 계정이 표시되며 언제든지 다른 계정을 고를 수 있습니다.
+프로젝트를 추가하면 그 호스트의 저장소가 계정마다 한 번씩 나열되므로, 어떤 계정의 목록에서 추가한 프로젝트는 그 계정으로 복제됩니다.
 
 ## Google: Gmail, Calendar, 드라이브, 문서, 스프레드시트 {#google-gmail-calendar-drive-docs-and-sheets}
 

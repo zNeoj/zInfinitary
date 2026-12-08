@@ -1,0 +1,23 @@
+{
+  "entries": [
+    {
+      "id": "github-account-per-project",
+      "kind": "feature",
+      "area": "projects",
+      "title": "Each project uses the GitHub account you choose",
+      "body": "With more than one GitHub account signed in, a project's page in Settings → Projects shows which account its pull requests, checks and merges go through: the account that owns the repository, the only one that can read it, or your default when several can. Choose another there at any time, or Automatic. Adding a project lists each account's own repositories, and each account's row in Integrations counts the projects that go through it. If GitHub refuses that account for the project, a card names both and offers to sign in again or to choose another account.",
+      "picture": {
+        "dark": "github-account-per-project-dark.webp",
+        "light": "github-account-per-project-light.webp",
+        "alt": "Settings, Projects, the hubot-lab project's page: a GitHub account row set to Automatic with the line that hubot owns the repository and the choices octo and hubot, above Where changes go"
+      },
+      "docsSite": [
+        "integrations"
+      ],
+      "provenance": {
+        "origin": "change"
+      }
+    }
+  ],
+  "exclusions": []
+}

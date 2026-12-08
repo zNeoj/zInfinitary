@@ -29766,6 +29766,185 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     }
     return `Your message with a picture is saved and waits, because your first mate answers on ${model}, which reads words only. Messages without pictures still reach it.`;
   }
+  function cardProjectAccountBody(input2) {
+    const account = input2.account;
+    const host = input2.host;
+    const project = input2.project;
+    switch (currentLanguage()) {
+      case "ar":
+        return `رفض ${host} هذا الحساب لمشروع ${project}. سجّل الدخول مجددًا بحساب ${account}، أو اختر حسابًا آخر للمشروع.`;
+      case "de":
+        return `${host} hat dieses Konto für ${project} abgelehnt. Melde dich erneut mit ${account} an oder wähle ein anderes Konto für das Projekt.`;
+      case "es":
+        return `${host} rechazó esta cuenta para ${project}. Vuelve a iniciar sesión con ${account} o elige otra cuenta para el proyecto.`;
+      case "fr":
+        return `${host} a refusé ce compte pour ${project}. Reconnectez-vous avec ${account} ou choisissez un autre compte pour le projet.`;
+      case "ja":
+        return `${host} が ${project} に対してこのアカウントを拒否しました。${account} でもう一度サインインするか、プロジェクトに別のアカウントを選んでください。`;
+      case "ko":
+        return `${host}이(가) ${project}에 대해 이 계정을 거부했습니다. ${account}로 다시 로그인하거나 프로젝트에 다른 계정을 선택하세요.`;
+      case "pt-BR":
+        return `O ${host} recusou esta conta para ${project}. Entre de novo com ${account} ou escolha outra conta para o projeto.`;
+      case "vi":
+        return `${host} đã từ chối tài khoản này cho ${project}. Hãy đăng nhập lại bằng ${account}, hoặc chọn tài khoản khác cho dự án.`;
+      case "zh-Hans":
+        return `${host} 拒绝了这个账户访问 ${project}。请用 ${account} 重新登录，或为项目选择另一个账户。`;
+      case "zh-Hant":
+        return `${host} 拒絕了這個帳號存取 ${project}。請用 ${account} 重新登入，或為專案選擇另一個帳號。`;
+      case "en-XA":
+        return `[${host} ŕéƒûšéð ţĥîš áççöûñţ ƒöŕ ${project}. Šîĝñ îñ áĝáîñ ŵîţĥ ${account}, öŕ çĥööšé áñöţĥéŕ áççöûñţ ƒöŕ ţĥé þŕöĵéçţ. ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `${host}‮ refused this account for ‬${project}‮. Sign in again with ‬${account}‮, or choose another account for the project.‬`;
+    }
+    return `${host} refused this account for ${project}. Sign in again with ${account}, or choose another account for the project.`;
+  }
+  function cardProjectAccountChoose() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `اختيار حساب آخر`;
+      case "de":
+        return `Anderes Konto wählen`;
+      case "es":
+        return `Elegir otra cuenta`;
+      case "fr":
+        return `Choisir un autre compte`;
+      case "ja":
+        return `別のアカウントを選ぶ`;
+      case "ko":
+        return `다른 계정 선택`;
+      case "pt-BR":
+        return `Escolher outra conta`;
+      case "vi":
+        return `Chọn tài khoản khác`;
+      case "zh-Hans":
+        return `选择另一个账户`;
+      case "zh-Hant":
+        return `選擇另一個帳號`;
+      case "en-XA":
+        return `[Çĥööšé áñöţĥéŕ áççöûñţ ~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Choose another account‬`;
+    }
+    return `Choose another account`;
+  }
+  function cardProjectAccountChooseHint() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `حساب المشروع في الإعدادات ← المشاريع.`;
+      case "de":
+        return `Das Konto des Projekts steht unter Einstellungen → Projekte.`;
+      case "es":
+        return `La cuenta del proyecto está en Ajustes → Proyectos.`;
+      case "fr":
+        return `Le compte du projet se trouve dans Réglages → Projets.`;
+      case "ja":
+        return `プロジェクトのアカウントは「設定 → プロジェクト」にあります。`;
+      case "ko":
+        return `프로젝트의 계정은 설정 → 프로젝트에 있습니다.`;
+      case "pt-BR":
+        return `A conta do projeto fica em Ajustes → Projetos.`;
+      case "vi":
+        return `Tài khoản của dự án nằm trong Cài đặt → Dự án.`;
+      case "zh-Hans":
+        return `项目的账户在“设置 → 项目”中。`;
+      case "zh-Hant":
+        return `專案的帳號在「設定 → 專案」中。`;
+      case "en-XA":
+        return `[Šéţţîñĝš → Þŕöĵéçţš ĥáš ţĥé þŕöĵéçţ'š áççöûñţ. ~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Settings → Projects has the project's account.‬`;
+    }
+    return `Settings → Projects has the project's account.`;
+  }
+  function cardProjectAccountNoRetry() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `لا يُعاد المحاولة بحساب آخر.`;
+      case "de":
+        return `Nichts wird mit einem anderen Konto erneut versucht.`;
+      case "es":
+        return `Nada se reintenta con otra cuenta.`;
+      case "fr":
+        return `Rien n'est relancé avec un autre compte.`;
+      case "ja":
+        return `別のアカウントでの再試行は行いません。`;
+      case "ko":
+        return `다른 계정으로 다시 시도하지 않습니다.`;
+      case "pt-BR":
+        return `Nada é tentado de novo com outra conta.`;
+      case "vi":
+        return `Không có lần thử lại nào bằng tài khoản khác.`;
+      case "zh-Hans":
+        return `不会用另一个账户重试。`;
+      case "zh-Hant":
+        return `不會用另一個帳號重試。`;
+      case "en-XA":
+        return `[Ñöţĥîñĝ îš ŕéţŕîéð ŵîţĥ áñöţĥéŕ áççöûñţ. ~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Nothing is retried with another account.‬`;
+    }
+    return `Nothing is retried with another account.`;
+  }
+  function cardProjectAccountSignIn() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `تسجيل الدخول مجددًا`;
+      case "de":
+        return `Erneut anmelden`;
+      case "es":
+        return `Iniciar sesión de nuevo`;
+      case "fr":
+        return `Se reconnecter`;
+      case "ja":
+        return `もう一度サインイン`;
+      case "ko":
+        return `다시 로그인`;
+      case "pt-BR":
+        return `Entrar de novo`;
+      case "vi":
+        return `Đăng nhập lại`;
+      case "zh-Hans":
+        return `重新登录`;
+      case "zh-Hant":
+        return `重新登入`;
+      case "en-XA":
+        return `[Šîĝñ îñ áĝáîñ ~~~~~]`;
+      case "ar-XB":
+        return `‮Sign in again‬`;
+    }
+    return `Sign in again`;
+  }
+  function cardProjectAccountTitle(input2) {
+    const account = input2.account;
+    const project = input2.project;
+    switch (currentLanguage()) {
+      case "ar":
+        return `تعذّر على ${account} الوصول إلى ${project}`;
+      case "de":
+        return `${account} erreicht ${project} nicht`;
+      case "es":
+        return `${account} no puede acceder a ${project}`;
+      case "fr":
+        return `${account} ne peut pas accéder à ${project}`;
+      case "ja":
+        return `${account} は ${project} にアクセスできません`;
+      case "ko":
+        return `${account}이(가) ${project}에 접근할 수 없습니다`;
+      case "pt-BR":
+        return `${account} não consegue acessar ${project}`;
+      case "vi":
+        return `${account} không truy cập được ${project}`;
+      case "zh-Hans":
+        return `${account} 无法访问 ${project}`;
+      case "zh-Hant":
+        return `${account} 無法存取 ${project}`;
+      case "en-XA":
+        return `[${account} çáññöţ ŕéáçĥ ${project} ~~~~~]`;
+      case "ar-XB":
+        return `${account}‮ cannot reach ‬${project}`;
+    }
+    return `${account} cannot reach ${project}`;
+  }
   function cardQuickAnswer() {
     switch (currentLanguage()) {
       case "ar":
@@ -89963,6 +90142,36 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `${accounts} · ${count} need a sign-in`;
     }
   }
+  function settingsAddProjectAccountRepos(input2) {
+    const account = input2.account;
+    switch (currentLanguage()) {
+      case "ar":
+        return `مستودعات ${account}`;
+      case "de":
+        return `Repos von ${account}`;
+      case "es":
+        return `Repos de ${account}`;
+      case "fr":
+        return `Dépôts de ${account}`;
+      case "ja":
+        return `${account} のリポジトリ`;
+      case "ko":
+        return `${account}의 저장소`;
+      case "pt-BR":
+        return `Repos de ${account}`;
+      case "vi":
+        return `Kho lưu trữ của ${account}`;
+      case "zh-Hans":
+        return `${account} 的仓库`;
+      case "zh-Hant":
+        return `${account} 的儲存庫`;
+      case "en-XA":
+        return `[Ŕéþöš ƒöŕ ${account} ~~~~]`;
+      case "ar-XB":
+        return `‮Repos for ‬${account}`;
+    }
+    return `Repos for ${account}`;
+  }
   function settingsAddProjectAdd() {
     switch (currentLanguage()) {
       case "ar":
@@ -124950,6 +125159,273 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `‮Use default‬`;
     }
     return `Use default`;
+  }
+  function settingsProjectsForgeAccountAccess(input2) {
+    const account = input2.account;
+    switch (currentLanguage()) {
+      case "ar":
+        return `${account} هو الحساب الوحيد الذي يمكنه قراءة المستودع.`;
+      case "de":
+        return `${account} ist das einzige Konto, das das Repository lesen kann.`;
+      case "es":
+        return `${account} es la única cuenta que puede leer el repositorio.`;
+      case "fr":
+        return `${account} est le seul compte qui peut lire le dépôt.`;
+      case "ja":
+        return `リポジトリを読めるのは ${account} だけです。`;
+      case "ko":
+        return `저장소를 읽을 수 있는 계정은 ${account}뿐입니다.`;
+      case "pt-BR":
+        return `${account} é a única conta que consegue ler o repositório.`;
+      case "vi":
+        return `${account} là tài khoản duy nhất đọc được kho lưu trữ.`;
+      case "zh-Hans":
+        return `只有 ${account} 能读取这个仓库。`;
+      case "zh-Hant":
+        return `只有 ${account} 能讀取這個儲存庫。`;
+      case "en-XA":
+        return `[${account} îš ţĥé öñļý áççöûñţ ţĥáţ çáñ ŕéáð ţĥé ŕéþöšîţöŕý. ~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `${account}‮ is the only account that can read the repository.‬`;
+    }
+    return `${account} is the only account that can read the repository.`;
+  }
+  function settingsProjectsForgeAccountAutomatic() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `تلقائي`;
+      case "de":
+        return `Automatisch`;
+      case "es":
+        return `Automática`;
+      case "fr":
+        return `Automatique`;
+      case "ja":
+        return `自動`;
+      case "ko":
+        return `자동`;
+      case "pt-BR":
+        return `Automática`;
+      case "vi":
+        return `Tự động`;
+      case "zh-Hans":
+        return `自动`;
+      case "zh-Hant":
+        return `自動`;
+      case "en-XA":
+        return `[Åûţöɱáţîç ~~~]`;
+      case "ar-XB":
+        return `‮Automatic‬`;
+    }
+    return `Automatic`;
+  }
+  function settingsProjectsForgeAccountChosen(input2) {
+    const account = input2.account;
+    switch (currentLanguage()) {
+      case "ar":
+        return `اخترت ${account}.`;
+      case "de":
+        return `Du hast ${account} gewählt.`;
+      case "es":
+        return `Elegiste ${account}.`;
+      case "fr":
+        return `Vous avez choisi ${account}.`;
+      case "ja":
+        return `${account} を選びました。`;
+      case "ko":
+        return `${account}을(를) 선택했습니다.`;
+      case "pt-BR":
+        return `Você escolheu ${account}.`;
+      case "vi":
+        return `Bạn đã chọn ${account}.`;
+      case "zh-Hans":
+        return `你选择了 ${account}。`;
+      case "zh-Hant":
+        return `你選擇了 ${account}。`;
+      case "en-XA":
+        return `[Ýöû çĥöšé ${account}. ~~~~]`;
+      case "ar-XB":
+        return `‮You chose ‬${account}‮.‬`;
+    }
+    return `You chose ${account}.`;
+  }
+  function settingsProjectsForgeAccountDefault(input2) {
+    const account = input2.account;
+    switch (currentLanguage()) {
+      case "ar":
+        return `لا يمكن لأي حساب قراءة المستودع، لذا يجيب الحساب الافتراضي ${account}.`;
+      case "de":
+        return `Kein Konto kann das Repository lesen, daher antwortet das Standardkonto ${account}.`;
+      case "es":
+        return `Ninguna cuenta puede leer el repositorio, así que responde la predeterminada, ${account}.`;
+      case "fr":
+        return `Aucun compte ne peut lire le dépôt ; le compte par défaut, ${account}, répond.`;
+      case "ja":
+        return `リポジトリを読めるアカウントがないため、既定のアカウント ${account} が応答します。`;
+      case "ko":
+        return `저장소를 읽을 수 있는 계정이 없어 기본 계정인 ${account}이(가) 응답합니다.`;
+      case "pt-BR":
+        return `Nenhuma conta consegue ler o repositório, então a conta padrão, ${account}, responde.`;
+      case "vi":
+        return `Không tài khoản nào đọc được kho lưu trữ, nên tài khoản mặc định, ${account}, trả lời.`;
+      case "zh-Hans":
+        return `没有账户能读取这个仓库，因此由默认账户 ${account} 响应。`;
+      case "zh-Hant":
+        return `沒有帳號能讀取這個儲存庫，因此由預設帳號 ${account} 回應。`;
+      case "en-XA":
+        return `[Ñö áççöûñţ çáñ ŕéáð ţĥé ŕéþöšîţöŕý, šö ţĥé ðéƒáûļţ áççöûñţ, ${account}, áñšŵéŕš. ~~~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮No account can read the repository, so the default account, ‬${account}‮, answers.‬`;
+    }
+    return `No account can read the repository, so the default account, ${account}, answers.`;
+  }
+  function settingsProjectsForgeAccountDescription() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `الحساب الذي تستخدمه طلبات السحب والفحوص والدمج في هذا المشروع.`;
+      case "de":
+        return `Das Konto, das die Pull Requests, Prüfungen und Merges dieses Projekts nutzt.`;
+      case "es":
+        return `La cuenta que usan los pull requests, las comprobaciones y las fusiones de este proyecto.`;
+      case "fr":
+        return `Le compte qu'utilisent les pull requests, les vérifications et les fusions de ce projet.`;
+      case "ja":
+        return `このプロジェクトのプルリクエスト、チェック、マージが使うアカウントです。`;
+      case "ko":
+        return `이 프로젝트의 풀 리퀘스트, 검사, 병합에 사용하는 계정입니다.`;
+      case "pt-BR":
+        return `A conta que os pull requests, as verificações e os merges deste projeto usam.`;
+      case "vi":
+        return `Tài khoản mà pull request, kiểm tra và hợp nhất của dự án này dùng.`;
+      case "zh-Hans":
+        return `这个项目的拉取请求、检查和合并使用的账户。`;
+      case "zh-Hant":
+        return `這個專案的拉取請求、檢查和合併使用的帳號。`;
+      case "en-XA":
+        return `[Ţĥé áççöûñţ ţĥîš þŕöĵéçţ'š þûļļ ŕéǫûéšţš, çĥéçķš áñð ɱéŕĝéš ûšé. ~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮The account this project's pull requests, checks and merges use.‬`;
+    }
+    return `The account this project's pull requests, checks and merges use.`;
+  }
+  function settingsProjectsForgeAccountNone() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `لا يمكن لأي حساب قراءة المستودع؛ يجيب الحساب الافتراضي.`;
+      case "de":
+        return `Kein Konto kann das Repository lesen; das Standardkonto antwortet.`;
+      case "es":
+        return `Ninguna cuenta puede leer el repositorio; responde la predeterminada.`;
+      case "fr":
+        return `Aucun compte ne peut lire le dépôt ; le compte par défaut répond.`;
+      case "ja":
+        return `リポジトリを読めるアカウントがありません。既定のアカウントが応答します。`;
+      case "ko":
+        return `저장소를 읽을 수 있는 계정이 없습니다. 기본 계정이 응답합니다.`;
+      case "pt-BR":
+        return `Nenhuma conta consegue ler o repositório; a conta padrão responde.`;
+      case "vi":
+        return `Không tài khoản nào đọc được kho lưu trữ; tài khoản mặc định trả lời.`;
+      case "zh-Hans":
+        return `没有账户能读取这个仓库；由默认账户响应。`;
+      case "zh-Hant":
+        return `沒有帳號能讀取這個儲存庫；由預設帳號回應。`;
+      case "en-XA":
+        return `[Ñö áççöûñţ çáñ ŕéáð ţĥé ŕéþöšîţöŕý; ţĥé ðéƒáûļţ áççöûñţ áñšŵéŕš. ~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮No account can read the repository; the default account answers.‬`;
+    }
+    return `No account can read the repository; the default account answers.`;
+  }
+  function settingsProjectsForgeAccountOwner(input2) {
+    const account = input2.account;
+    switch (currentLanguage()) {
+      case "ar":
+        return `${account} هو مالك المستودع.`;
+      case "de":
+        return `${account} besitzt das Repository.`;
+      case "es":
+        return `${account} es la dueña del repositorio.`;
+      case "fr":
+        return `${account} est propriétaire du dépôt.`;
+      case "ja":
+        return `${account} がリポジトリの所有者です。`;
+      case "ko":
+        return `${account}이(가) 저장소의 소유자입니다.`;
+      case "pt-BR":
+        return `${account} é dona do repositório.`;
+      case "vi":
+        return `${account} sở hữu kho lưu trữ.`;
+      case "zh-Hans":
+        return `${account} 是仓库的所有者。`;
+      case "zh-Hant":
+        return `${account} 是儲存庫的擁有者。`;
+      case "en-XA":
+        return `[${account} öŵñš ţĥé ŕéþöšîţöŕý. ~~~~~~~]`;
+      case "ar-XB":
+        return `${account}‮ owns the repository.‬`;
+    }
+    return `${account} owns the repository.`;
+  }
+  function settingsProjectsForgeAccountTie(input2) {
+    const account = input2.account;
+    switch (currentLanguage()) {
+      case "ar":
+        return `أكثر من حساب يمكنه قراءة المستودع، لذا يُستخدم الحساب الافتراضي ${account}.`;
+      case "de":
+        return `Mehrere Konten können das Repository lesen, daher wird das Standardkonto ${account} verwendet.`;
+      case "es":
+        return `Más de una cuenta puede leer el repositorio, así que se usa la predeterminada, ${account}.`;
+      case "fr":
+        return `Plusieurs comptes peuvent lire le dépôt ; le compte par défaut, ${account}, est donc utilisé.`;
+      case "ja":
+        return `複数のアカウントがリポジトリを読めるため、既定のアカウント ${account} を使います。`;
+      case "ko":
+        return `여러 계정이 저장소를 읽을 수 있어 기본 계정인 ${account}을(를) 사용합니다.`;
+      case "pt-BR":
+        return `Mais de uma conta consegue ler o repositório, então a conta padrão, ${account}, é usada.`;
+      case "vi":
+        return `Nhiều tài khoản đọc được kho lưu trữ, nên tài khoản mặc định, ${account}, được dùng.`;
+      case "zh-Hans":
+        return `有多个账户能读取这个仓库，因此使用默认账户 ${account}。`;
+      case "zh-Hant":
+        return `有多個帳號能讀取這個儲存庫，因此使用預設帳號 ${account}。`;
+      case "en-XA":
+        return `[Ṁöŕé ţĥáñ öñé áççöûñţ çáñ ŕéáð ţĥé ŕéþöšîţöŕý, šö ţĥé ðéƒáûļţ áççöûñţ, ${account}, îš ûšéð. ~~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮More than one account can read the repository, so the default account, ‬${account}‮, is used.‬`;
+    }
+    return `More than one account can read the repository, so the default account, ${account}, is used.`;
+  }
+  function settingsProjectsForgeAccountTitle(input2) {
+    const host = input2.host;
+    switch (currentLanguage()) {
+      case "ar":
+        return `حساب ${host}`;
+      case "de":
+        return `${host}-Konto`;
+      case "es":
+        return `Cuenta de ${host}`;
+      case "fr":
+        return `Compte ${host}`;
+      case "ja":
+        return `${host} のアカウント`;
+      case "ko":
+        return `${host} 계정`;
+      case "pt-BR":
+        return `Conta do ${host}`;
+      case "vi":
+        return `Tài khoản ${host}`;
+      case "zh-Hans":
+        return `${host} 账户`;
+      case "zh-Hant":
+        return `${host} 帳號`;
+      case "en-XA":
+        return `[${host} áççöûñţ ~~~]`;
+      case "ar-XB":
+        return `${host}‮ account‬`;
+    }
+    return `${host} account`;
   }
   function settingsProjectsGroupNameDescription(input2) {
     const key = input2.key;
@@ -169175,6 +169651,12 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     cardPicturesUnreadSettings,
     cardPicturesUnreadTitle,
     cardPicturesUnreadWaits,
+    cardProjectAccountBody,
+    cardProjectAccountChoose,
+    cardProjectAccountChooseHint,
+    cardProjectAccountNoRetry,
+    cardProjectAccountSignIn,
+    cardProjectAccountTitle,
     cardQuickAnswer,
     cardReaderAsksTitle,
     cardReaderCallChanges,
@@ -171063,6 +171545,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     sentPicturesViewerTitle,
     settingsAccountsCount,
     settingsAccountsWaiting,
+    settingsAddProjectAccountRepos,
     settingsAddProjectAdd,
     settingsAddProjectAddFolder,
     settingsAddProjectAdded,
@@ -172192,6 +172675,15 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     settingsProjectsFolderPickerFailed,
     settingsProjectsFolderSave,
     settingsProjectsFolderUseDefault,
+    settingsProjectsForgeAccountAccess,
+    settingsProjectsForgeAccountAutomatic,
+    settingsProjectsForgeAccountChosen,
+    settingsProjectsForgeAccountDefault,
+    settingsProjectsForgeAccountDescription,
+    settingsProjectsForgeAccountNone,
+    settingsProjectsForgeAccountOwner,
+    settingsProjectsForgeAccountTie,
+    settingsProjectsForgeAccountTitle,
     settingsProjectsGroupNameDescription,
     settingsProjectsIntro,
     settingsProjectsLabel,
@@ -174306,6 +174798,12 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     "cardPicturesUnreadSettings": [],
     "cardPicturesUnreadTitle": [],
     "cardPicturesUnreadWaits": ["model"],
+    "cardProjectAccountBody": ["account", "host", "project"],
+    "cardProjectAccountChoose": [],
+    "cardProjectAccountChooseHint": [],
+    "cardProjectAccountNoRetry": [],
+    "cardProjectAccountSignIn": [],
+    "cardProjectAccountTitle": ["account", "project"],
     "cardQuickAnswer": [],
     "cardReaderAsksTitle": ["place"],
     "cardReaderCallChanges": [],
@@ -176194,6 +176692,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     "sentPicturesViewerTitle": [],
     "settingsAccountsCount": ["count"],
     "settingsAccountsWaiting": ["accounts", "count"],
+    "settingsAddProjectAccountRepos": ["account"],
     "settingsAddProjectAdd": [],
     "settingsAddProjectAddFolder": [],
     "settingsAddProjectAdded": ["name"],
@@ -177323,6 +177822,15 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     "settingsProjectsFolderPickerFailed": [],
     "settingsProjectsFolderSave": [],
     "settingsProjectsFolderUseDefault": [],
+    "settingsProjectsForgeAccountAccess": ["account"],
+    "settingsProjectsForgeAccountAutomatic": [],
+    "settingsProjectsForgeAccountChosen": ["account"],
+    "settingsProjectsForgeAccountDefault": ["account"],
+    "settingsProjectsForgeAccountDescription": [],
+    "settingsProjectsForgeAccountNone": [],
+    "settingsProjectsForgeAccountOwner": ["account"],
+    "settingsProjectsForgeAccountTie": ["account"],
+    "settingsProjectsForgeAccountTitle": ["host"],
     "settingsProjectsGroupNameDescription": ["key"],
     "settingsProjectsIntro": [],
     "settingsProjectsLabel": [],
@@ -191646,7 +192154,13 @@ ${FRAME_KEYBOARD_SCRIPT}
       origin: string().trim().min(1),
       name: string().optional(),
       key: projectKeyChoiceSchema.optional(),
-      project: projectJoinSchema.optional()
+      project: projectJoinSchema.optional(),
+      /**
+       * The GitHub account whose listing offered it (`docs/forge.md`, "The
+       * project's account"): the clone signs in as that account, and the new
+       * project starts with it. A home from before accounts sends none.
+       */
+      account: string().trim().min(1).max(100).optional()
     }),
     strictObject({
       kind: literal("init"),
@@ -191669,6 +192183,12 @@ ${FRAME_KEYBOARD_SCRIPT}
     name: string().nullable()
   }).nullable();
   const batchGapSchema = number().int().positive();
+  const repoForgeAccountSchema = strictObject({
+    login: string().trim().min(1).max(100),
+    how: _enum(["chosen", "detected"]),
+    /** Why the app found it; absent for one the person chose. */
+    because: _enum(["owner", "access", "tie", "default"]).optional()
+  });
   object({
     contributionDestination: contributionDestinationSchema.optional(),
     placementRequirements: placementRequirementsSchema.nullable().optional(),
@@ -191718,10 +192238,16 @@ ${FRAME_KEYBOARD_SCRIPT}
      * is brought up to date with, and is offered onto. Null clears it, and
      * an empty setting keeps the host's default branch.
      */
-    workingBranch: workingBranchSchema.nullable().optional()
+    workingBranch: workingBranchSchema.nullable().optional(),
+    /**
+     * Settings → Projects' GitHub account (`docs/forge.md`, "The project's
+     * account"): the login the person chose for this project, or null to let
+     * the app find it again from the facts.
+     */
+    forgeAccount: string().trim().min(1).max(100).nullable().optional()
   }).strict().refine((patch) => Object.values(patch).some((value) => value !== void 0), {
     // i18n-exempt: a tool answer served to the first mate
-    message: "pass delivery, autonomy, decisionCards, rigor, costLimit, scope, name, path, origin, requireChecks, batchGap, contributorDisclosure, reviewGate, workingBranch, or several"
+    message: "pass delivery, autonomy, decisionCards, rigor, costLimit, scope, name, path, origin, requireChecks, batchGap, contributorDisclosure, reviewGate, workingBranch, forgeAccount, or several"
   });
   const noChecksRecordSchema = object({
     at: number(),
@@ -191755,6 +192281,12 @@ ${FRAME_KEYBOARD_SCRIPT}
     origin: string().nullable(),
     /** Where the project lives, read from `origin`; null = kept on this Mac. */
     host: repoHostSchema,
+    /**
+     * The account of that host this project's changes go through, and how it
+     * got there (`docs/forge.md`, "The project's account"); absent while none
+     * was found, when the host's default account answers as before.
+     */
+    forgeAccount: repoForgeAccountSchema.optional(),
     contribution: contributionRouteSchema.optional(),
     /** A successful host inspection, including a direct route with no fork requirement. */
     contributionChecked: boolean().optional(),

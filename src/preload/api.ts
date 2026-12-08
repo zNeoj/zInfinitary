@@ -885,10 +885,12 @@ export function createApi(ipc: BridgeIpc, files: BridgeFiles): FirstmateApi {
         ),
     },
     forges: {
-      projects: (host) =>
+      projects: (host, account) =>
         // A view of an older home lists through its older request (`src/main/view/projectsListed.ts`).
         readableRequest("inf:forges:projects-listed", () =>
-          invoke("inf:forges:projects-listed", host),
+          account
+            ? invoke("inf:forges:projects-listed", host, account)
+            : invoke("inf:forges:projects-listed", host),
         ),
       list: () => invoke("inf:forges:list"),
       signIn: ((host: string, deviceId?: string) =>

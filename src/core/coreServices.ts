@@ -377,7 +377,16 @@ export type CoreServices = {
   /** The person's open proposed changes where their projects live: the `forge.changes` read. */
   forgeChanges: () => Promise<ForgeChangesView>;
   forgeProjects: (host: string) => Promise<import("@shared/forges").ForgeProject[]>;
-  forgeProjectsListed: (host: string) => Promise<import("@shared/forges").ForgeProjectListing>;
+  forgeProjectsListed: (
+    host: string,
+    account?: string,
+  ) => Promise<import("@shared/forges").ForgeProjectListing>;
+  /**
+   * Which account a new project's changes go through, read from its facts
+   * (`docs/forge.md`, "The project's account"); `listedBy` is the account
+   * whose listing added it.
+   */
+  forgeAssignAccount: (repoId: string, listedBy?: string) => Promise<void>;
   /** The one event seam: feed, Observe, and the renderer. */
   broadcastEvent: (event: FmEvent) => void;
   /**

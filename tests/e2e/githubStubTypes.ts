@@ -31,6 +31,8 @@ export type StubPull = {
   files?: string[];
   /** The review GitHub holds it for once it is marked ready, asking its code owners then. */
   readyReview?: StubReview;
+  /** The account whose sign-in opened it, as GitHub's own `user` reads on it. */
+  author?: string;
 };
 
 /** A pull request the app opened here (`POST /pulls`), as GitHub holds it now. */
@@ -43,6 +45,8 @@ export type StubOpenedPull = {
   closed: boolean;
   /** GitHub reads it a draft now. */
   draft: boolean;
+  /** The account whose sign-in opened it, as GitHub's own `user` reads on it. */
+  author?: string;
 };
 
 export type StubDispatch = {
@@ -109,6 +113,12 @@ export type GitHubStub = {
   env: Record<string, string>;
   /** Every request, `METHOD /path` (query dropped). */
   requests: () => string[];
+  /** Every request with the account its sign-in is, so a test reads who asked. */
+  calls: () => { method: string; path: string; login: string }[];
+  /** Only this account can see the repository; another token reads GitHub's 404. */
+  restrictRepository: (fullName: string, login: string) => void;
+  /** No account can see the repository: GitHub's 404, as for a gone or private one. */
+  denyRepository: (fullName: string) => void;
   /** Every issue GitHub opened, with the repository's path and the JSON body as it came. */
   openedIssues: () => Array<{ path: string; body: string }>;
   /** The comments GitHub keeps on an issue or pull request, by its number, oldest first. */

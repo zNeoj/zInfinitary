@@ -661,7 +661,8 @@ export type ForgeSignInsOptions = {
   /** A key sign-in was kept: that host's projects are its kind's projects now. */
   onSignedIn?: (known: KnownForgeHost) => void;
   /** How many of the person's projects live on a host, for the row's words. */
-  projectsOn: (host: string) => number;
+  /** How many projects go through one account of a host, the default's when no login is named. */
+  projectsOn: (host: string, login?: string | null) => number;
   /** The whole view, after every change. */
   push: (view: ForgesView) => void;
   onHealthChange?: (change: ForgeHealthChange) => void;
@@ -785,9 +786,8 @@ export class ForgeSignIns {
                 : {}),
             }
           : {}),
-        // Projects follow a project's own account (part 2): until one names an
-        // account, they belong to the default, and the others count none.
-        projects: isDefault ? this.options.projectsOn(host) : 0,
+        // A project follows its own account; one from before accounts counts for the default.
+        projects: this.options.projectsOn(host, login),
         since: record && record !== "unreadable" ? record.createdAt : 0,
         ...(record && record !== "unreadable" && record.applicationId
           ? { applicationId: record.applicationId }

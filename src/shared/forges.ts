@@ -502,6 +502,19 @@ export function forgeSignInCardId(host: string, deviceId?: string, login?: strin
 }
 
 /**
+ * The card that names a project whose own account the host refused
+ * (`docs/forge.md`, "The project's account"): one per account and project,
+ * under the account's own key so the card comes down when it answers again.
+ */
+export function projectAccountCardId(host: string, login: string | null, repoId: string): string {
+  return `${projectAccountCardPrefix(host, login)}${repoId}`;
+}
+
+export function projectAccountCardPrefix(host: string, login?: string | null): string {
+  return `card-project-account-${forgeAccountKey(host, login)}-`;
+}
+
+/**
  * The gate a task waits behind for its host's sign-in where its project lives.
  * A git refusal names only a host, so no account narrows this gate.
  */

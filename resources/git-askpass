@@ -41,7 +41,18 @@ case $host in
   '' | .* | *..* | *[!a-z0-9.-]*) exit 1 ;;
 esac
 
-file=$dir/$host/sign-in.json
+# One account answers a clone the app started for it (docs/forge.md, "The
+# project's account"): INFINITARY_GIT_ACCOUNT_DIR names the folder holding
+# that account's sign-in. Unset, the host's own file answers, as before.
+if [ -n "${INFINITARY_GIT_ACCOUNT_DIR:-}" ]; then
+  case $INFINITARY_GIT_ACCOUNT_DIR in
+    /*) ;;
+    *) exit 1 ;;
+  esac
+  file=$INFINITARY_GIT_ACCOUNT_DIR/sign-in.json
+else
+  file=$dir/$host/sign-in.json
+fi
 [ -f "$file" ] || exit 1
 way=$(sed -n 's/.*"way":"\([^"\\]*\)".*/\1/p' "$file" | head -n 1)
 if [ "$way" = cli ]; then

@@ -1,0 +1,175 @@
+/**
+ * Two GitHub accounts on one host, each project's changes going through its
+ * own (docs/forge.md, "The project's account"). The home's real wiring is
+ * here - its sign-in store, its project rows and the three factories - and
+ * the host itself is the stand-in that answers as GitHub does, with one
+ * account per token, so the pull request each project opens arrives under
+ * that project's account. Nothing reaches github.com.
+ */
+import { join } from "node:path";
+import { projectAccountCardId } from "@shared/forges";
+import { afterEach, expect, it, vi } from "vitest";
+import {
+  GITHUB_STUB_KEY,
+  type GitHubStub,
+  STUB_LOGIN,
+  STUB_SECOND_LOGIN,
+  seedGitHubSignIn,
+  seedSecondGitHubSignIn,
+  startGitHubStub,
+} from "../../../tests/e2e/githubStub";
+import { fakeCrewmate, setup } from "../../../tests/helpers/crewHarness";
+import { SettingsStore } from "../storage/settingsStore";
+import { seedProject } from "../workspace/seedProject";
+import { startHomeForges } from "./homeForges";
+
+const OCTO_PROJECT = "repo-meterlab";
+const HUBOT_PROJECT = "repo-hubot-lab";
+
+let github: GitHubStub | undefined;
+
+afterEach(async () => {
+  vi.unstubAllEnvs();
+  await github?.close();
+  github = undefined;
+});
+
+function stubbed(stub: GitHubStub): void {
+  for (const [name, value] of Object.entries(stub.env)) vi.stubEnv(name, value);
+}
+
+async function twoProjects() {
+  github = await startGitHubStub();
+  github.setProjects([
+    { fullName: `${STUB_LOGIN}/meterlab`, private: true },
+    { fullName: `${STUB_SECOND_LOGIN}/hubot-lab`, private: true },
+  ]);
+  // Each repository belongs to its account alone, as two private projects do.
+  github.restrictRepository(`${STUB_LOGIN}/meterlab`, STUB_LOGIN);
+  github.restrictRepository(`${STUB_SECOND_LOGIN}/hubot-lab`, STUB_SECOND_LOGIN);
+  stubbed(github);
+  const ctx = setup(fakeCrewmate());
+  seedGitHubSignIn(ctx.paths.userData, GITHUB_STUB_KEY);
+  seedSecondGitHubSignIn(ctx.paths.userData);
+  seedProject(ctx.db, {
+    id: OCTO_PROJECT,
+    name: "meterlab",
+    path: join(ctx.paths.userData, "meterlab"),
+    origin: `https://github.com/${STUB_LOGIN}/meterlab.git`,
+  });
+  seedProject(ctx.db, {
+    id: HUBOT_PROJECT,
+    name: "hubot-lab",
+    path: join(ctx.paths.userData, "hubot-lab"),
+    origin: `https://github.com/${STUB_SECOND_LOGIN}/hubot-lab.git`,
+  });
+  const forges = startHomeForges({
+    host: {
+      app: { packaged: false, appDir: ctx.paths.fleetDir, resourcesDir: ctx.paths.fleetDir },
+    } as unknown as Parameters<typeof startHomeForges>[0]["host"],
+    paths: ctx.paths,
+    repos: ctx.repos,
+    namingRule: () => null,
+    push: () => {},
+  });
+  forges.attachCrew({
+    supervisor: ctx.supervisor,
+    tasks: ctx.tasks,
+    broadcastEvent: () => {},
+    settings: new SettingsStore(ctx.db),
+  });
+  return { ctx, forges };
+}
+
+it("reads each project's account from the owner of its address, one account per token", async () => {
+  const { ctx, forges } = await twoProjects();
+  await forges.assignProjectAccount(OCTO_PROJECT);
+  await forges.assignProjectAccount(HUBOT_PROJECT);
+  expect(ctx.repos.get(OCTO_PROJECT)?.forgeAccount).toEqual({
+    login: STUB_LOGIN,
+    how: "detected",
+    because: "owner",
+  });
+  expect(ctx.repos.get(HUBOT_PROJECT)?.forgeAccount).toEqual({
+    login: STUB_SECOND_LOGIN,
+    how: "detected",
+    because: "owner",
+  });
+  // Each account counts its own projects, and the other counts none of them.
+  const rows = forges.signIns.view().signIns.filter((row) => row.host === "github.com");
+  expect(rows.map((row) => [row.login, row.projects])).toEqual([
+    [STUB_LOGIN, 1],
+    [STUB_SECOND_LOGIN, 1],
+  ]);
+});
+
+it("opens each project's pull request with that project's account, and never another account's", async () => {
+  const { ctx, forges } = await twoProjects();
+  await forges.assignProjectAccount(OCTO_PROJECT);
+  await forges.assignProjectAccount(HUBOT_PROJECT);
+  github?.headOf((branch) => `sha-${branch}`);
+  const sha = "6a1f9c2e4b7d8a0c3f5e2b1d9a8c7f6e5d4c3b2a";
+  for (const id of [OCTO_PROJECT, HUBOT_PROJECT]) {
+    const repo = ctx.repos.get(id);
+    if (!repo) throw new Error("the project is not here");
+    await forges.forgeFor(repo).openChange({
+      branch: `inf/${id}`,
+      title: `A change in ${repo.name}`,
+      body: "",
+      base: "main",
+    });
+  }
+  expect(github?.pulls().map((pull) => [pull.branch, pull.author])).toEqual([
+    [`inf/${OCTO_PROJECT}`, STUB_LOGIN],
+    [`inf/${HUBOT_PROJECT}`, STUB_SECOND_LOGIN],
+  ]);
+  void sha;
+});
+
+it("says which project and account were refused, offers the two ways out, and retries with neither account", async () => {
+  const { ctx, forges } = await twoProjects();
+  await forges.assignProjectAccount(OCTO_PROJECT);
+  await forges.assignProjectAccount(HUBOT_PROJECT);
+  // GitHub now hides the second account's repository from every sign-in, as it
+  // hides a private repository a sign-in may not see.
+  github?.denyRepository(`${STUB_SECOND_LOGIN}/hubot-lab`);
+  github?.headOf((branch) => `sha-${branch}`);
+  const repo = ctx.repos.get(HUBOT_PROJECT);
+  if (!repo) throw new Error("the project is not here");
+  await expect(
+    forges.forgeFor(repo).openChange({
+      branch: "inf/hubot-lab",
+      title: "A change in hubot-lab",
+      body: "",
+      base: "main",
+    }),
+  ).rejects.toThrow();
+
+  await vi.waitFor(() =>
+    expect(
+      ctx
+        .cards()
+        .some(
+          (shown) =>
+            shown.id === projectAccountCardId("github.com", STUB_SECOND_LOGIN, HUBOT_PROJECT),
+        ),
+    ).toBe(true),
+  );
+  const card = ctx
+    .cards()
+    .find(
+      (shown) => shown.id === projectAccountCardId("github.com", STUB_SECOND_LOGIN, HUBOT_PROJECT),
+    );
+  expect(card?.title).toContain(STUB_SECOND_LOGIN);
+  expect(card?.title).toContain("hubot-lab");
+  expect(card?.actions?.map((action) => action.effect)).toEqual([
+    { kind: "open", target: "projects", signIn: "github.com" },
+    { kind: "open", target: "projects" },
+  ]);
+  // Nothing asked GitHub again for that repository under the other account.
+  const asked = (github?.calls() ?? []).filter((call) =>
+    call.path.startsWith(`/repos/${STUB_SECOND_LOGIN}/hubot-lab`),
+  );
+  expect(asked.length).toBeGreaterThan(0);
+  expect(asked.every((call) => call.login === STUB_SECOND_LOGIN)).toBe(true);
+});

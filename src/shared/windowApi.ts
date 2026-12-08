@@ -1278,7 +1278,7 @@ export type FirstmateApi = {
    */
   forges: {
     /** A host's projects, and whether the listing read them all. */
-    projects: (host: string) => Promise<ForgeProjectListing>;
+    projects: (host: string, account?: string) => Promise<ForgeProjectListing>;
     list: () => Promise<ForgesView>;
     signIn: {
       (host: string): Promise<ForgeSignInFlow>;

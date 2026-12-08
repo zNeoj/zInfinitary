@@ -41,6 +41,7 @@ import {
   noChecksRecordSchema,
   type ProjectsFolderView,
   type RepoDelivery,
+  type RepoForgeAccount,
   type RepoKind,
   type RepoMoveTarget,
   type RepoPolicyPatch,
@@ -51,6 +52,7 @@ import {
   type RepoView,
   type ReviewGateRecord,
   readsPullRequestChecks,
+  repoForgeAccountSchema,
   repoHostFrom,
   reviewGateOn,
   reviewGateRecordSchema,
@@ -80,6 +82,12 @@ import {
   fileSettingsRefusal,
   withFileSettings,
 } from "./repoFileSettings";
+import {
+  forgeAccountOf,
+  listedForgeAccount,
+  recordChosenAccount,
+  recordDetectedAccount,
+} from "./repoForgeAccounts";
 import { applyRepositoryMove, planRepositoryMove, type RepositoryMove } from "./repositoryMove";
 
 /** A fleet-root link to a project folder: a junction on Windows (`folderLinkType`). */
@@ -146,6 +154,7 @@ type Row = {
   origin: string | null;
   forge_kind: ForgeKind | null;
   forge_host: string | null;
+  forge_account?: string | null;
   delivery: RepoDelivery;
   autonomy: number;
   rigor: Rigor | null;
@@ -170,7 +179,7 @@ type Into = { key?: string | undefined; project?: string | undefined };
 const CLONE_TIMEOUT_MS = 60 * 60 * 1000;
 
 const ROW_COLUMNS =
-  "id, name, path, setup_kind, kind, origin, forge_kind, forge_host, delivery, autonomy, rigor, runs_on, placement_requirements_json, scope, contribution_json, batch_json, no_checks_json, batch_gap_minutes, contributor_disclosure, file_settings_json, review_gate_json, decision_cards, working_branch";
+  "id, name, path, setup_kind, kind, origin, forge_kind, forge_host, forge_account, delivery, autonomy, rigor, runs_on, placement_requirements_json, scope, contribution_json, batch_json, no_checks_json, batch_gap_minutes, contributor_disclosure, file_settings_json, review_gate_json, decision_cards, working_branch";
 
 function fromRow(
   row: Row,
@@ -192,6 +201,7 @@ function fromRow(
     host: repoHostFrom(
       row.forge_kind ? { kind: row.forge_kind, host: row.forge_host } : forgeOf(row.origin),
     ),
+    ...(row.forge_account ? forgeAccountOf(row.forge_account) : {}),
     delivery: row.delivery,
     autonomy: row.autonomy === 1,
     rigor: row.rigor,
@@ -276,6 +286,8 @@ export type NewRepoRow = {
    * workspace's project and a removed project are refused.
    */
   project?: string | undefined;
+  /** The account whose listing added it (`docs/forge.md`, "The project's account"). */
+  forgeAccount?: string | undefined;
 };
 
 /**
@@ -312,6 +324,9 @@ export function saveNewRepo(
           : null
         : spec.runsOn,
   };
+  const account = spec.forgeAccount
+    ? listedForgeAccount(spec.forgeAccount, spec.origin, knownHosts)
+    : undefined;
   if (spec.project !== undefined && spec.projectKey !== undefined)
     throw new Error("A repository joins a project or gets a key of its own, never both.");
   if (spec.project !== undefined && kind === "personal")
@@ -322,8 +337,8 @@ export function saveNewRepo(
         ? ensureRepoProject(db, repo, Date.now(), spec.projectKey)
         : joinableProject(db, spec.project);
     db.prepare(
-      `INSERT INTO repos (id, path, name, setup_kind, kind, origin, forge_kind, forge_host, delivery, autonomy, rigor, added_at, runs_on, project_id)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      `INSERT INTO repos (id, path, name, setup_kind, kind, origin, forge_kind, forge_host, forge_account, delivery, autonomy, rigor, added_at, runs_on, project_id)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     ).run(
       repo.id,
       repo.path,
@@ -333,6 +348,7 @@ export function saveNewRepo(
       repo.origin,
       repo.host?.kind ?? "none",
       repo.host?.name ?? null,
+      account ? JSON.stringify(account) : null,
       repo.delivery,
       repo.autonomy ? 1 : 0,
       repo.rigor,
@@ -346,6 +362,13 @@ export function saveNewRepo(
 
 export class RepoRegistry {
   private projection: Map<string, RepoView | undefined> | undefined;
+
+  /** How a clone signs in as one account (`docs/forge.md`, "The project's account"). */
+  private gitAccount: ((host: string, login: string) => Record<string, string>) | undefined;
+
+  setGitAccount(answer: (host: string, login: string) => Record<string, string>): void {
+    this.gitAccount = answer;
+  }
 
   /** Placement and policy facts share each project's row during a synchronous read. */
   readProjection<T>(read: () => T): T {
@@ -650,7 +673,7 @@ export class RepoRegistry {
   async setup(spec: RepoSetupSpec): Promise<RepoSetupResult> {
     mkdirSync(this.fleetRoot, { recursive: true });
     const into = { key: spec.key, project: spec.project };
-    if (spec.kind === "clone") return this.clone(spec.origin, spec.name, into);
+    if (spec.kind === "clone") return this.clone(spec.origin, spec.name, into, spec.account);
     if (spec.kind === "init") return this.init(spec.name, into);
     return this.adopt(spec.path, spec.name, into);
   }
@@ -950,6 +973,11 @@ export class RepoRegistry {
             // i18n-exempt: SQL, never shown
             .prepare("UPDATE repos SET working_branch = ? WHERE id = ?")
             .run(changes.workingBranch, id);
+        // The person's own pick, kept as chosen so no reading moves it again;
+        // null lets the app find one from the facts (`docs/forge.md`, "The
+        // project's account").
+        if (changes.forgeAccount !== undefined)
+          recordChosenAccount(this.db, id, changes.forgeAccount);
         this.projects.renameForRepo(id, name);
         if (origin !== repo.origin)
           for (const listener of this.addressListeners) listener(repo, origin);
@@ -1109,6 +1137,21 @@ export class RepoRegistry {
     const next = this.get(id) as RepoView;
     for (const listener of [...this.runsOnListeners]) listener(next);
     return next;
+  }
+
+  /** Record the account the app found for a project; a person's choice stays (`repoForgeAccounts`). */
+  setDetectedAccount(
+    id: string,
+    account: {
+      login: string;
+      because: NonNullable<RepoForgeAccount["because"]>;
+    } | null,
+  ): RepoView | undefined {
+    const repo = this.get(id);
+    if (!repo) return undefined;
+    if (!recordDetectedAccount(this.db, repo, account)) return repo;
+    this.projection?.delete(id);
+    return this.get(id);
   }
 
   /**
@@ -1348,6 +1391,7 @@ export class RepoRegistry {
     originRaw: string,
     name: string | undefined,
     into: Into,
+    account?: string,
   ): Promise<RepoSetupResult> {
     const origin = originRaw.trim();
     if (!origin) throw new Error("clone needs a remote URL in origin.");
@@ -1369,6 +1413,7 @@ export class RepoRegistry {
         origin: left.origin,
         delivery: "direct-pr",
         ...place,
+        ...(account ? { forgeAccount: account } : {}),
       });
       return {
         repo,
@@ -1379,7 +1424,19 @@ export class RepoRegistry {
     }
     const repoName = this.uniqueName(name ?? nameFromOrigin(origin), parent);
     const target = join(parent, repoName);
-    const cloned = await cloneProject(origin, target, { bare: false, timeoutMs: CLONE_TIMEOUT_MS });
+    const cloned = await cloneProject(origin, target, {
+      bare: false,
+      timeoutMs: CLONE_TIMEOUT_MS,
+      // The account whose listing offered it signs the clone in, so a private
+      // repository of that account arrives (`docs/forge.md`, "The project's
+      // account").
+      env: account
+        ? (this.gitAccount?.(
+            forgeOf(origin, this.options.knownHosts?.() ?? []).host ?? "",
+            account,
+          ) ?? {})
+        : {},
+    });
     this.linkFromFleetRoot(parent, repoName);
     // An empty remote's answer here: seed it like init so task worktrees can branch.
     const createdInitialCommit = cloned.empty && (await this.ensureInitialCommit(target));
@@ -1390,6 +1447,7 @@ export class RepoRegistry {
       origin,
       delivery: "direct-pr",
       ...place,
+      ...(account ? { forgeAccount: account } : {}),
     });
     return { repo, created: true, ...(createdInitialCommit ? { createdInitialCommit } : {}) };
   }
@@ -1569,6 +1627,8 @@ export class RepoRegistry {
     projectKey?: string | undefined;
     /** The existing project it joins, by id, checked joinable. */
     project?: string | undefined;
+    /** The account whose listing added it, saved as detected. */
+    forgeAccount?: string | undefined;
   }): RepoView {
     const repo = saveNewRepo(
       this.db,

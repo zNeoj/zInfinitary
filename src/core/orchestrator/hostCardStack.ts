@@ -1,5 +1,6 @@
 import type { Card } from "@shared/cards";
 import type { ClaudeAccessSource } from "@shared/claudeAccess";
+import { projectAccountCardId, projectAccountCardPrefix } from "@shared/forges";
 import type { CardServiceHost } from "./cardStackTypes";
 import {
   authDecisionCard,
@@ -20,6 +21,7 @@ import {
   firstmateQuietCard,
   forgeSignInCard,
   hostCard,
+  projectAccountCard,
   signInAgainCard,
   systemNoteCard,
 } from "./hostCards";
@@ -148,6 +150,33 @@ export class HostCardStack {
       ...forgeSignInCard(id, host, name, waitingChanges, options),
       createdAt: this.host.now(),
     });
+  }
+
+  /**
+   * One card for a project whose own account was refused on its repository
+   * (`docs/forge.md`, "The project's account"): its host, project and
+   * account, and the two ways out. A card per account and project, revised
+   * in place while it stays up.
+   */
+  addProjectAccountCard(input: {
+    repoId: string;
+    project: string;
+    host: string;
+    name: string;
+    account: string | null;
+    status: number;
+    otherAccounts: boolean;
+  }): void {
+    const id = projectAccountCardId(input.host, input.account, input.repoId);
+    if (this.cards.has(id)) return;
+    this.put({ ...projectAccountCard({ ...input, id }), createdAt: this.host.now() });
+  }
+
+  /** The account answers again: the cards that named it for a project are gone. */
+  clearProjectAccountCards(host: string, login?: string | null): void {
+    const prefix = projectAccountCardPrefix(host, login);
+    for (const id of [...this.cards.keys()])
+      if (id.startsWith(prefix)) this.withdraw(id, "recovered");
   }
 
   /**

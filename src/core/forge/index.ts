@@ -237,7 +237,7 @@ export type ForgeBindings = Partial<Record<ForgeKind, (location: ForgeLocation) 
 /** The repository fields the seam reads; a repo-less task has none. */
 export type ForgeRepo = Pick<
   RepoView,
-  "path" | "origin" | "host" | "contribution" | "workingBranch"
+  "path" | "origin" | "host" | "contribution" | "workingBranch" | "forgeAccount"
 >;
 
 /** A saved numbered request belongs to a forge repository, not a managed project id. */
@@ -282,6 +282,7 @@ export function forgeLocationOf(repo: ForgeRepo): ForgeLocation {
   return {
     kind: repo.host?.kind ?? "none",
     host: repo.host?.name ?? null,
+    ...(repo.forgeAccount ? { account: repo.forgeAccount.login } : {}),
     ...(parsed.owner ? { owner: parsed.owner } : {}),
     ...(parsed.name ? { name: parsed.name } : {}),
     dir: repo.path,

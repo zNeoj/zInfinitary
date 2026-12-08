@@ -59,6 +59,10 @@ You can keep several GitHub accounts signed in at once, each with its own row he
 Each row's menu has **Use as default**, the account Infinitary uses when nothing names another, **Commit identity**, the name and email its commits carry, and **Sign out and remove**, which leaves your other accounts as they were.
 A new account's **Commit identity** proposes GitHub's private email, `id+name@users.noreply.github.com`, which keeps your real address out of commits; one Save sets it for that account.
 
+Each project also names the account its pull requests, checks and merges go through.
+Its page in **Settings → Projects** shows a GitHub account row once two accounts are signed in: the account that owns the repository, the only one that can read it, or your default when several can, and you can choose another there at any time.
+When you add a project, its host's repositories are listed once for each account, so adding one from an account's list signs its clone in as that account.
+
 ## Google: Gmail, Calendar, Drive, Docs and Sheets
 
 Google is one sign-in for Gmail, Calendar, Drive, Docs and Sheets.

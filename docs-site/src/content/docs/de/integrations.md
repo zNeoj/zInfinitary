@@ -7,7 +7,7 @@ source:
   "#github-gitlab-github-enterprise-and-bitbucket":
     "aaf85f26d19f3420"
   "#more-than-one-github-account":
-    "7fd3307ea0bf1024"
+    "29f90ae3f991dcef"
   "#google-gmail-calendar-drive-docs-and-sheets":
     "fc0d3e6655c274bc"
   "#mcp-servers":
@@ -85,6 +85,10 @@ Du kannst mehrere GitHub-Konten gleichzeitig angemeldet lassen, jedes mit einer 
 **Weiteres Konto hinzufügen** zeigt denselben Code und eine Zeile zum Merken: GitHub meldet das Konto an, das in deinem Browser geöffnet ist, nicht das, das du in Infinitary wählst. Wechsle das Konto also auf GitHubs Seite, bevor du den Code eingibst.
 Das Menü jeder Zeile bietet **Als Standard verwenden**, das Konto, das Infinitary nutzt, wenn nichts ein anderes nennt, **Commit-Identität**, den Namen und die Adresse seiner Commits, und **Abmelden und entfernen**, das deine anderen Konten unberührt lässt.
 Die **Commit-Identität** eines neuen Kontos schlägt GitHubs private Adresse `id+name@users.noreply.github.com` vor, die deine echte Adresse aus Commits heraushält; Speichern legt sie für dieses Konto fest.
+
+Jedes Projekt nennt außerdem das Konto, das seine Pull Requests, Prüfungen und Merges nutzt.
+Seine Seite unter **Einstellungen → Projekte** zeigt eine GitHub-Konto-Zeile, sobald zwei Konten angemeldet sind: das Konto, dem das Repository gehört, das einzige, das es lesen kann, oder dein Standardkonto, wenn mehrere es können; dort kannst du jederzeit ein anderes wählen.
+Beim Hinzufügen eines Projekts werden die Repositories seines Hosts einmal je Konto aufgelistet, sodass ein Projekt aus der Liste eines Kontos mit diesem Konto geklont wird.
 
 ## Google: Gmail, Kalender, Drive, Docs und Tabellen {#google-gmail-calendar-drive-docs-and-sheets}
 
