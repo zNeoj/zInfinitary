@@ -106,6 +106,16 @@ test("a project's page chooses its GitHub account, and each account lists and co
       .poll(() => savedAccount("repo-hubot-lab"))
       .toBe(JSON.stringify({ login: "octo", how: "chosen" }));
 
+    // The open-changes panel reads every account: the host is asked once per
+    // account, each with its own sign-in, and the panel keeps what they saw.
+    github.setOpenChanges([{ number: 12, title: "Keep the panel's rows per account" }]);
+    const panel = await page.evaluate(async () => window.infinitary.forges.changes());
+    expect(panel.changes.map((change) => change.title)).toContain(
+      "Keep the panel's rows per account",
+    );
+    const panelReads = github.calls().filter((call) => call.path === "/graphql");
+    expect([...new Set(panelReads.map((call) => call.login))].sort()).toEqual(["hubot", "octo"]);
+
     // Each account counts the projects that go through it.
     const counts = await page.evaluate(async () =>
       (await window.infinitary.forges.list()).signIns
