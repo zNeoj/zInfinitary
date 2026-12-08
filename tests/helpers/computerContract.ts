@@ -37,10 +37,40 @@ export type ComputerWorld = {
   loginControl: LoginFlowControl;
   /** Number of times forge cancellation ran on that computer. */
   forgeCancels?: () => number;
+  /** What each forge sign-in start asked for, in order (`computer-forge-accounts`). */
+  forgeStarts?: () => { host: string; another?: boolean }[];
   /** Takes the computer out of reach; absent for one that never leaves it (the home). */
   drop?: () => void;
   close: () => Promise<void> | void;
 };
+
+/**
+ * Two GitHub accounts on one host, the second not the default: the rows each
+ * world's own forge view reports (`computer-forge-accounts`). A computer from
+ * before that change reports one row per host with no `account` or `default`.
+ */
+export const FORGE_ACCOUNTS = [
+  {
+    host: "github.com",
+    account: "octo",
+    default: true,
+    name: "GitHub",
+    login: "octo",
+    state: "ok" as const,
+    projects: 0,
+    since: 1,
+  },
+  {
+    host: "github.com",
+    account: "hubot",
+    default: false,
+    name: "GitHub",
+    login: "hubot",
+    state: "ok" as const,
+    projects: 0,
+    since: 2,
+  },
+];
 
 /** The list each world's source names for every account it holds. */
 export const LISTED = (): readonly string[] => ["claude-listed"];
@@ -456,6 +486,32 @@ export function computerContract(
           expect(w.forgeCancels?.()).toBe(1);
         });
       }
+    });
+
+    // ZINF-4 part 4: a computer reports the login of each session and which
+    // one is its default, so a project's own account can be waited for.
+    it("reports each GitHub account and which one is the default", async () => {
+      const { world: w } = await world();
+      const said = await w.computer.signIns.fresh();
+      const rows = (said?.signIns.forges?.signIns ?? []).map((row) => ({
+        host: row.host,
+        account: row.account,
+        default: row.default,
+        login: row.login,
+      }));
+      expect(rows).toEqual([
+        { host: "github.com", account: "octo", default: true, login: "octo" },
+        { host: "github.com", account: "hubot", default: false, login: "hubot" },
+      ]);
+    });
+
+    // ZINF-4 part 4: Add another account reaches the computer as that intent,
+    // where a new login joins beside the account already signed in.
+    it("asks that computer to add another account, not to sign the same one in again", async () => {
+      const { world: w } = await world();
+      await w.computer.signIns.fresh();
+      await w.computer.signIns.forges.signIn("github.com", { another: true });
+      expect(w.forgeStarts?.().at(-1)).toEqual({ host: "github.com", another: true });
     });
   });
 }

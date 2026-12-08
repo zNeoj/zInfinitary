@@ -5,7 +5,7 @@ source:
   "#where-integrations-live":
     "9267803a718b9a80"
   "#github-gitlab-github-enterprise-and-bitbucket":
-    "aaf85f26d19f3420"
+    "3519e13b04ecffce"
   "#more-than-one-github-account":
     "3f9297c4526407c6"
   "#google-gmail-calendar-drive-docs-and-sheets":
@@ -75,6 +75,7 @@ Ce sont elles que votre second et votre équipage utilisent pour chercher des in
 La branche d’une tâche, sa demande de tirage, ses vérifications et sa fusion suivent plutôt les réglages de votre projet.
 
 Si un autre ordinateur exécute du travail pour vous, sa propre connexion GitHub, pour cloner et pousser là-bas, a aussi une ligne ici.
+Chaque compte GitHub connecté là-bas a sa propre ligne, et **Ajouter un autre compte** sur une ligne y connecte un second compte, pour qu'un projet de votre autre compte puisse aussi s'exécuter sur cet ordinateur.
 Voir [Vos autres ordinateurs](/fr/your-other-computers/).
 
 Se déconnecter de GitHub arrête les clonages privés et les demandes de tirage jusqu’à ce que vous vous reconnectiez.

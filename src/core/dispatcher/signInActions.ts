@@ -104,7 +104,8 @@ export function signInActionHandlers(
       return { ok: true as const };
     },
 
-    "inf:forges:sign-in": (host, deviceId) => at(deviceId).forges.signIn(host),
+    "inf:forges:sign-in": (host, deviceId, another) =>
+      at(deviceId).forges.signIn(host, another ? { another: true } : undefined),
     "inf:forges:sign-in-browser": (input, deviceId) => at(deviceId).forges.signInBrowser(input),
     "inf:forges:sign-in-key": (input, deviceId) => at(deviceId).forges.signInKey(input),
     "inf:forges:sign-in-cli": (address, deviceId) => at(deviceId).forges.signInCli(address),
@@ -116,9 +117,7 @@ export function signInActionHandlers(
     // its own (`docs/forge.md`, "A computer's own sign-in"): its rows are set
     // on that computer, and asking here for one refuses rather than guessing.
     "inf:forges:commit-identity": async (host, identity, revision, deviceId, account) => {
-      if (deviceId && account)
-        throw new Error("Another computer's GitHub accounts are set on that computer.");
-      if (deviceId) await at(deviceId).forges.setCommitIdentity(host, identity, revision);
+      if (deviceId) await at(deviceId).forges.setCommitIdentity(host, identity, revision, account);
       else await services.forges.setCommitIdentity(host, identity, revision, account);
       return services.forges.view();
     },
@@ -132,9 +131,7 @@ export function signInActionHandlers(
       return services.forges.view();
     },
     "inf:forges:sign-out": async (host, deviceId, account) => {
-      if (deviceId && account)
-        throw new Error("Another computer's GitHub accounts are signed out on that computer.");
-      if (deviceId) await at(deviceId).forges.signOut(host);
+      if (deviceId) await at(deviceId).forges.signOut(host, account);
       else await services.forges.signOut(host, account);
       return services.forges.view();
     },

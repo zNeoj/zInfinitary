@@ -719,6 +719,7 @@
 "cardFilesShowAll" = "すべて表示";
 "cardFilesShowFewer" = "表示を減らす";
 "cardForgeOtherAccount" = "%1$@ はブラウザで開いているアカウントでサインインするので、コードを入力する前にそこで使いたいアカウントに切り替えてください。";
+"cardForgeSignInAs" = "%2$@ %1$@ としてサインイン";
 "cardHeadingAfter" = "変更後";
 "cardHeadingBefore" = "変更前";
 "cardHeadingWhatChanged" = "変更内容";

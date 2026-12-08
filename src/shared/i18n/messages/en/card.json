@@ -260,6 +260,7 @@
   "cardFilesShowAll": "Show all",
   "cardFilesShowFewer": "Show fewer",
   "cardForgeOtherAccount": "{host} signs in the account your browser is open with, so switch to the account you want there before you type the code.",
+  "cardForgeSignInAs": "Sign in as {account} {where}",
   "cardHeadingAfter": "After",
   "cardHeadingBefore": "Before",
   "cardHeadingWhatChanged": "What changed",

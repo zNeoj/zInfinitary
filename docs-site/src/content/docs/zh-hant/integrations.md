@@ -5,7 +5,7 @@ source:
   "#where-integrations-live":
     "9267803a718b9a80"
   "#github-gitlab-github-enterprise-and-bitbucket":
-    "aaf85f26d19f3420"
+    "3519e13b04ecffce"
   "#more-than-one-github-account":
     "3f9297c4526407c6"
   "#google-gmail-calendar-drive-docs-and-sheets":
@@ -75,6 +75,7 @@ Infinitary 如何用它來複製專案、提出變更，請看 [專案](/zh-hant
 任務的分支、pull request、檢查和合併，則依照你專案的設定進行。
 
 如果有另一台電腦替你執行工作，它自己用來在那裡複製和推送的 GitHub 登入，也會在這裡有一列。
+在那裡登入的每個 GitHub 帳號都有一列，列上的**新增其他帳號**會在那裡登入第二個帳號，這樣你另一個帳號的專案也能在那台電腦上執行。
 請看 [你的其他電腦](/zh-hant/your-other-computers/)。
 
 登出 GitHub 後，在你重新登入之前，私人存放庫的複製和 pull request 都會停止。

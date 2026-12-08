@@ -104,17 +104,20 @@ export function deviceComputer(options: DeviceComputerOptions, deviceId: string)
           signIns.custom(deviceId, "inf:sign-ins:custom-recheck", [accountId]),
       },
       forges: {
-        signIn: (host) => signIns.startForge(deviceId, host),
+        signIn: (host, signInOptions) =>
+          signIns.startForge(deviceId, host, {
+            ...(signInOptions?.another ? { another: true } : {}),
+          }),
         signInBrowser: (input) => signIns.forgeBrowser(deviceId, input),
         signInKey: (input) => signIns.forgeWithKey(deviceId, input),
         signInCli: (address) => signIns.forgeWithCli(deviceId, address),
         cancel: async () => {
           await signIns.cancelForge(deviceId);
         },
-        setCommitIdentity: (host, identity, revision) =>
-          signIns.setCommitIdentity(deviceId, host, identity, revision),
-        signOut: async (host) => {
-          await signIns.signOutForge(deviceId, host);
+        setCommitIdentity: (host, identity, revision, account) =>
+          signIns.setCommitIdentity(deviceId, host, identity, revision, account),
+        signOut: async (host, account) => {
+          await signIns.signOutForge(deviceId, host, account);
         },
       },
     },

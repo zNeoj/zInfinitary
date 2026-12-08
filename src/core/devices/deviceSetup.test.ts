@@ -69,6 +69,8 @@ function world() {
   const unanswered = new Set<string>();
   const repos: RepoView[] = [];
   const forge: string[] = [];
+  const forgeNeededAccounts: (string | undefined)[] = [];
+  const forgeReadyAccounts: (string | undefined)[] = [];
   const devices: Pick<
     DeviceView,
     "id" | "kind" | "name" | "user" | "onThisMac" | "inReach" | "workSetup"
@@ -100,8 +102,14 @@ function world() {
       chosenAction: (id) => chosen.get(id),
     },
     broadcastEvent: (event) => events.push(event),
-    forgeNeeded: (deviceId, host, repo) => forge.push(`needed ${deviceId} ${host} ${repo.name}`),
-    forgeReady: (deviceId, host) => forge.push(`ready ${deviceId} ${host}`),
+    forgeNeeded: (deviceId, host, repo) => {
+      forge.push(`needed ${deviceId} ${host} ${repo.name}`);
+      forgeNeededAccounts.push(repo.account);
+    },
+    forgeReady: (deviceId, host, account) => {
+      forge.push(`ready ${deviceId} ${host}`);
+      forgeReadyAccounts.push(account);
+    },
   });
   setup.readsGate(() => gate.up);
   /** The captain's click on the card's own button: the card resolves and remembers the action. */
@@ -126,6 +134,8 @@ function world() {
     unanswered,
     repos,
     forge,
+    forgeNeededAccounts,
+    forgeReadyAccounts,
     devices,
     gate,
     click,
@@ -366,6 +376,25 @@ describe("finishing a computer's setup", () => {
         expect(at.forge).toEqual(["needed d1 github.com website"]);
       });
     });
+  });
+
+  // ZINF-4 part 4: a project's own account is asked for even when the
+  // computer already holds another account of the same host.
+  it("asks for the project's own account, not just any sign-in of its host", async () => {
+    const at = world();
+    at.said.set("d1", { providers: [], accounts: [], quota: null, forges: GITHUB_SIGNED_IN });
+    at.repos.push({
+      ...repo("website", "https://github.com/hubot/website.git", "d1"),
+      forgeAccount: { login: "hubot", how: "chosen" },
+    });
+    at.setup.runsOnChanged(at.repos[0] as RepoView);
+    await new Promise<void>((resolve) => setImmediate(resolve));
+    expect(at.forge).toEqual(["needed d1 github.com website"]);
+    expect(at.forgeNeededAccounts).toEqual(["hubot"]);
+
+    // A computer that reports its sign-in names the account it now holds.
+    at.setup.signInsChanged("d1");
+    expect(at.forgeReadyAccounts).toEqual(["octo"]);
   });
 
   it("takes a removed computer's cards with it", () => {

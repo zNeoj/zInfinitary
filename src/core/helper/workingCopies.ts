@@ -22,6 +22,7 @@ import {
 import type { BundledRef, ReadableRef } from "@shared/workCopies";
 import { refuseUnkeptWork } from "../computers/copies";
 import { writePiece } from "../files/pieces";
+import { projectsOf, writeProjects } from "../forge/projectsFile";
 import { KeyedTurns } from "../keyedTurns";
 import { writeArtifact } from "../workspace/artifacts";
 import { bundleRef, commitOf, sha256Of, takeBundle } from "../workspace/bundles";
@@ -120,6 +121,12 @@ export class WorkingCopies {
   private readonly reposDir: string;
   private readonly bundlesDir: string;
   private readonly artifactsDir: string;
+  /**
+   * Where this computer keeps each account's sign-in and the projects file
+   * that names a project's account (`docs/forge.md`, "The project's
+   * account"): the file its git helper and its sessions read.
+   */
+  private readonly forgeRoot: string;
   private readonly workspace: WorkspaceService;
   private readonly fetchTimeoutMs: number;
   /** One clone of a project at a time. */
@@ -137,6 +144,7 @@ export class WorkingCopies {
     this.reposDir = join(dataDir, "repos");
     this.bundlesDir = join(dataDir, "bundles");
     this.artifactsDir = join(dataDir, "artifacts");
+    this.forgeRoot = join(dataDir, "forges");
     this.fetchTimeoutMs = options.fetchTimeoutMs ?? FETCH_TIMEOUT_MS;
     // No naming rule here: the naming runbook lives at the home, and a
     // commit this computer makes is a kept save the home reads, never a
@@ -207,7 +215,7 @@ export class WorkingCopies {
    */
   prepare(
     task: string,
-    project: { origin: string; pushOrigin?: string } | undefined,
+    project: { origin: string; pushOrigin?: string; account?: string } | undefined,
     seed?: string,
     base?: WorkingCopyBase,
     branch?: string,
@@ -255,10 +263,27 @@ export class WorkingCopies {
           return { dir: existing.cwd, branch: existing.branch, cloned: false };
         }
       }
+      // The project's account rides into its clone's git and into this
+      // computer's own projects file, so its fetch, push and sessions answer
+      // as that account (`docs/forge.md`, "The project's account").
+      const account = project?.account?.trim().toLowerCase() || null;
+      if (project) {
+        if (account) {
+          await this.rememberAccount(project.origin, account);
+          // A fork's push address answers as the same account, so its own
+          // project entry must name it too (`docs/forge.md`, "The project's account").
+          if (project.pushOrigin) await this.rememberAccount(project.pushOrigin, account);
+        } else {
+          // Back on the default account: an entry naming the old one would
+          // still answer for this project, so it is removed.
+          await this.forgetAccount(project.origin);
+          if (project.pushOrigin) await this.forgetAccount(project.pushOrigin);
+        }
+      }
       const repo = source
         ? { dir: source.repoDir, cloned: false }
         : project
-          ? await this.cloneOf(project.origin)
+          ? await this.cloneOf(project.origin, account)
           : undefined;
       if (repo) await this.forgetSavedNames(repo.dir);
       // Ordinary projectless work starts from the home's seeded workspace.
@@ -377,11 +402,14 @@ export class WorkingCopies {
    * that knows only `origin`'s default branch, under a temporary name that
    * becomes its own only once it is whole.
    */
-  private cloneOf(origin: string): Promise<{ dir: string; cloned: boolean }> {
+  private cloneOf(
+    origin: string,
+    account: string | null = null,
+  ): Promise<{ dir: string; cloned: boolean }> {
     const key = createHash("sha256").update(origin).digest("hex").slice(0, 16);
     const known = this.cloning.get(key);
     if (known) return known.then(({ dir }) => ({ dir, cloned: false }));
-    const run = this.cloneOnce(origin, join(this.reposDir, key));
+    const run = this.cloneOnce(origin, join(this.reposDir, key), account);
     this.cloning.set(key, run);
     run.catch(() => this.cloning.delete(key));
     return run;
@@ -415,7 +443,43 @@ export class WorkingCopies {
     await git(repoDir, ["symbolic-ref", "HEAD", `refs/heads/${base.branch}`]);
   }
 
-  private async cloneOnce(origin: string, dir: string): Promise<{ dir: string; cloned: boolean }> {
+  /**
+   * This computer's own projects file says which account a project's git
+   * answers as; `resources/git-askpass` and its sessions read it. One writer
+   * (this method, under the project's host key), never a stale rewrite.
+   */
+  private rememberAccount(origin: string, account: string): Promise<void> {
+    const at = forgeOf(origin);
+    const host = at.host;
+    if (!host || !at.owner || !at.name) return Promise.resolve();
+    const address = `${at.owner}/${at.name}`.toLowerCase();
+    return this.chains.run(`projects:${host}`, async () => {
+      const known = projectsOf(this.forgeRoot, host);
+      if (known[address] === account) return;
+      writeProjects(this.forgeRoot, host, { ...known, [address]: account });
+    });
+  }
+
+  /** Removes a project's account entry, so its git answers the default again. */
+  private forgetAccount(origin: string): Promise<void> {
+    const at = forgeOf(origin);
+    const host = at.host;
+    if (!host || !at.owner || !at.name) return Promise.resolve();
+    const address = `${at.owner}/${at.name}`.toLowerCase();
+    return this.chains.run(`projects:${host}`, async () => {
+      const known = projectsOf(this.forgeRoot, host);
+      if (!(address in known)) return;
+      const next = { ...known };
+      delete next[address];
+      writeProjects(this.forgeRoot, host, next);
+    });
+  }
+
+  private async cloneOnce(
+    origin: string,
+    dir: string,
+    account: string | null,
+  ): Promise<{ dir: string; cloned: boolean }> {
     if (existsSync(dir)) {
       // The address the clone saved, not as this computer's git rewrites it
       // (`url.<base>.insteadOf`): a rule that fetches SSH addresses over
@@ -431,13 +495,14 @@ export class WorkingCopies {
       const cloned = await cloneProject(origin, making, {
         bare: true,
         timeoutMs: this.fetchTimeoutMs,
+        ...(account ? { env: { INFINITARY_GIT_ACCOUNT: account } } : {}),
       });
       if (cloned.empty) throw new Error("The project's origin holds no commits yet.");
       await rename(making, dir);
       return { dir, cloned: true };
     } catch (caught) {
       await rm(making, { recursive: true, force: true }).catch(() => undefined);
-      throw forgeAuthRequired(origin, caught, this.knownHosts()) ?? caught;
+      throw forgeAuthRequired(origin, caught, this.knownHosts(), account) ?? caught;
     }
   }
 

@@ -243,6 +243,7 @@
   "cardFilesShowAll": "모두 보기",
   "cardFilesShowFewer": "적게 보기",
   "cardForgeOtherAccount": "{host}는 브라우저에 열려 있는 계정으로 로그인하므로, 코드를 입력하기 전에 그곳에서 원하는 계정으로 전환하세요.",
+  "cardForgeSignInAs": "{where} {account}(으)로 로그인",
   "cardHeadingAfter": "이후",
   "cardHeadingBefore": "이전",
   "cardHeadingWhatChanged": "바뀐 점",

@@ -1281,9 +1281,13 @@ export type FirstmateApi = {
     projects: (host: string, account?: string) => Promise<ForgeProjectListing>;
     list: () => Promise<ForgesView>;
     signIn: {
-      (host: string): Promise<ForgeSignInFlow>;
-      (host: string, deviceId: string): Promise<{ signInId: string }>;
-      (host: string, deviceId?: string): Promise<ForgeSignInFlow | { signInId: string }>;
+      (host: string, deviceId: string, options?: { another?: true }): Promise<{ signInId: string }>;
+      (host: string, deviceId?: undefined, options?: { another?: true }): Promise<ForgeSignInFlow>;
+      (
+        host: string,
+        deviceId?: string,
+        options?: { another?: true },
+      ): Promise<ForgeSignInFlow | { signInId: string }>;
     };
     signInWithBrowser: {
       (input: ForgeBrowserSignIn): Promise<ForgeSignInFlow>;

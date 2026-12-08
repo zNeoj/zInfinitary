@@ -719,6 +719,7 @@
 "cardFilesShowAll" = "Alle anzeigen";
 "cardFilesShowFewer" = "Weniger anzeigen";
 "cardForgeOtherAccount" = "%1$@ meldet das Konto an, das in deinem Browser geöffnet ist. Wechsle dort zum gewünschten Konto, bevor du den Code eingibst.";
+"cardForgeSignInAs" = "Als %1$@ %2$@ anmelden";
 "cardHeadingAfter" = "Nachher";
 "cardHeadingBefore" = "Vorher";
 "cardHeadingWhatChanged" = "Was sich geändert hat";

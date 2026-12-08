@@ -192,8 +192,8 @@ export type PlacedSessionsOptions = {
   refreshDefaultBranch?: (repoDir: string) => Promise<unknown>;
   /** Words refusing a branch whose project's folder here is missing (`PlacedCopies`, INF-572). */
   folderMissing?: (repoId: string, taskId: string) => string;
-  /** A project's saved address, cloned from while its folder here is missing (`PlacedCopies`). */
   projectOrigin?: (repoId: string) => string | null | undefined;
+  projectAccount?: PlacedCopiesOptions["projectAccount"];
   workingBranch?: PlacedCopiesOptions["workingBranch"];
   /** Every project's id, to find the one a leftover working copy there was cloned from. */
   projects?: () => readonly string[];
@@ -278,7 +278,6 @@ export class PlacedSessions implements PlacedWork, CrewMachines {
   private readonly closes: PlacedCloses;
   /** The home's personal set on each computer (docs/personal-resources.md). */
   private readonly personal: PersonalSync | undefined;
-
   constructor(private readonly options: PlacedSessionsOptions) {
     this.startedAt = options.now();
     this.keptJobs = options.keptJobs ?? keptJobsAt(options.paths.crewmatesDir, options.now);
@@ -298,6 +297,7 @@ export class PlacedSessions implements PlacedWork, CrewMachines {
       refreshDefaultBranch: options.refreshDefaultBranch,
       folderMissing: options.folderMissing,
       projectOrigin: options.projectOrigin,
+      projectAccount: options.projectAccount,
       workingBranch: options.workingBranch,
       projects: options.projects ?? (() => []),
       deviceName: (deviceId) => this.nameOf(deviceId),

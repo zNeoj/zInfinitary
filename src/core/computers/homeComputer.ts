@@ -52,13 +52,21 @@ export type HomeUpkeep = {
 
 export type HomeForges = {
   view: () => ForgesView;
-  signIn: (host: string) => Promise<ForgeSignInFlow> | ForgeSignInFlow;
+  signIn: (
+    host: string,
+    options?: { another?: true },
+  ) => Promise<ForgeSignInFlow> | ForgeSignInFlow;
   signInWithBrowser: (input: ForgeBrowserSignIn) => Promise<ForgeSignInFlow> | ForgeSignInFlow;
   signInWithKey: (input: ForgeKeySignIn) => Promise<ForgeKeySignInResult>;
   signInWithCli: (address: string) => Promise<ForgeCliSignInResult>;
   cancel: () => void;
-  setCommitIdentity: (host: string, identity: CommitIdentity | null, revision: string) => void;
-  signOut: (host: string) => void;
+  setCommitIdentity: (
+    host: string,
+    identity: CommitIdentity | null,
+    revision: string,
+    account?: string,
+  ) => void;
+  signOut: (host: string, account?: string) => void;
 };
 
 export type HomeComputerOptions = {
@@ -126,14 +134,17 @@ export function homeComputer(options: HomeComputerOptions): Computer {
         recheck: (accountId) => recheckCustomHere(options, accountId),
       },
       forges: {
-        signIn: (host) => options.forges.signIn(host),
+        signIn: (host, signInOptions) =>
+          options.forges.signIn(host, {
+            ...(signInOptions?.another ? { another: true } : {}),
+          }),
         signInBrowser: (input) => options.forges.signInWithBrowser(input),
         signInKey: (input) => options.forges.signInWithKey(input),
         signInCli: (address) => options.forges.signInWithCli(address),
         cancel: () => options.forges.cancel(),
-        setCommitIdentity: (host, identity, revision) =>
-          options.forges.setCommitIdentity(host, identity, revision),
-        signOut: (host) => options.forges.signOut(host),
+        setCommitIdentity: (host, identity, revision, account) =>
+          options.forges.setCommitIdentity(host, identity, revision, account),
+        signOut: (host, account) => options.forges.signOut(host, account),
       },
     },
     copies: options.copies,

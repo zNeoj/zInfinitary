@@ -3,6 +3,7 @@ import { CLAUDE_PROVIDER_ID } from "@shared/providers";
 import { describe, expect, it, vi } from "vitest";
 import {
   computerContract,
+  FORGE_ACCOUNTS,
   LISTED,
   ownStore,
   readerCheck,
@@ -19,8 +20,8 @@ import type { ComputerCopiesSide } from "./copies";
 import { deviceComputer } from "./deviceComputer";
 import { homeComputer } from "./homeComputer";
 
-/** One GitHub host offered on both sides so forge sign-in and cancel run against both adapters. */
-const GITHUB_FORGES = { signIns: [], hosts: [{ host: "github.com", name: "GitHub" }] };
+/** One GitHub host with two accounts offered on both sides, so forge sign-in and the report run against both adapters. */
+const GITHUB_FORGES = { signIns: FORGE_ACCOUNTS, hosts: [{ host: "github.com", name: "GitHub" }] };
 
 /** No working copy on either side, for the same reason (copies.bounded.test.ts holds them). */
 const NO_COPIES: ComputerCopiesSide = {
@@ -43,17 +44,27 @@ async function homeWorld(prefix: string) {
   const { vault, accounts, loginControl } = await ownStore(prefix);
   const db = openInMemoryDatabase();
   const settings = new SettingsStore(db);
-  const told = { modelsChanged: 0, forgeCancels: 0 };
+  const told = {
+    modelsChanged: 0,
+    forgeCancels: 0,
+    forgeStarts: [] as { host: string; another?: boolean }[],
+  };
   const computer = homeComputer({
     providers: () => [],
     forges: {
       view: () => ({ ...GITHUB_FORGES, flow: null, ended: null }),
-      signIn: () => ({
-        host: "github.com",
-        userCode: "ABCD",
-        verificationUri: "https://github.com/login/device",
-        expiresAt: 1,
-      }),
+      signIn: (_host: string, options?: { another?: boolean }) => {
+        told.forgeStarts.push({
+          host: "github.com",
+          ...(options?.another ? { another: true } : {}),
+        });
+        return {
+          host: "github.com",
+          userCode: "ABCD",
+          verificationUri: "https://github.com/login/device",
+          expiresAt: 1,
+        };
+      },
       signInWithBrowser: () => ({
         host: "gitlab.com",
         userCode: "EFGH",
@@ -112,7 +123,14 @@ computerContract("the home's own", async () => {
     "infinitary-computer-port-home-",
   );
   return {
-    world: { computer, vault, loginControl, forgeCancels: () => told.forgeCancels, close },
+    world: {
+      computer,
+      vault,
+      loginControl,
+      forgeCancels: () => told.forgeCancels,
+      forgeStarts: () => told.forgeStarts,
+      close,
+    },
     accounts,
   };
 });
@@ -152,6 +170,7 @@ async function remoteWorld(prefix: string) {
   let signIns: DeviceSignIns | undefined;
   let forgeCancels = 0;
   let stopForge: (() => void) | undefined;
+  const forgeStarts: { host: string; another?: boolean }[] = [];
   const host = new SignInHost({
     accounts: {
       vault,
@@ -167,10 +186,12 @@ async function remoteWorld(prefix: string) {
     },
     forges: {
       view: () => GITHUB_FORGES,
-      start: () =>
-        new Promise<void>((resolve) => {
+      start: (host: string, _step: unknown, options?: { another?: boolean }) => {
+        forgeStarts.push({ host, ...(options?.another ? { another: true } : {}) });
+        return new Promise<void>((resolve) => {
           stopForge = resolve;
-        }),
+        });
+      },
       cancel: () => {
         forgeCancels += 1;
         stopForge?.();
@@ -217,6 +238,7 @@ async function remoteWorld(prefix: string) {
       vault,
       loginControl,
       forgeCancels: () => forgeCancels,
+      forgeStarts: () => forgeStarts,
       drop: () => {
         inReach = false;
       },

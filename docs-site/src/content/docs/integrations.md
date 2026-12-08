@@ -48,6 +48,7 @@ They are what your first mate and crew use to look things up or act there beyond
 A task's branch, its pull request, its checks and its merge follow your project's settings instead.
 
 If another computer runs work for you, its own GitHub sign-in, for cloning and pushing there, has a row here too.
+Each GitHub account signed in there has its own row, and **Add another account** on a row signs a second account in there, so a project of your other account can run on that computer too.
 See [Your other computers](/your-other-computers/).
 
 Signing out of GitHub stops private clones and pull requests until you sign in again.

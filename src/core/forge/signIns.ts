@@ -922,7 +922,7 @@ export class ForgeSignIns {
    */
   async signIn(
     host: string,
-    options: { onEnd?: (ending: ForgeSignInEnding) => void } = {},
+    options: { onEnd?: (ending: ForgeSignInEnding) => void; another?: boolean } = {},
   ): Promise<ForgeSignInFlow> {
     const provider = this.provider(host);
     if (!provider) throw new Error(`${host} offers no sign-in`);

@@ -23205,6 +23205,20 @@
                                 "maxLength": 253,
                                 "pattern": "^[a-z0-9](?:[a-z0-9-]*[a-z0-9])?(?:\\.[a-z0-9](?:[a-z0-9-]*[a-z0-9])?)*$"
                               },
+                              "account": {
+                                "anyOf": [
+                                  {
+                                    "type": "string",
+                                    "maxLength": 100
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              },
+                              "default": {
+                                "type": "boolean"
+                              },
                               "name": {
                                 "type": "string",
                                 "minLength": 1,
@@ -24001,6 +24015,9 @@
               "type": "boolean"
             },
             "allowanceReader": {
+              "type": "boolean"
+            },
+            "forgeAccounts": {
               "type": "boolean"
             },
             "accountSettings": {
@@ -28559,6 +28576,11 @@
                                 "type": "string",
                                 "minLength": 1,
                                 "maxLength": 253
+                              },
+                              "account": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 100
                               }
                             },
                             "required": [
@@ -29547,6 +29569,11 @@
                     "type": "string",
                     "minLength": 1,
                     "maxLength": 253
+                  },
+                  "account": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 100
                   }
                 },
                 "required": [
@@ -30130,6 +30157,11 @@
                                   "type": "string",
                                   "minLength": 1,
                                   "maxLength": 253
+                                },
+                                "account": {
+                                  "type": "string",
+                                  "minLength": 1,
+                                  "maxLength": 100
                                 }
                               },
                               "required": [
@@ -45701,14 +45733,24 @@
             "maxLength": 253
           },
           {
-            "type": "string",
-            "minLength": 1,
-            "maxLength": 64
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 64
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          {
+            "type": "boolean"
           }
         ],
         "items": false,
         "minItems": 1,
-        "maxItems": 2
+        "maxItems": 3
       },
       "response": {
         "anyOf": [
@@ -122484,6 +122526,11 @@
                                       "type": "string",
                                       "minLength": 1,
                                       "maxLength": 253
+                                    },
+                                    "account": {
+                                      "type": "string",
+                                      "minLength": 1,
+                                      "maxLength": 100
                                     }
                                   },
                                   "required": [
@@ -136742,6 +136789,20 @@
                           "maxLength": 253,
                           "pattern": "^[a-z0-9](?:[a-z0-9-]*[a-z0-9])?(?:\\.[a-z0-9](?:[a-z0-9-]*[a-z0-9])?)*$"
                         },
+                        "account": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "maxLength": 100
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "default": {
+                          "type": "boolean"
+                        },
                         "name": {
                           "type": "string",
                           "minLength": 1,
@@ -141034,6 +141095,11 @@
                                 "type": "string",
                                 "minLength": 1,
                                 "maxLength": 253
+                              },
+                              "account": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 100
                               }
                             },
                             "required": [
@@ -154794,6 +154860,20 @@
                                 "maxLength": 253,
                                 "pattern": "^[a-z0-9](?:[a-z0-9-]*[a-z0-9])?(?:\\.[a-z0-9](?:[a-z0-9-]*[a-z0-9])?)*$"
                               },
+                              "account": {
+                                "anyOf": [
+                                  {
+                                    "type": "string",
+                                    "maxLength": 100
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              },
+                              "default": {
+                                "type": "boolean"
+                              },
                               "name": {
                                 "type": "string",
                                 "minLength": 1,
@@ -155590,6 +155670,9 @@
               "type": "boolean"
             },
             "allowanceReader": {
+              "type": "boolean"
+            },
+            "forgeAccounts": {
               "type": "boolean"
             },
             "accountSettings": {
@@ -156910,6 +156993,20 @@
                                 "minLength": 1,
                                 "maxLength": 253,
                                 "pattern": "^[a-z0-9](?:[a-z0-9-]*[a-z0-9])?(?:\\.[a-z0-9](?:[a-z0-9-]*[a-z0-9])?)*$"
+                              },
+                              "account": {
+                                "anyOf": [
+                                  {
+                                    "type": "string",
+                                    "maxLength": 100
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              },
+                              "default": {
+                                "type": "boolean"
                               },
                               "name": {
                                 "type": "string",
@@ -159999,6 +160096,11 @@
                       "type": "string",
                       "minLength": 1,
                       "maxLength": 4096
+                    },
+                    "account": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 100
                     }
                   },
                   "required": [
@@ -160172,6 +160274,11 @@
                   "type": "string",
                   "minLength": 1,
                   "maxLength": 64
+                },
+                "account": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 100
                 }
               },
               "required": [
@@ -161759,6 +161866,20 @@
                         "maxLength": 253,
                         "pattern": "^[a-z0-9](?:[a-z0-9-]*[a-z0-9])?(?:\\.[a-z0-9](?:[a-z0-9-]*[a-z0-9])?)*$"
                       },
+                      "account": {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "maxLength": 100
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "default": {
+                        "type": "boolean"
+                      },
                       "name": {
                         "type": "string",
                         "minLength": 1,
@@ -162746,6 +162867,9 @@
                   "minLength": 1,
                   "maxLength": 253,
                   "pattern": "^[a-z0-9](?:[a-z0-9-]*[a-z0-9])?(?:\\.[a-z0-9](?:[a-z0-9-]*[a-z0-9])?)*$"
+                },
+                "another": {
+                  "type": "boolean"
                 }
               },
               "required": [
@@ -163047,11 +163171,16 @@
               "type": "string",
               "minLength": 64,
               "maxLength": 64
+            },
+            {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 100
             }
           ],
           "items": false,
           "minItems": 3,
-          "maxItems": 3
+          "maxItems": 4
         },
         "response": {
           "type": "object",
@@ -163079,6 +163208,11 @@
                   "minLength": 1,
                   "maxLength": 253,
                   "pattern": "^[a-z0-9](?:[a-z0-9-]*[a-z0-9])?(?:\\.[a-z0-9](?:[a-z0-9-]*[a-z0-9])?)*$"
+                },
+                "account": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 100
                 }
               },
               "required": [

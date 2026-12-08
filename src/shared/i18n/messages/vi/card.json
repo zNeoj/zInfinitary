@@ -243,6 +243,7 @@
   "cardFilesShowAll": "Hiện tất cả",
   "cardFilesShowFewer": "Thu gọn",
   "cardForgeOtherAccount": "{host} đăng nhập bằng tài khoản đang mở trong trình duyệt, nên hãy chuyển sang tài khoản bạn muốn ở đó trước khi nhập mã.",
+  "cardForgeSignInAs": "Đăng nhập với tư cách {account} {where}",
   "cardHeadingAfter": "Sau",
   "cardHeadingBefore": "Trước",
   "cardHeadingWhatChanged": "Những gì đã thay đổi",

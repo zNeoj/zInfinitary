@@ -96,7 +96,7 @@ export class StartSettle {
    */
   settleFailedStart(taskId: string, caught: unknown, machine: string, swept: boolean): void {
     if (caught instanceof ForgeAuthRequiredError) {
-      this.holdForSignIn(taskId, machine, caught.host, caught.place);
+      this.holdForSignIn(taskId, machine, caught.host, caught.place, caught.account ?? undefined);
       return;
     }
     this.core.options.tasks.starts.returnStart(taskId, {
@@ -115,14 +115,21 @@ export class StartSettle {
    * refused for it and an Automatic start no computer took for want of it
    * (INF-9012) wait here, until the sign-in resumes them.
    */
-  holdForSignIn(taskId: string, machine: string, host: string, place: string): void {
+  holdForSignIn(
+    taskId: string,
+    machine: string,
+    host: string,
+    place: string,
+    account?: string,
+  ): void {
     if (machine !== LOCAL_MACHINE_ID) {
-      this.core.placement.holdForDeviceForge(taskId, machine, host);
+      this.core.placement.holdForDeviceForge(taskId, machine, host, account);
       const waiting = this.core.options.tasks.get(taskId);
       if (waiting)
         this.core.placement.sayPlacedWait(this.core.placement.waitSubject(waiting), machine, {
           kind: "forge",
           host,
+          ...(account ? { account } : {}),
         });
     } else {
       this.core.options.tasks.starts.returnStart(taskId, {

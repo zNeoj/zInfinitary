@@ -893,10 +893,12 @@ export function createApi(ipc: BridgeIpc, files: BridgeFiles): FirstmateApi {
             : invoke("inf:forges:projects-listed", host),
         ),
       list: () => invoke("inf:forges:list"),
-      signIn: ((host: string, deviceId?: string) =>
-        deviceId
-          ? invoke("inf:forges:sign-in", host, deviceId)
-          : invoke("inf:forges:sign-in", host)) as FirstmateApi["forges"]["signIn"],
+      signIn: ((host: string, deviceId?: string, options?: { another?: true }) =>
+        options?.another
+          ? invoke("inf:forges:sign-in", host, deviceId, true)
+          : deviceId
+            ? invoke("inf:forges:sign-in", host, deviceId)
+            : invoke("inf:forges:sign-in", host)) as FirstmateApi["forges"]["signIn"],
       signInWithBrowser: ((
         input: InvokeRequest<"inf:forges:sign-in-browser">[0],
         deviceId?: string,

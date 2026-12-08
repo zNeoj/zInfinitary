@@ -82,6 +82,7 @@ export function startHomePlacedSessions({
     refreshDefaultBranch: (repoDir) => workspace.dispatchBase(repoDir),
     folderMissing,
     projectOrigin: (repoId) => repos.get(repoId)?.origin,
+    projectAccount: (repoId) => repos.get(repoId)?.forgeAccount?.login,
     workingBranch: (repoId) => repos.get(repoId)?.workingBranch,
     projects: () => repos.list().map((repo) => repo.id),
     // A task there is routed among that computer's own sign-ins, with the

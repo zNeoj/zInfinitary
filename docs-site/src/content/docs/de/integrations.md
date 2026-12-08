@@ -5,7 +5,7 @@ source:
   "#where-integrations-live":
     "9267803a718b9a80"
   "#github-gitlab-github-enterprise-and-bitbucket":
-    "aaf85f26d19f3420"
+    "3519e13b04ecffce"
   "#more-than-one-github-account":
     "3f9297c4526407c6"
   "#google-gmail-calendar-drive-docs-and-sheets":
@@ -75,6 +75,7 @@ Damit schlagen dein erster Offizier und deine Crew etwas nach oder handeln dort 
 Der Branch einer Aufgabe, ihr Pull Request, ihre Überprüfungen und ihr Zusammenführen folgen stattdessen den Einstellungen deines Projekts.
 
 Wenn ein anderer Computer Arbeit für dich ausführt, hat auch seine eigene GitHub-Anmeldung, zum Klonen und Pushen dort, hier eine Zeile.
+Jedes dort angemeldete GitHub-Konto hat seine eigene Zeile, und **Weiteres Konto hinzufügen** in einer Zeile meldet dort ein zweites Konto an, sodass auch ein Projekt deines anderen Kontos auf diesem Computer laufen kann.
 Siehe [Deine anderen Computer](/de/your-other-computers/).
 
 Wenn du dich bei GitHub abmeldest, funktionieren private Klone und Pull Requests erst wieder, wenn du dich erneut anmeldest.

@@ -27,7 +27,7 @@ export const LEDGER: Ledger = {
     "src/core/codex/autoSavedResets.ts": [merges("computer-port", 2)],
     "src/core/codex/savedResets.ts": [merges("computer-port", 1)],
     "src/core/dispatcher/signInActions.ts": [
-      stands("owns", "a computer owns its own GitHub sign-ins, so an account is set, made default or signed out on the computer that holds it", 5),
+      stands("owns", "a computer owns its own GitHub sign-ins, so an account is set, made default or signed out on the computer that holds it", 3),
     ],
     "src/core/dispatcher.ts": [
       stands("one record", "a project's Runs on names the computer its work runs on, null for the home", 1),

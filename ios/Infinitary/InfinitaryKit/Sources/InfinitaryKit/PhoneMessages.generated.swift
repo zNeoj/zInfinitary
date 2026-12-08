@@ -765,6 +765,7 @@ public enum PhoneMessages {
     public static func `cardFilesShowAll`() -> String { PhoneWords.format("cardFilesShowAll", []) }
     public static func `cardFilesShowFewer`() -> String { PhoneWords.format("cardFilesShowFewer", []) }
     public static func `cardForgeOtherAccount`(`host`: String) -> String { PhoneWords.format("cardForgeOtherAccount", [`host`]) }
+    public static func `cardForgeSignInAs`(`account`: String, `where`: String) -> String { PhoneWords.format("cardForgeSignInAs", [`account`, `where`]) }
     public static func `cardHeadingAfter`() -> String { PhoneWords.format("cardHeadingAfter", []) }
     public static func `cardHeadingBefore`() -> String { PhoneWords.format("cardHeadingBefore", []) }
     public static func `cardHeadingWhatChanged`() -> String { PhoneWords.format("cardHeadingWhatChanged", []) }
@@ -7171,6 +7172,7 @@ extension PhoneWords {
         "cardFilesShowAll": [],
         "cardFilesShowFewer": [],
         "cardForgeOtherAccount": ["host"],
+        "cardForgeSignInAs": ["account", "where"],
         "cardHeadingAfter": [],
         "cardHeadingBefore": [],
         "cardHeadingWhatChanged": [],

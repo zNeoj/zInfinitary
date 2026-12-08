@@ -127,7 +127,10 @@ export type ComputerCustomSide = {
 
 /** Project-host sign-ins on one computer. */
 export type ComputerForgesSide = {
-  signIn: (host: string) => Promise<ForgeSignInFlow | { signInId: string }> | ForgeSignInFlow;
+  signIn: (
+    host: string,
+    options?: { another?: true },
+  ) => Promise<ForgeSignInFlow | { signInId: string }> | ForgeSignInFlow;
   signInBrowser: (
     input: ForgeBrowserSignIn,
   ) => Promise<ForgeSignInFlow | { signInId: string }> | ForgeSignInFlow;
@@ -138,8 +141,9 @@ export type ComputerForgesSide = {
     host: string,
     identity: CommitIdentity | null,
     revision: string,
+    account?: string,
   ) => Promise<void> | void;
-  signOut: (host: string) => Promise<void> | void;
+  signOut: (host: string, account?: string) => Promise<void> | void;
 };
 
 /** A computer's own sign-ins, read and changed from the home. */

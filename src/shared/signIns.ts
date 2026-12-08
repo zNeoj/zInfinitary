@@ -87,6 +87,14 @@ export const computerForgesSchema = z.object({
   signIns: z.array(
     z.object({
       host: forgeHostSchema,
+      /**
+       * The account's login on this host, lower case; absent from a computer
+       * without `computer-forge-accounts`, which keeps one account per host
+       * and reads as that account.
+       */
+      account: z.string().max(100).nullable().optional(),
+      /** Whether this is the account the app uses when none is named (`computer-forge-accounts`). */
+      default: z.boolean().optional(),
       /** The person's word for the host ("GitHub"). */
       name: z.string().min(1).max(64),
       /** Who the host says it is signed in as; null until it has answered once. */
@@ -307,7 +315,18 @@ export const signInOrders = {
    */
   "inf:sign-ins:forge": {
     effect: "change",
-    request: z.tuple([z.object({ signInId: signInIdSchema, host: forgeHostSchema })]),
+    request: z.tuple([
+      z.object({
+        signInId: signInIdSchema,
+        host: forgeHostSchema,
+        /**
+         * The person chose Add another account, not signing in again
+         * (`computer-forge-accounts`). A computer without the change keeps
+         * one account per host, so the home never sends it.
+         */
+        another: z.boolean().optional(),
+      }),
+    ]),
     response: okSchema,
   },
   /**
@@ -347,13 +366,25 @@ export const signInOrders = {
   },
   "inf:sign-ins:commit-identity": {
     effect: "change",
-    request: z.tuple([forgeHostSchema, commitIdentitySchema.nullable(), z.string().length(64)]),
+    request: z.tuple([
+      forgeHostSchema,
+      commitIdentitySchema.nullable(),
+      z.string().length(64),
+      /** The account's login, from `computer-forge-accounts`; absent for the default. */
+      z.string().min(1).max(100).optional(),
+    ]),
     response: okSchema,
   },
-  /** Signs that computer out where a project lives: its sign-in there is deleted. */
+  /**
+   * Signs that computer out where a project lives: its sign-in there is
+   * deleted. `account` names one of `computer-forge-accounts`; absent is the
+   * default account, as before.
+   */
   "inf:sign-ins:forge-out": {
     effect: "change",
-    request: z.tuple([z.object({ host: forgeHostSchema })]),
+    request: z.tuple([
+      z.object({ host: forgeHostSchema, account: z.string().min(1).max(100).optional() }),
+    ]),
     response: okSchema,
   },
   /**
@@ -679,6 +710,12 @@ export const deviceSignInsSchema = z.object({
    * `allowance-reader`). Absent means it does not, so the item stays dim.
    */
   allowanceReader: z.boolean().optional(),
+  /**
+   * It keeps several accounts of one host there (the contract change
+   * `computer-forge-accounts`). Absent means it keeps one, so Add another
+   * account is not offered for its rows.
+   */
+  forgeAccounts: z.boolean().optional(),
   /**
    * It renames, pauses and prefers its own accounts and reads its allowance
    * on request (the contract change `computer-account-settings`). Absent

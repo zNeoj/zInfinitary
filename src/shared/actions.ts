@@ -224,7 +224,7 @@ export type HandoverOffer = {
     | { item: string; fromHome?: true }
     | { section: string; item: string; fromHome?: true }
     | { fromHome: true }
-    | { forgeSignInOn: { deviceId: string; host: string } }
+    | { forgeSignInOn: { deviceId: string; host: string; account?: string } }
     | { remove: string }
     | { add: string }
     | { addressForm: true }

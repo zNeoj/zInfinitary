@@ -5,7 +5,7 @@ source:
   "#where-integrations-live":
     "9267803a718b9a80"
   "#github-gitlab-github-enterprise-and-bitbucket":
-    "aaf85f26d19f3420"
+    "3519e13b04ecffce"
   "#more-than-one-github-account":
     "3f9297c4526407c6"
   "#google-gmail-calendar-drive-docs-and-sheets":
@@ -75,6 +75,7 @@ Infinitary 如何用它克隆项目和提交改动，请参阅[项目](/zh-hans/
 任务的分支、拉取请求、检查和合并则遵循你项目的设置。
 
 如果另一台电脑在为你运行工作，它自己用于在那里克隆和推送的 GitHub 登录也会在这里占一行。
+在那里登录的每个 GitHub 账户都有一行，行上的**添加其他账户**会在那里登录第二个账户，这样你另一个账户的项目也能在那台电脑上运行。
 请参阅[你的其他电脑](/zh-hans/your-other-computers/)。
 
 退出 GitHub 登录后，私有仓库的克隆和拉取请求都会停止，直到你重新登录。

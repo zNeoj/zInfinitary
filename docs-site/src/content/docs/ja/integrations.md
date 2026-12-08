@@ -5,7 +5,7 @@ source:
   "#where-integrations-live":
     "9267803a718b9a80"
   "#github-gitlab-github-enterprise-and-bitbucket":
-    "aaf85f26d19f3420"
+    "3519e13b04ecffce"
   "#more-than-one-github-account":
     "3f9297c4526407c6"
   "#google-gmail-calendar-drive-docs-and-sheets":
@@ -75,6 +75,7 @@ Infinitary がこのサインインを使ってプロジェクトをクローン
 タスクのブランチ、プルリクエスト、チェック、マージは、代わりにプロジェクトの設定に従います。
 
 ほかのコンピューターが作業を実行している場合は、そこでクローンやプッシュに使うそのコンピューター自身の GitHub サインインも、ここに行として表示されます。
+そこでサインインしている GitHub アカウントはそれぞれ行を持ち、行の **別のアカウントを追加** でそこに 2 つ目のアカウントをサインインできるので、もう一方のアカウントのプロジェクトもそのコンピューターで実行できます。
 [ほかのコンピューター](/ja/your-other-computers/)を参照してください。
 
 GitHub からサインアウトすると、もう一度サインインするまで、非公開のクローンとプルリクエストが止まります。

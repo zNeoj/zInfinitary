@@ -88,6 +88,8 @@ export type PlacedCopiesOptions = {
   folderMissing?: (repoId: string, taskId: string) => string;
   /** A project's saved address where it lives, cloned from while its folder here is missing. */
   projectOrigin?: (repoId: string) => string | null | undefined;
+  /** The GitHub account a project's changes go through, which that computer's own git must use. */
+  projectAccount?: (repoId: string) => string | null | undefined;
   /** The project's working branch, when set; a local copy there starts on it. */
   workingBranch?: (repoId: string) => string | null | undefined;
   /** Every project's id, to find the one a leftover working copy there was cloned from. */
@@ -158,15 +160,19 @@ export class PlacedCopies {
     const name = this.options.deviceName(deviceId);
     const committed = this.options.tasks.get(taskId)?.placement?.snapshot;
     const delivery = this.options.tasks.get(taskId)?.delivery;
-    const project: { origin: string; name: string; pushOrigin?: string } | undefined =
+    const account = repoId ? this.options.projectAccount?.(repoId)?.trim() || undefined : undefined;
+    const project:
+      | { origin: string; name: string; pushOrigin?: string; account?: string }
+      | undefined =
       delivery?.publicationOrigin && !base
         ? {
             origin: delivery.publicationOrigin,
             pushOrigin: delivery.publicationPushOrigin,
             name: this.options.projectName(repoId ?? "") ?? "the project",
+            ...(account ? { account } : {}),
           }
         : repoId && !base
-          ? await this.originOf(repoId)
+          ? { ...(await this.originOf(repoId)), ...(account ? { account } : {}) }
           : undefined;
     const moved = committed?.origin && project && committed.origin !== project.origin;
     const orderId = committed?.orderId ?? `prepare:${taskId}:${this.options.now()}`;
@@ -204,6 +210,7 @@ export class PlacedCopies {
                 project: {
                   origin: project.origin,
                   ...(project.pushOrigin ? { pushOrigin: project.pushOrigin } : {}),
+                  ...(project.account ? { account: project.account } : {}),
                 },
               }
             : {}),
@@ -236,9 +243,12 @@ export class PlacedCopies {
       // The host the computer named, so the task waits behind that host's
       // own gate and card, and its sign-in there releases it.
       throw new ForgeAuthRequiredError(
-        `${answer.name} requires ${name}'s own sign-in to fetch this project.`,
+        `${answer.name} requires ${name}'s own sign-in${
+          answer.account ? ` as ${answer.account}` : ""
+        } to fetch this project.`,
         answer.host,
         computerForgeName(answer.host),
+        answer.account ?? null,
       );
     }
     if (base && answer.headSha !== base.headSha)

@@ -79,10 +79,14 @@ export type DeviceSetupOptions = {
     chosenAction(id: string): string | undefined;
   };
   broadcastEvent: (event: FmEvent) => void;
-  /** A project that lives on a host is set to run on a computer with no sign-in of its own there. */
-  forgeNeeded?: (deviceId: string, host: string, repo: { id: string; name: string }) => void;
-  /** A computer reported its own sign-in for a host where projects live. */
-  forgeReady?: (deviceId: string, host: string) => void;
+  /** A project that lives on a host is set to run on a computer with no sign-in of its own there, for that project's account. */
+  forgeNeeded?: (
+    deviceId: string,
+    host: string,
+    repo: { id: string; name: string; account?: string },
+  ) => void;
+  /** A computer reported its own sign-in for a host where projects live, for one account. */
+  forgeReady?: (deviceId: string, host: string, account?: string) => void;
 };
 
 export class DeviceSetup {
@@ -125,8 +129,10 @@ export class DeviceSetup {
   signInsChanged(deviceId: string): void {
     this.refresh(deviceId);
     const signIns = this.options.signIns.lastSaid(deviceId);
+    // A computer from before accounts reports one row per host; its login
+    // is the account it holds, so a project's wait for that account ends.
     for (const entry of signIns?.forges?.signIns ?? [])
-      this.options.forgeReady?.(deviceId, entry.host);
+      this.options.forgeReady?.(deviceId, entry.host, entry.account ?? entry.login ?? undefined);
   }
 
   /**
@@ -144,8 +150,18 @@ export class DeviceSetup {
       // Only a sign-in that computer offers from here is asked for.
       const host = computerForgeHost(signIns?.forges, repo.host);
       if (!host || !signIns?.forges) return;
-      if (signIns.forges.signIns.some((entry) => entry.host === host)) return;
-      this.options.forgeNeeded?.(deviceId, host, { id: repo.id, name: repo.name });
+      const account = repo.forgeAccount?.login?.toLowerCase();
+      const held = signIns.forges.signIns.some(
+        (entry) =>
+          entry.host === host &&
+          (account ? (entry.account ?? entry.login ?? "").toLowerCase() === account : true),
+      );
+      if (held) return;
+      this.options.forgeNeeded?.(deviceId, host, {
+        id: repo.id,
+        name: repo.name,
+        ...(account ? { account } : {}),
+      });
     });
   }
 

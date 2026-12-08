@@ -58,6 +58,12 @@ export type DeviceForgeRow = {
   updating?: true;
   /** That update is a restart (`DeviceSignIns.restarting`): it reads restarting. */
   restarting?: true;
+  /** The account this row draws; null for a host that has none yet. */
+  account: string | null;
+  /** The account the app uses when nothing names another. */
+  defaultAccount: boolean;
+  /** This host there holds more than one account, so Default is worth saying. */
+  multiAccount: boolean;
   signIn: ComputerForges["signIns"][number] | null;
   /** That computer has GitHub CLI, so its GitHub sign-in may use GitHub CLI's (docs/forge.md, "A computer's own sign-in"). */
   githubCli: boolean;
@@ -69,20 +75,42 @@ export function deviceForgeRows(devices: DeviceSignIns[]): DeviceForgeRow[] {
   return devices.flatMap((device) => {
     const forges = device.signIns?.forges;
     if (!forges) return [];
-    return forges.hosts.map((host) => ({
-      deviceId: device.deviceId,
-      host: host.host,
-      hostName: host.name,
-      place: signInPlace(device),
-      inReach: device.reach === "in-reach",
-      connecting: device.reach === "connecting",
-      ...(device.updating ? { updating: true as const } : {}),
-      ...(device.restarting ? { restarting: true as const } : {}),
-      signIn: forges.signIns.find((entry) => entry.host === host.host) ?? null,
-      githubCli:
-        forges.githubCli === true && (host.server?.kind ?? kindByName(host.host)) === "github",
-      ...(host.server ? { server: host.server } : {}),
-    }));
+    return forges.hosts.flatMap<DeviceForgeRow>((host) => {
+      const base = {
+        deviceId: device.deviceId,
+        host: host.host,
+        hostName: host.name,
+        place: signInPlace(device),
+        inReach: device.reach === "in-reach",
+        connecting: device.reach === "connecting",
+        ...(device.updating ? { updating: true as const } : {}),
+        ...(device.restarting ? { restarting: true as const } : {}),
+        githubCli:
+          forges.githubCli === true && (host.server?.kind ?? kindByName(host.host)) === "github",
+        ...(host.server ? { server: host.server } : {}),
+      };
+      // One row per account (`computer-forge-accounts`). A computer from
+      // before that change reports one row per host, whose login is its only
+      // account; a host with none yet keeps one row to sign in from.
+      const accounts = forges.signIns.filter((entry) => entry.host === host.host);
+      if (accounts.length === 0)
+        return [
+          {
+            ...base,
+            account: null,
+            defaultAccount: true,
+            multiAccount: false,
+            signIn: null,
+          } satisfies DeviceForgeRow,
+        ];
+      return accounts.map((entry) => ({
+        ...base,
+        account: entry.account ?? null,
+        defaultAccount: entry.default !== false,
+        multiAccount: accounts.length > 1,
+        signIn: entry,
+      }));
+    });
   });
 }
 
@@ -132,6 +160,8 @@ export function DeviceForgeRows({ onAny }: { onAny?: (any: boolean) => void } = 
   const home = useFirstMatePlace();
   const rows = deviceForgeRows(devices);
   const [form, setForm] = useState<DeviceKeyForm | null>(null);
+  /** A host on one computer whose Add another account the person pressed. */
+  const [adding, setAdding] = useState<{ deviceId: string; host: string } | null>(null);
   const any =
     rows.length > 0 ||
     devices.some((device) => !device.signIns || deviceForgeServers(device).length > 0);
@@ -140,7 +170,7 @@ export function DeviceForgeRows({ onAny }: { onAny?: (any: boolean) => void } = 
   }, [any, onAny]);
 
   const signIn = useCallback(
-    (row: DeviceForgeRow) => {
+    (row: DeviceForgeRow, options?: { another?: true }) => {
       if (!devices.find((device) => device.deviceId === row.deviceId)?.flows) return;
       // A host signed in to by its address signs in again the same way.
       if (row.server) {
@@ -148,7 +178,10 @@ export function DeviceForgeRows({ onAny }: { onAny?: (any: boolean) => void } = 
         return;
       }
       setForm(null);
-      void window.infinitary.forges.signIn(row.host, row.deviceId).catch(() => {});
+      setAdding(options?.another ? { deviceId: row.deviceId, host: row.host } : null);
+      void window.infinitary.forges
+        .signIn(row.host, row.deviceId, options)
+        .catch(() => setAdding(null));
     },
     [devices],
   );
@@ -167,11 +200,31 @@ export function DeviceForgeRows({ onAny }: { onAny?: (any: boolean) => void } = 
     }
     if (!device?.flows) return;
     const row = rows.find(
-      (entry) => entry.deviceId === pending.deviceId && entry.host === pending.host,
+      (entry) =>
+        entry.deviceId === pending.deviceId &&
+        entry.host === pending.host &&
+        (pending.account ? entry.account === pending.account : entry.account === null),
     );
     if (row) {
       useShellStore.getState().clearPendingDeviceForgeSignIn();
-      if ((!row.signIn || row.server) && row.inReach) signIn(row);
+      // The card names the account the project needs: a computer that keeps
+      // several accounts starts one beside the account already here; one
+      // without the change signs in again, replacing its only account.
+      if (row.inReach)
+        signIn(row, {
+          ...(pending.account && row.signIn && device.forgeAccounts ? { another: true } : {}),
+        });
+      return;
+    }
+    const hostRow = rows.find(
+      (entry) => entry.deviceId === pending.deviceId && entry.host === pending.host,
+    );
+    if (hostRow) {
+      useShellStore.getState().clearPendingDeviceForgeSignIn();
+      if (hostRow.inReach)
+        signIn(hostRow, {
+          ...(pending.account && device.forgeAccounts ? { another: true } : {}),
+        });
       return;
     }
     const servers = deviceForgeServers(device);
@@ -268,19 +321,29 @@ export function DeviceForgeRows({ onAny }: { onAny?: (any: boolean) => void } = 
           );
         }
         const listed = new Set(own.map((row) => row.host));
-        // A browser code for a host it has no row for yet draws under its chips.
+        // A browser code for a host it has no row for yet, or for one whose
+        // Add another account was pressed, draws under the chips.
+        const addingHere = adding?.deviceId === device.deviceId ? adding.host : undefined;
         const loose = flows?.filter(
-          (entry) => entry.target === "forge" && !listed.has(entry.providerId),
+          (entry) =>
+            entry.target === "forge" &&
+            (!listed.has(entry.providerId) || entry.providerId === addingHere),
         );
         const formHere = form?.deviceId === device.deviceId ? form : null;
         const formUnderRow = formHere && listed.has(formHere.host) ? formHere : null;
         return (
           <div key={device.deviceId} style={{ display: "contents" }}>
             {own.map((row) => {
-              const key = `${row.deviceId}:${row.host}`;
-              const flow = flows?.find(
-                (entry) => entry.target === "forge" && entry.providerId === row.host,
-              );
+              const key = `${row.deviceId}:${row.host}:${row.account ?? ""}`;
+              // One flow draws once: under the host's first row, or under the
+              // chips while another account is being added.
+              const firstOfHost = own.find((entry) => entry.host === row.host);
+              const flow =
+                firstOfHost === row && addingHere !== row.host
+                  ? flows?.find(
+                      (entry) => entry.target === "forge" && entry.providerId === row.host,
+                    )
+                  : undefined;
               const starting = Boolean(flow && !flow.notice && !flow.ended);
               const step = flow ? computerFlow(flow, now) : null;
               return (
@@ -291,8 +354,18 @@ export function DeviceForgeRows({ onAny }: { onAny?: (any: boolean) => void } = 
                     open={Boolean(flow) || formUnderRow?.host === row.host}
                     signInOff={!flows ? REMOTE_SIGN_IN_UPDATE_NOTE : undefined}
                     onSignIn={() => signIn(row)}
+                    onAddAnother={
+                      row.signIn &&
+                      kindByName(row.host) === "github" &&
+                      devices.find((entry) => entry.deviceId === device.deviceId)?.forgeAccounts ===
+                        true
+                        ? () => signIn(row, { another: true })
+                        : undefined
+                    }
                     onSignOut={() =>
-                      void window.infinitary.forges.signOut(row.host, row.deviceId).catch(() => {})
+                      void window.infinitary.forges
+                        .signOut(row.host, row.deviceId, row.account ?? undefined)
+                        .catch(() => {})
                     }
                   />
                   {row.signIn && (
@@ -300,6 +373,7 @@ export function DeviceForgeRows({ onAny }: { onAny?: (any: boolean) => void } = 
                       key={`${row.signIn.identityRevision}:${JSON.stringify(row.signIn.commitIdentity)}`}
                       connection={row.signIn}
                       deviceId={row.deviceId}
+                      account={row.account}
                     />
                   )}
                   {!flows && <SignInNeedsUpdate />}
@@ -392,6 +466,7 @@ function DeviceForgeRowLine({
   starting,
   open,
   onSignIn,
+  onAddAnother,
   onSignOut,
   signInOff,
 }: {
@@ -401,6 +476,8 @@ function DeviceForgeRowLine({
   /** Its aside is open: one sign-in at a time. */
   open: boolean;
   onSignIn: () => void;
+  /** Add another account on that computer; absent where the host adds none this way. */
+  onAddAnother?: () => void;
   onSignOut: () => void;
   signInOff?: string;
 }) {
@@ -438,6 +515,9 @@ function DeviceForgeRowLine({
             ) : (
               <Badge tone="ok">{m.settingsForgeSignedIn()}</Badge>
             ))}
+          {row.multiAccount && row.defaultAccount && row.account !== null && (
+            <Badge tone="outline">{m.settingsForgeDefaultAccount()}</Badge>
+          )}
           <span className="fm-forges-sub" ref={notSignedIn ? lineFit.ref : undefined}>
             {view.line}
           </span>
@@ -489,10 +569,19 @@ function DeviceForgeRowLine({
                 where: wordedPlace(row.place).where,
               })}
               items={[
+                ...(onAddAnother
+                  ? [
+                      {
+                        id: "add-another",
+                        label: m.settingsForgeAddAnotherAccount(),
+                        onSelect: onAddAnother,
+                      },
+                    ]
+                  : []),
                 {
                   id: "sign-out",
                   label: m.settingsForgeSignOut(),
-                  tone: "danger",
+                  tone: "danger" as const,
                   onSelect: onSignOut,
                 },
               ]}
