@@ -43,10 +43,13 @@ esac
 
 # One account answers a clone the app started for it (docs/forge.md, "The
 # project's account"): INFINITARY_GIT_ACCOUNT_DIR names the folder holding
-# that account's sign-in. Unset, the host's own file answers, as before.
+# that account's sign-in. Unset, the host's own file answers, as before. The
+# folder is absolute: a leading `/` on this computer, or a drive letter such
+# as `C:\` where Windows keeps it.
 if [ -n "${INFINITARY_GIT_ACCOUNT_DIR:-}" ]; then
   case $INFINITARY_GIT_ACCOUNT_DIR in
     /*) ;;
+    [A-Za-z]:[\\/]*) ;;
     *) exit 1 ;;
   esac
   file=$INFINITARY_GIT_ACCOUNT_DIR/sign-in.json

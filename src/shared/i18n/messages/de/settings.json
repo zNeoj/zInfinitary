@@ -9,6 +9,7 @@
     "one": "{accounts} · {count} braucht eine Anmeldung",
     "other": "{accounts} · {count} brauchen eine Anmeldung"
   },
+  "settingsAddProjectAccountListFailed": "Die Repositories von {account} konnten nicht aufgelistet werden.",
   "settingsAddProjectAccountRepos": "Repos von {account}",
   "settingsAddProjectAdd": "Hinzufügen",
   "settingsAddProjectAddFolder": "Ordner hinzufügen",
@@ -1250,6 +1251,7 @@
   "settingsProjectsForgeAccountDescription": "Das Konto, das die Pull Requests, Prüfungen und Merges dieses Projekts nutzt.",
   "settingsProjectsForgeAccountNone": "Kein Konto kann das Repository lesen; das Standardkonto antwortet.",
   "settingsProjectsForgeAccountOwner": "{account} besitzt das Repository.",
+  "settingsProjectsForgeAccountSignedOut": "Das gespeicherte Konto {account} ist hier nicht angemeldet. Wähle ein anderes oder melde dich unter Integrationen erneut an.",
   "settingsProjectsForgeAccountTie": "Mehrere Konten können das Repository lesen, daher wird das Standardkonto {account} verwendet.",
   "settingsProjectsForgeAccountTitle": "{host}-Konto",
   "settingsProjectsGroupNameDescription": "Dein Projekt behält sein Kürzel {key} und seinen Verlauf. Jedes Repository behält seinen eigenen Namen.",

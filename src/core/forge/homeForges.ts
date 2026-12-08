@@ -134,6 +134,9 @@ export function startHomeForges(options: {
           (repo.forgeAccount?.login.toLowerCase() ?? null) === wanted,
       ).length;
   };
+  // The host's own projects, which is what the health note counts.
+  const accountsOnForge = (forgeHost: string) =>
+    repos.list().filter((repo) => repo.host?.name === forgeHost).length;
   const signInStore = new ForgeSignInStore(paths.forgesDir);
   const forgeSignIns = new ForgeSignIns({
     store: signInStore,
@@ -329,18 +332,26 @@ export function startHomeForges(options: {
     repos.setDetectedAccount(repo.id, { login: choice.login, because: choice.because });
   };
 
+  // Each host's accounts as they were when its projects were last read: a
+  // sign-in or a sign-out changes that, and only then are they read again.
+  const accountsAsRead = new Map<string, string>();
+
   /**
    * Read again the account of every project on a host the person has not
-   * chosen one for: all of them when another account signs in there, and the
-   * ones a home from before accounts saved none for, once, at boot.
+   * chosen one for, once per set of accounts there: at the host's first
+   * answer, when another account signs in, and when one signs out.
    */
-  const evaluateAccountsOn = async (
-    forgeHost: string,
-    options: { unassignedOnly?: boolean } = {},
-  ): Promise<void> => {
+  const evaluateAccountsOn = async (forgeHost: string): Promise<void> => {
+    const signature = forgeSignIns
+      .view()
+      .signIns.filter((row) => row.host === forgeHost)
+      .map((row) => row.account ?? row.login ?? "")
+      .sort()
+      .join("|");
+    if (accountsAsRead.get(forgeHost) === signature) return;
+    accountsAsRead.set(forgeHost, signature);
     for (const repo of repos.list()) {
       if (repo.host?.name !== forgeHost || repo.forgeAccount?.how === "chosen") continue;
-      if (options.unassignedOnly && repo.forgeAccount) continue;
       try {
         await evaluateProjectAccount(repo);
       } catch (caught) {
@@ -577,8 +588,13 @@ export function startHomeForges(options: {
         } else if (change.to === "none") {
           supervisor.cards.hostCards.clearAuthDecisionCard(cardId);
         }
+        // An account signed in or out - by the device code, by a key, through
+        // the CLI or a sign-out - changes what a project's own account can be:
+        // every project on that host the person has not chosen an account for
+        // is read again (`docs/forge.md`, "The project's account").
+        if (change.to === "ok" || change.to === "none") void evaluateAccountsOn(change.host);
         if (change.host === GITHUB_COM && change.to === "ok") void starRead.read();
-        const note = forgeHealthNoteLine(change, projectsOnForge(change.host));
+        const note = forgeHealthNoteLine(change, accountsOnForge(change.host));
         if (note) broadcastEvent({ type: "firstmate_note", ...note });
       };
       // A project's own account was refused on its repository: one card names
@@ -611,15 +627,9 @@ export function startHomeForges(options: {
         onSignInReady(forgeHost, forgeSignIns.nameOf(forgeHost), login);
       };
       // The first read of every sign-in, at boot, below the UI - after the
-      // health log dates this start and the sign-in on file.
+      // health log dates this start and the sign-in on file. Each account's
+      // first answer is what reads the projects its host holds.
       forgeSignIns.recordApp("start");
-      // A project saved before accounts, or while no sign-in was here, takes
-      // the account its facts name, once (`docs/forge.md`, "The project's
-      // account").
-      for (const forgeHost of new Set(
-        repos.list().flatMap((repo) => (repo.host?.name ? [repo.host.name] : [])),
-      ))
-        void evaluateAccountsOn(forgeHost, { unassignedOnly: true });
       void forgeSignIns.checkHealth();
     },
   };

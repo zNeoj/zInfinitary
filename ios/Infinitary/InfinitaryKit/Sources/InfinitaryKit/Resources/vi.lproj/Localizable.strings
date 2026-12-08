@@ -3690,6 +3690,7 @@
 "sentPictureGone" = "Bản sao đã lưu không còn nữa";
 "sentPictureUnnamed" = "Ảnh";
 "sentPicturesViewerTitle" = "Ảnh bạn đã gửi";
+"settingsAddProjectAccountListFailed" = "Không thể liệt kê kho của %1$@.";
 "settingsAddProjectAccountRepos" = "Kho lưu trữ của %1$@";
 "settingsAddProjectAdd" = "Thêm";
 "settingsAddProjectAddFolder" = "Thêm thư mục";
@@ -4801,6 +4802,7 @@
 "settingsProjectsForgeAccountDescription" = "Tài khoản mà pull request, kiểm tra và hợp nhất của dự án này dùng.";
 "settingsProjectsForgeAccountNone" = "Không tài khoản nào đọc được kho lưu trữ; tài khoản mặc định trả lời.";
 "settingsProjectsForgeAccountOwner" = "%1$@ sở hữu kho lưu trữ.";
+"settingsProjectsForgeAccountSignedOut" = "Tài khoản đã lưu %1$@ chưa đăng nhập ở đây. Hãy chọn tài khoản khác hoặc đăng nhập lại từ Tích hợp.";
 "settingsProjectsForgeAccountTie" = "Nhiều tài khoản đọc được kho lưu trữ, nên tài khoản mặc định, %1$@, được dùng.";
 "settingsProjectsForgeAccountTitle" = "Tài khoản %1$@";
 "settingsProjectsGroupNameDescription" = "Dự án của bạn vẫn giữ mã %1$@ và lịch sử của nó. Mỗi kho lưu trữ giữ nguyên tên riêng.";

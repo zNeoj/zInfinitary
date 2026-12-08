@@ -891,24 +891,32 @@ function ForgeAccountRow({
   if (!homeTakesAccounts) return null;
   if (!host?.name || host.kind === "git") return null;
   const rows = forges?.signIns.filter((row) => row.host === host.name) ?? [];
-  if (rows.length < 2) return null;
   const name = rows.find((row) => row.name)?.name || host.name;
   const saved = repo.forgeAccount;
   const logins = rows.flatMap((row) => {
     const login = row.login ?? row.account;
     return login ? [login] : [];
   });
-  const why = !saved
-    ? m.settingsProjectsForgeAccountNone()
-    : saved.how === "chosen"
-      ? m.settingsProjectsForgeAccountChosen({ account: saved.login })
-      : saved.because === "owner"
-        ? m.settingsProjectsForgeAccountOwner({ account: saved.login })
-        : saved.because === "access"
-          ? m.settingsProjectsForgeAccountAccess({ account: saved.login })
-          : saved.because === "tie"
-            ? m.settingsProjectsForgeAccountTie({ account: saved.login })
-            : m.settingsProjectsForgeAccountDefault({ account: saved.login });
+  // A project keeps the account it was given. When that sign-in is gone the
+  // row stays, so the person can choose another instead of meeting a
+  // sign-in failure with nowhere to go (`docs/forge.md`, "The project's
+  // account").
+  const savedLogin = saved?.login ?? null;
+  const signedOut = savedLogin !== null && !logins.includes(savedLogin);
+  if (rows.length < 2 && !signedOut) return null;
+  const why = signedOut
+    ? m.settingsProjectsForgeAccountSignedOut({ account: savedLogin })
+    : !saved
+      ? m.settingsProjectsForgeAccountNone()
+      : saved.how === "chosen"
+        ? m.settingsProjectsForgeAccountChosen({ account: saved.login })
+        : saved.because === "owner"
+          ? m.settingsProjectsForgeAccountOwner({ account: saved.login })
+          : saved.because === "access"
+            ? m.settingsProjectsForgeAccountAccess({ account: saved.login })
+            : saved.because === "tie"
+              ? m.settingsProjectsForgeAccountTie({ account: saved.login })
+              : m.settingsProjectsForgeAccountDefault({ account: saved.login });
   return (
     <PolicyRow
       mark="forge-account"
@@ -930,7 +938,12 @@ function ForgeAccountRow({
             value={saved?.how === "chosen" ? saved.login : ""}
             options={[
               { value: "", label: m.settingsProjectsForgeAccountAutomatic() },
-              ...logins.map((login) => ({ value: login, label: login })),
+              // A saved account that is no longer signed in stays a choice of
+              // its own, so picking it again once the sign-in is back keeps it.
+              ...(signedOut && savedLogin ? [{ value: savedLogin, label: savedLogin }] : []),
+              ...logins
+                .filter((login) => !(signedOut && login === savedLogin))
+                .map((login) => ({ value: login, label: login })),
             ]}
             onChange={(value) => onPatch({ forgeAccount: value === "" ? null : value })}
           />

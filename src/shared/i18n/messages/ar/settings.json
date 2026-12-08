@@ -17,6 +17,7 @@
     "many": "{accounts} · {count} تحتاج إلى تسجيل الدخول",
     "other": "{accounts} · {count} تحتاج إلى تسجيل الدخول"
   },
+  "settingsAddProjectAccountListFailed": "تعذّر سرد مستودعات {account}.",
   "settingsAddProjectAccountRepos": "مستودعات {account}",
   "settingsAddProjectAdd": "إضافة",
   "settingsAddProjectAddFolder": "إضافة مجلد",
@@ -1362,6 +1363,7 @@
   "settingsProjectsForgeAccountDescription": "الحساب الذي تستخدمه طلبات السحب والفحوص والدمج في هذا المشروع.",
   "settingsProjectsForgeAccountNone": "لا يمكن لأي حساب قراءة المستودع؛ يجيب الحساب الافتراضي.",
   "settingsProjectsForgeAccountOwner": "{account} هو مالك المستودع.",
+  "settingsProjectsForgeAccountSignedOut": "الحساب المحفوظ {account} غير مسجّل الدخول هنا. اختر حسابًا آخر أو سجّل الدخول من جديد من التكاملات.",
   "settingsProjectsForgeAccountTie": "أكثر من حساب يمكنه قراءة المستودع، لذا يُستخدم الحساب الافتراضي {account}.",
   "settingsProjectsForgeAccountTitle": "حساب {host}",
   "settingsProjectsGroupNameDescription": "يحتفظ مشروعك برمزه {key} وسجله. ويحتفظ كل مستودع باسمه.",

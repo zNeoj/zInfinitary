@@ -461,9 +461,13 @@ export function createCoreDispatcher(options: CoreDispatcherOptions): CoreDispat
           }
         // Which account the project's changes go through, from the facts it
         // already has; the account whose listing added it proves it can read
-        // the repository (`docs/forge.md`, "The project's account").
-        if (result.created && spec.kind === "clone")
-          await services.forgeAssignAccount(result.repo.id, spec.account);
+        // the repository (`docs/forge.md`, "The project's account"). A project
+        // added by folder takes the same rule.
+        if (result.created)
+          await services.forgeAssignAccount(
+            result.repo.id,
+            spec.kind === "clone" ? spec.account : undefined,
+          );
         return {
           ...result,
           repo: services.repos.get(result.repo.id) ?? result.repo,
@@ -545,8 +549,9 @@ export function createCoreDispatcher(options: CoreDispatcherOptions): CoreDispat
         // Automatic again: the app finds the account from the facts now, and
         // the page reads what it found (`docs/forge.md`, "The project's
         // account").
-        if (changes.forgeAccount === null) void services.forgeAssignAccount(repoId);
-        return updated;
+        if (changes.forgeAccount !== null) return updated;
+        await services.forgeAssignAccount(repoId);
+        return services.repos.get(repoId) ?? updated;
       } catch (caught) {
         const text = caught instanceof Error ? caught.message : String(caught);
         services.broadcastEvent({

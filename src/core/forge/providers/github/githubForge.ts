@@ -1345,14 +1345,50 @@ export class GitHubForge implements Forge {
    * account could not reach it.
    */
   private refusedOnProject(path: string, status: number): void {
-    if (!this.options.onProjectRefused) return;
+    if (!this.options.onProjectRefused || this.readingProject) return;
     if (status !== 401 && status !== 403 && status !== 404) return;
     if (!this.location.owner || !this.location.name) return;
     const base = this.repoPath();
     const bare = path.split("?")[0] ?? "";
     if (bare !== base && !bare.startsWith(`${base}/`)) return;
-    this.options.onProjectRefused(status);
+    if (status !== 404) {
+      this.options.onProjectRefused(status);
+      return;
+    }
+    // A path under a repository answers 404 for its own reasons all the time:
+    // no CODEOWNERS file, no branch rules, an empty `.github` folder, a
+    // comment someone deleted. Only the repository itself answering 404 says
+    // the account cannot reach the project, so it is read once and decides.
+    void this.accountCannotReadProject().then((unreachable) => {
+      if (unreachable) this.options.onProjectRefused?.(status);
+    });
   }
+
+  /**
+   * The project's own repository, read once through the gateway: 401, 403 or
+   * 404 is the account's refusal. A refused answer stays, so the rest of a
+   * page of 404s does not read the repository again.
+   */
+  private async accountCannotReadProject(): Promise<boolean> {
+    if (this.projectRefused || this.readingProject) return this.projectRefused;
+    this.readingProject = true;
+    try {
+      const answer = await this.apiCall("GET", this.repoPath());
+      const refused = answer.status === 401 || answer.status === 403 || answer.status === 404;
+      if (refused) this.projectRefused = true;
+      return refused;
+    } catch {
+      // A host that cannot be reached refused nothing: the first failure stands.
+      return false;
+    } finally {
+      this.readingProject = false;
+    }
+  }
+
+  /** Whether the project's own repository was already found refused for this account. */
+  private projectRefused = false;
+  /** Whether this project's repository is being read to decide a 404. */
+  private readingProject = false;
 
   private repoPath(): string {
     const owner = this.owner();

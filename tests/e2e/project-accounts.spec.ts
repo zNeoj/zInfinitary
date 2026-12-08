@@ -128,7 +128,7 @@ test("a project's page chooses its GitHub account, and each account lists and co
       m.settingsAddProjectAccountRepos({ account: "hubot" }),
     );
     await expect(lists.nth(1)).toContainText("hubot/hubot-lab");
-    expect(lists.nth(1)).not.toContainText("octo/meterlab");
+    await expect(lists.nth(1)).not.toContainText("octo/meterlab");
   } finally {
     await launched.close();
     await github.close();

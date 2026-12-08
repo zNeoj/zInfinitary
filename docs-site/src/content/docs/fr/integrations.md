@@ -86,7 +86,7 @@ Vous pouvez garder plusieurs comptes GitHub connectés en même temps, chacun av
 Le menu de chaque ligne propose **Utiliser par défaut**, le compte qu'Infinitary utilise quand rien n'en nomme un autre, **Identité des commits**, le nom et l'adresse que portent ses commits, et **Se déconnecter et supprimer**, qui laisse vos autres comptes intacts.
 **Identité des commits** d'un nouveau compte propose l'adresse privée de GitHub, `id+name@users.noreply.github.com`, qui garde votre adresse réelle hors des commits ; l'enregistrer la fixe pour ce compte.
 
-Chaque projet nomme aussi le compte qu'utilisent ses pull requests, ses vérifications et ses fusions.
+Chaque projet nomme aussi le compte qu'utilisent ses demandes de tirage, ses vérifications et ses fusions.
 Sa page dans **Réglages → Projets** affiche une ligne de compte GitHub dès que deux comptes sont connectés : le compte propriétaire du dépôt, le seul qui peut le lire, ou votre compte par défaut quand plusieurs le peuvent, et vous pouvez en choisir un autre à tout moment.
 Quand vous ajoutez un projet, les dépôts de son hôte sont listés une fois par compte : ajouter l'un depuis la liste d'un compte fait signer son clone avec ce compte.
 

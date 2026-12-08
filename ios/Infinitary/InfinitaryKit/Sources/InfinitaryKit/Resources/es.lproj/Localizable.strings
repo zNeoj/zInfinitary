@@ -3690,6 +3690,7 @@
 "sentPictureGone" = "Su copia guardada ya no está";
 "sentPictureUnnamed" = "Imagen";
 "sentPicturesViewerTitle" = "Imágenes que enviaste";
+"settingsAddProjectAccountListFailed" = "No se pudieron listar los repositorios de %1$@.";
 "settingsAddProjectAccountRepos" = "Repos de %1$@";
 "settingsAddProjectAdd" = "Agregar";
 "settingsAddProjectAddFolder" = "Agregar carpeta";
@@ -4798,9 +4799,10 @@
 "settingsProjectsForgeAccountAutomatic" = "Automática";
 "settingsProjectsForgeAccountChosen" = "Elegiste %1$@.";
 "settingsProjectsForgeAccountDefault" = "Ninguna cuenta puede leer el repositorio, así que responde la predeterminada, %1$@.";
-"settingsProjectsForgeAccountDescription" = "La cuenta que usan los pull requests, las comprobaciones y las fusiones de este proyecto.";
+"settingsProjectsForgeAccountDescription" = "La cuenta que usan las solicitudes de incorporación de cambios, las comprobaciones y las fusiones de este proyecto.";
 "settingsProjectsForgeAccountNone" = "Ninguna cuenta puede leer el repositorio; responde la predeterminada.";
 "settingsProjectsForgeAccountOwner" = "%1$@ es la dueña del repositorio.";
+"settingsProjectsForgeAccountSignedOut" = "La cuenta guardada %1$@ no tiene sesión aquí. Elige otra o inicia sesión de nuevo desde Integraciones.";
 "settingsProjectsForgeAccountTie" = "Más de una cuenta puede leer el repositorio, así que se usa la predeterminada, %1$@.";
 "settingsProjectsForgeAccountTitle" = "Cuenta de %1$@";
 "settingsProjectsGroupNameDescription" = "Tu proyecto mantiene su clave %1$@ y su historial. Cada repositorio mantiene su propio nombre.";

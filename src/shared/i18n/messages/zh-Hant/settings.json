@@ -7,6 +7,7 @@
     "plural": "count",
     "other": "{accounts} · {count} 個需要登入"
   },
+  "settingsAddProjectAccountListFailed": "無法列出 {account} 的儲存庫。",
   "settingsAddProjectAccountRepos": "{account} 的儲存庫",
   "settingsAddProjectAdd": "加入",
   "settingsAddProjectAddFolder": "加入資料夾",
@@ -1222,6 +1223,7 @@
   "settingsProjectsForgeAccountDescription": "這個專案的拉取請求、檢查和合併使用的帳號。",
   "settingsProjectsForgeAccountNone": "沒有帳號能讀取這個儲存庫；由預設帳號回應。",
   "settingsProjectsForgeAccountOwner": "{account} 是儲存庫的擁有者。",
+  "settingsProjectsForgeAccountSignedOut": "儲存的帳號 {account} 未在此登入。請另選一個帳號，或到「整合」重新登入。",
   "settingsProjectsForgeAccountTie": "有多個帳號能讀取這個儲存庫，因此使用預設帳號 {account}。",
   "settingsProjectsForgeAccountTitle": "{host} 帳號",
   "settingsProjectsGroupNameDescription": "你的專案會保留它的任務編號前綴 {key} 和歷史。每個存放庫保留自己的名稱。",

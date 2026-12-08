@@ -3690,6 +3690,7 @@
 "sentPictureGone" = "A cópia salva não existe mais";
 "sentPictureUnnamed" = "Imagem";
 "sentPicturesViewerTitle" = "Imagens que você enviou";
+"settingsAddProjectAccountListFailed" = "Não foi possível listar os repositórios de %1$@.";
 "settingsAddProjectAccountRepos" = "Repos de %1$@";
 "settingsAddProjectAdd" = "Adicionar";
 "settingsAddProjectAddFolder" = "Adicionar pasta";
@@ -4798,9 +4799,10 @@
 "settingsProjectsForgeAccountAutomatic" = "Automática";
 "settingsProjectsForgeAccountChosen" = "Você escolheu %1$@.";
 "settingsProjectsForgeAccountDefault" = "Nenhuma conta consegue ler o repositório, então a conta padrão, %1$@, responde.";
-"settingsProjectsForgeAccountDescription" = "A conta que os pull requests, as verificações e os merges deste projeto usam.";
+"settingsProjectsForgeAccountDescription" = "A conta que as solicitações de pull, as verificações e os merges deste projeto usam.";
 "settingsProjectsForgeAccountNone" = "Nenhuma conta consegue ler o repositório; a conta padrão responde.";
 "settingsProjectsForgeAccountOwner" = "%1$@ é dona do repositório.";
+"settingsProjectsForgeAccountSignedOut" = "A conta salva %1$@ não está conectada aqui. Escolha outra ou entre de novo em Integrações.";
 "settingsProjectsForgeAccountTie" = "Mais de uma conta consegue ler o repositório, então a conta padrão, %1$@, é usada.";
 "settingsProjectsForgeAccountTitle" = "Conta do %1$@";
 "settingsProjectsGroupNameDescription" = "Seu projeto mantém a chave %1$@ e o histórico. Cada repositório mantém o próprio nome.";

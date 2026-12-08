@@ -68,9 +68,16 @@ export function AddProject({
   const [search, setSearch] = useState("");
   // Each account's own listing, in the order the host's rows are: a person adds
   // a project from the account they mean, and that account signs the clone in
-  // (`docs/forge.md`, "The project's account").
+  // (`docs/forge.md`, "The project's account"). An account whose read failed
+  // keeps its own line, so the others still list theirs.
   const [listings, setListings] = useState<
-    { account: string | null; login: string | null; projects: ForgeProject[]; complete: boolean }[]
+    {
+      account: string | null;
+      login: string | null;
+      projects: ForgeProject[];
+      complete: boolean;
+      failed?: boolean;
+    }[]
   >([]);
   const [loading, setLoading] = useState(false);
   const [busy, setBusy] = useState<string | null>(null);
@@ -136,24 +143,21 @@ export function AddProject({
     void Promise.all(
       accounts.map(async (row) => {
         const account = row.account ?? row.login ?? null;
-        const listing: ForgeProjectListing = await window.infinitary.forges.projects(
-          host.host,
-          homeTakesAccounts && account ? account : undefined,
-        );
-        return { account, login: row.login ?? account, ...listing };
+        const login = row.login ?? account;
+        try {
+          const listing: ForgeProjectListing = await window.infinitary.forges.projects(
+            host.host,
+            homeTakesAccounts && account ? account : undefined,
+          );
+          return { account, login, ...listing };
+        } catch {
+          return { account, login, projects: [], complete: false, failed: true };
+        }
       }),
-    )
-      .then(
-        (read) => {
-          if (live) setListings(read);
-        },
-        (caught) => {
-          if (live) setError(caught instanceof Error ? caught.message : String(caught));
-        },
-      )
-      .finally(() => {
-        if (live) setLoading(false);
-      });
+    ).then((read) => {
+      if (live) setListings(read);
+      if (live) setLoading(false);
+    });
     return () => {
       live = false;
     };
@@ -502,6 +506,13 @@ export function AddProject({
                           value={search}
                           onChange={(event) => setSearch(event.target.value)}
                         />
+                        {read.failed && (
+                          <p data-add-project-account-failed="" style={{ color: "var(--fg-3)" }}>
+                            {m.settingsAddProjectAccountListFailed({
+                              account: read.login ?? host.name,
+                            })}
+                          </p>
+                        )}
                         {read.projects
                           .filter((project) =>
                             project.fullName.toLowerCase().includes(search.toLowerCase()),

@@ -3690,6 +3690,7 @@
 "sentPictureGone" = "Die gespeicherte Kopie ist nicht mehr da";
 "sentPictureUnnamed" = "Bild";
 "sentPicturesViewerTitle" = "Von dir gesendete Bilder";
+"settingsAddProjectAccountListFailed" = "Die Repositories von %1$@ konnten nicht aufgelistet werden.";
 "settingsAddProjectAccountRepos" = "Repos von %1$@";
 "settingsAddProjectAdd" = "Hinzufügen";
 "settingsAddProjectAddFolder" = "Ordner hinzufügen";
@@ -4801,6 +4802,7 @@
 "settingsProjectsForgeAccountDescription" = "Das Konto, das die Pull Requests, Prüfungen und Merges dieses Projekts nutzt.";
 "settingsProjectsForgeAccountNone" = "Kein Konto kann das Repository lesen; das Standardkonto antwortet.";
 "settingsProjectsForgeAccountOwner" = "%1$@ besitzt das Repository.";
+"settingsProjectsForgeAccountSignedOut" = "Das gespeicherte Konto %1$@ ist hier nicht angemeldet. Wähle ein anderes oder melde dich unter Integrationen erneut an.";
 "settingsProjectsForgeAccountTie" = "Mehrere Konten können das Repository lesen, daher wird das Standardkonto %1$@ verwendet.";
 "settingsProjectsForgeAccountTitle" = "%1$@-Konto";
 "settingsProjectsGroupNameDescription" = "Dein Projekt behält sein Kürzel %1$@ und seinen Verlauf. Jedes Repository behält seinen eigenen Namen.";

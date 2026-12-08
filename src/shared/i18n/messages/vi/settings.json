@@ -7,6 +7,7 @@
     "plural": "count",
     "other": "{accounts} · {count} cần đăng nhập"
   },
+  "settingsAddProjectAccountListFailed": "Không thể liệt kê kho của {account}.",
   "settingsAddProjectAccountRepos": "Kho lưu trữ của {account}",
   "settingsAddProjectAdd": "Thêm",
   "settingsAddProjectAddFolder": "Thêm thư mục",
@@ -1222,6 +1223,7 @@
   "settingsProjectsForgeAccountDescription": "Tài khoản mà pull request, kiểm tra và hợp nhất của dự án này dùng.",
   "settingsProjectsForgeAccountNone": "Không tài khoản nào đọc được kho lưu trữ; tài khoản mặc định trả lời.",
   "settingsProjectsForgeAccountOwner": "{account} sở hữu kho lưu trữ.",
+  "settingsProjectsForgeAccountSignedOut": "Tài khoản đã lưu {account} chưa đăng nhập ở đây. Hãy chọn tài khoản khác hoặc đăng nhập lại từ Tích hợp.",
   "settingsProjectsForgeAccountTie": "Nhiều tài khoản đọc được kho lưu trữ, nên tài khoản mặc định, {account}, được dùng.",
   "settingsProjectsForgeAccountTitle": "Tài khoản {host}",
   "settingsProjectsGroupNameDescription": "Dự án của bạn vẫn giữ mã {key} và lịch sử của nó. Mỗi kho lưu trữ giữ nguyên tên riêng.",

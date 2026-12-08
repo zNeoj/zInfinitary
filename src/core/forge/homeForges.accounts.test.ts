@@ -173,3 +173,92 @@ it("says which project and account were refused, offers the two ways out, and re
   expect(asked.length).toBeGreaterThan(0);
   expect(asked.every((call) => call.login === STUB_SECOND_LOGIN)).toBe(true);
 });
+
+it("asks for a sign-in only when the project's own repository is refused, not when a path under it is missing", async () => {
+  const { ctx, forges } = await twoProjects();
+  await forges.assignProjectAccount(HUBOT_PROJECT);
+  const repo = ctx.repos.get(HUBOT_PROJECT);
+  if (!repo) throw new Error("the project is not here");
+  const api = forges.forgeFor(repo).api;
+  if (!api) throw new Error("the forge has no API here");
+  const cardId = projectAccountCardId("github.com", STUB_SECOND_LOGIN, HUBOT_PROJECT);
+  // A path under the repository that is simply not there answers 404 for its
+  // own reason, as a missing CODEOWNERS file or branch protection does.
+  const missing = await api.call(
+    "GET",
+    `/repos/${STUB_SECOND_LOGIN}/hubot-lab/branches/main/protection`,
+  );
+  expect(missing.status).toBe(404);
+  await new Promise((resolve) => setTimeout(resolve, 100));
+  expect(ctx.cards().some((shown) => shown.id === cardId)).toBe(false);
+  // The repository itself hidden: that is the account's refusal, and the card
+  // names it after one read of the repository.
+  github?.denyRepository(`${STUB_SECOND_LOGIN}/hubot-lab`);
+  expect((await api.call("GET", `/repos/${STUB_SECOND_LOGIN}/hubot-lab`)).status).toBe(404);
+  await vi.waitFor(() => expect(ctx.cards().some((shown) => shown.id === cardId)).toBe(true));
+});
+
+it("takes the projects an account signs in to after the app has started", async () => {
+  github = await startGitHubStub();
+  github.setProjects([{ fullName: `${STUB_SECOND_LOGIN}/hubot-lab`, private: true }]);
+  github.restrictRepository(`${STUB_SECOND_LOGIN}/hubot-lab`, STUB_SECOND_LOGIN);
+  stubbed(github);
+  const ctx = setup(fakeCrewmate());
+  seedGitHubSignIn(ctx.paths.userData, GITHUB_STUB_KEY);
+  seedProject(ctx.db, {
+    id: HUBOT_PROJECT,
+    name: "hubot-lab",
+    path: join(ctx.paths.userData, "hubot-lab"),
+    origin: `https://github.com/${STUB_SECOND_LOGIN}/hubot-lab.git`,
+  });
+  const forges = startHomeForges({
+    host: {
+      app: { packaged: false, appDir: ctx.paths.fleetDir, resourcesDir: ctx.paths.fleetDir },
+    } as unknown as Parameters<typeof startHomeForges>[0]["host"],
+    paths: ctx.paths,
+    repos: ctx.repos,
+    namingRule: () => null,
+    push: () => {},
+  });
+  forges.attachCrew({
+    supervisor: ctx.supervisor,
+    tasks: ctx.tasks,
+    broadcastEvent: () => {},
+    settings: new SettingsStore(ctx.db),
+  });
+  // The one account signed in cannot see the project, so it is not its owner's.
+  await forges.signIns.checkHealth();
+  expect(ctx.repos.get(HUBOT_PROJECT)?.forgeAccount?.login).not.toBe(STUB_SECOND_LOGIN);
+  // The person signs the second account in: the host's answer reads the
+  // projects again, and the project goes to the account that owns it.
+  seedSecondGitHubSignIn(ctx.paths.userData);
+  await forges.signIns.checkNow("github.com", STUB_SECOND_LOGIN);
+  await vi.waitFor(() =>
+    expect(ctx.repos.get(HUBOT_PROJECT)?.forgeAccount).toEqual({
+      login: STUB_SECOND_LOGIN,
+      how: "detected",
+      because: "owner",
+    }),
+  );
+});
+
+it("answers a tool with no project as the default account, and reads every account for the panel", async () => {
+  const { forges } = await twoProjects();
+  const api = forges.accountForge().api;
+  if (!api) throw new Error("the forge has no API here");
+  // The boot's own health reads settle first, so every later call is the test's.
+  await forges.signIns.checkHealth();
+  const asked = (github?.calls() ?? []).length;
+  await expect(api.call("GET", "/user")).resolves.toBeTruthy();
+  expect(
+    (github?.calls() ?? [])
+      .slice(asked)
+      .filter((call) => call.path === "/user")
+      .map((call) => call.login),
+  ).toEqual([STUB_LOGIN]);
+  github?.setOpenChanges([{ number: 12, title: "A change only the second account sees" }]);
+  const before = (github?.calls() ?? []).length;
+  await forges.changes();
+  const read = (github?.calls() ?? []).slice(before).filter((call) => call.path === "/graphql");
+  expect(new Set(read.map((call) => call.login))).toEqual(new Set([STUB_LOGIN, STUB_SECOND_LOGIN]));
+});

@@ -89911,6 +89911,36 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `${accounts} · ${count} need a sign-in`;
     }
   }
+  function settingsAddProjectAccountListFailed(input2) {
+    const account = input2.account;
+    switch (currentLanguage()) {
+      case "ar":
+        return `تعذّر سرد مستودعات ${account}.`;
+      case "de":
+        return `Die Repositories von ${account} konnten nicht aufgelistet werden.`;
+      case "es":
+        return `No se pudieron listar los repositorios de ${account}.`;
+      case "fr":
+        return `Impossible de lister les dépôts de ${account}.`;
+      case "ja":
+        return `${account} のリポジトリを一覧できませんでした。`;
+      case "ko":
+        return `${account}의 저장소를 나열하지 못했습니다.`;
+      case "pt-BR":
+        return `Não foi possível listar os repositórios de ${account}.`;
+      case "vi":
+        return `Không thể liệt kê kho của ${account}.`;
+      case "zh-Hans":
+        return `无法列出 ${account} 的仓库。`;
+      case "zh-Hant":
+        return `無法列出 ${account} 的儲存庫。`;
+      case "en-XA":
+        return `[Çöûļð ñöţ ļîšţ ${account}'š ŕéþöšîţöŕîéš. ~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Could not list ‬${account}‮'s repositories.‬`;
+    }
+    return `Could not list ${account}'s repositories.`;
+  }
   function settingsAddProjectAccountRepos(input2) {
     const account = input2.account;
     switch (currentLanguage()) {
@@ -125055,15 +125085,15 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
       case "de":
         return `Das Konto, das die Pull Requests, Prüfungen und Merges dieses Projekts nutzt.`;
       case "es":
-        return `La cuenta que usan los pull requests, las comprobaciones y las fusiones de este proyecto.`;
+        return `La cuenta que usan las solicitudes de incorporación de cambios, las comprobaciones y las fusiones de este proyecto.`;
       case "fr":
-        return `Le compte qu'utilisent les pull requests, les vérifications et les fusions de ce projet.`;
+        return `Le compte qu'utilisent les demandes de tirage, les vérifications et les fusions de ce projet.`;
       case "ja":
         return `このプロジェクトのプルリクエスト、チェック、マージが使うアカウントです。`;
       case "ko":
-        return `이 프로젝트의 풀 리퀘스트, 검사, 병합에 사용하는 계정입니다.`;
+        return `이 프로젝트의 끌어오기 요청, 검사, 병합에 사용하는 계정입니다.`;
       case "pt-BR":
-        return `A conta que os pull requests, as verificações e os merges deste projeto usam.`;
+        return `A conta que as solicitações de pull, as verificações e os merges deste projeto usam.`;
       case "vi":
         return `Tài khoản mà pull request, kiểm tra và hợp nhất của dự án này dùng.`;
       case "zh-Hans":
@@ -125135,6 +125165,36 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `${account}‮ owns the repository.‬`;
     }
     return `${account} owns the repository.`;
+  }
+  function settingsProjectsForgeAccountSignedOut(input2) {
+    const account = input2.account;
+    switch (currentLanguage()) {
+      case "ar":
+        return `الحساب المحفوظ ${account} غير مسجّل الدخول هنا. اختر حسابًا آخر أو سجّل الدخول من جديد من التكاملات.`;
+      case "de":
+        return `Das gespeicherte Konto ${account} ist hier nicht angemeldet. Wähle ein anderes oder melde dich unter Integrationen erneut an.`;
+      case "es":
+        return `La cuenta guardada ${account} no tiene sesión aquí. Elige otra o inicia sesión de nuevo desde Integraciones.`;
+      case "fr":
+        return `Le compte enregistré ${account} n'est pas connecté ici. Choisissez-en un autre ou reconnectez-vous depuis Intégrations.`;
+      case "ja":
+        return `${account} はここにサインインしていません。別のアカウントを選ぶか、インテグレーションからもう一度サインインしてください。`;
+      case "ko":
+        return `저장된 계정 ${account}은(는) 여기에 로그인되어 있지 않습니다. 다른 계정을 고르거나 통합에서 다시 로그인하세요.`;
+      case "pt-BR":
+        return `A conta salva ${account} não está conectada aqui. Escolha outra ou entre de novo em Integrações.`;
+      case "vi":
+        return `Tài khoản đã lưu ${account} chưa đăng nhập ở đây. Hãy chọn tài khoản khác hoặc đăng nhập lại từ Tích hợp.`;
+      case "zh-Hans":
+        return `保存的账户 ${account} 未在此登录。请另选一个账户，或到“集成”重新登录。`;
+      case "zh-Hant":
+        return `儲存的帳號 ${account} 未在此登入。請另選一個帳號，或到「整合」重新登入。`;
+      case "en-XA":
+        return `[Ţĥé šáṽéð áççöûñţ ${account} îš ñöţ šîĝñéð îñ ĥéŕé. Çĥööšé áñöţĥéŕ, öŕ šîĝñ îñ áĝáîñ ƒŕöɱ Îñţéĝŕáţîöñš. ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮The saved account ‬${account}‮ is not signed in here. Choose another, or sign in again from Integrations.‬`;
+    }
+    return `The saved account ${account} is not signed in here. Choose another, or sign in again from Integrations.`;
   }
   function settingsProjectsForgeAccountTie(input2) {
     const account = input2.account;
@@ -171314,6 +171374,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     sentPicturesViewerTitle,
     settingsAccountsCount,
     settingsAccountsWaiting,
+    settingsAddProjectAccountListFailed,
     settingsAddProjectAccountRepos,
     settingsAddProjectAdd,
     settingsAddProjectAddFolder,
@@ -172451,6 +172512,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     settingsProjectsForgeAccountDescription,
     settingsProjectsForgeAccountNone,
     settingsProjectsForgeAccountOwner,
+    settingsProjectsForgeAccountSignedOut,
     settingsProjectsForgeAccountTie,
     settingsProjectsForgeAccountTitle,
     settingsProjectsGroupNameDescription,
@@ -176461,6 +176523,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     "sentPicturesViewerTitle": [],
     "settingsAccountsCount": ["count"],
     "settingsAccountsWaiting": ["accounts", "count"],
+    "settingsAddProjectAccountListFailed": ["account"],
     "settingsAddProjectAccountRepos": ["account"],
     "settingsAddProjectAdd": [],
     "settingsAddProjectAddFolder": [],
@@ -177598,6 +177661,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     "settingsProjectsForgeAccountDescription": [],
     "settingsProjectsForgeAccountNone": [],
     "settingsProjectsForgeAccountOwner": ["account"],
+    "settingsProjectsForgeAccountSignedOut": ["account"],
     "settingsProjectsForgeAccountTie": ["account"],
     "settingsProjectsForgeAccountTitle": ["host"],
     "settingsProjectsGroupNameDescription": ["key"],

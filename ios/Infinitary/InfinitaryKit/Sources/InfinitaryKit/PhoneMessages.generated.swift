@@ -3861,6 +3861,7 @@ public enum PhoneMessages {
     public static func `sentPicturesViewerTitle`() -> String { PhoneWords.format("sentPicturesViewerTitle", []) }
     public static func `settingsAccountsCount`(`count`: Int) -> String { PhoneWords.format("settingsAccountsCount", [`count`]) }
     public static func `settingsAccountsWaiting`(`accounts`: String, `count`: Int) -> String { PhoneWords.format("settingsAccountsWaiting", [`accounts`, `count`]) }
+    public static func `settingsAddProjectAccountListFailed`(`account`: String) -> String { PhoneWords.format("settingsAddProjectAccountListFailed", [`account`]) }
     public static func `settingsAddProjectAccountRepos`(`account`: String) -> String { PhoneWords.format("settingsAddProjectAccountRepos", [`account`]) }
     public static func `settingsAddProjectAdd`() -> String { PhoneWords.format("settingsAddProjectAdd", []) }
     public static func `settingsAddProjectAddFolder`() -> String { PhoneWords.format("settingsAddProjectAddFolder", []) }
@@ -4998,6 +4999,7 @@ public enum PhoneMessages {
     public static func `settingsProjectsForgeAccountDescription`() -> String { PhoneWords.format("settingsProjectsForgeAccountDescription", []) }
     public static func `settingsProjectsForgeAccountNone`() -> String { PhoneWords.format("settingsProjectsForgeAccountNone", []) }
     public static func `settingsProjectsForgeAccountOwner`(`account`: String) -> String { PhoneWords.format("settingsProjectsForgeAccountOwner", [`account`]) }
+    public static func `settingsProjectsForgeAccountSignedOut`(`account`: String) -> String { PhoneWords.format("settingsProjectsForgeAccountSignedOut", [`account`]) }
     public static func `settingsProjectsForgeAccountTie`(`account`: String) -> String { PhoneWords.format("settingsProjectsForgeAccountTie", [`account`]) }
     public static func `settingsProjectsForgeAccountTitle`(`host`: String) -> String { PhoneWords.format("settingsProjectsForgeAccountTitle", [`host`]) }
     public static func `settingsProjectsGroupNameDescription`(`key`: String) -> String { PhoneWords.format("settingsProjectsGroupNameDescription", [`key`]) }
@@ -10265,6 +10267,7 @@ extension PhoneWords {
         "sentPicturesViewerTitle": [],
         "settingsAccountsCount": ["count"],
         "settingsAccountsWaiting": ["accounts", "count"],
+        "settingsAddProjectAccountListFailed": ["account"],
         "settingsAddProjectAccountRepos": ["account"],
         "settingsAddProjectAdd": [],
         "settingsAddProjectAddFolder": [],
@@ -11402,6 +11405,7 @@ extension PhoneWords {
         "settingsProjectsForgeAccountDescription": [],
         "settingsProjectsForgeAccountNone": [],
         "settingsProjectsForgeAccountOwner": ["account"],
+        "settingsProjectsForgeAccountSignedOut": ["account"],
         "settingsProjectsForgeAccountTie": ["account"],
         "settingsProjectsForgeAccountTitle": ["host"],
         "settingsProjectsGroupNameDescription": ["key"],

@@ -3690,6 +3690,7 @@
 "sentPictureGone" = "لم تعد نسختها المحفوظة موجودة";
 "sentPictureUnnamed" = "صورة";
 "sentPicturesViewerTitle" = "الصور التي أرسلتها";
+"settingsAddProjectAccountListFailed" = "تعذّر سرد مستودعات %1$@.";
 "settingsAddProjectAccountRepos" = "مستودعات %1$@";
 "settingsAddProjectAdd" = "إضافة";
 "settingsAddProjectAddFolder" = "إضافة مجلد";
@@ -4801,6 +4802,7 @@
 "settingsProjectsForgeAccountDescription" = "الحساب الذي تستخدمه طلبات السحب والفحوص والدمج في هذا المشروع.";
 "settingsProjectsForgeAccountNone" = "لا يمكن لأي حساب قراءة المستودع؛ يجيب الحساب الافتراضي.";
 "settingsProjectsForgeAccountOwner" = "%1$@ هو مالك المستودع.";
+"settingsProjectsForgeAccountSignedOut" = "الحساب المحفوظ %1$@ غير مسجّل الدخول هنا. اختر حسابًا آخر أو سجّل الدخول من جديد من التكاملات.";
 "settingsProjectsForgeAccountTie" = "أكثر من حساب يمكنه قراءة المستودع، لذا يُستخدم الحساب الافتراضي %1$@.";
 "settingsProjectsForgeAccountTitle" = "حساب %1$@";
 "settingsProjectsGroupNameDescription" = "يحتفظ مشروعك برمزه %1$@ وسجله. ويحتفظ كل مستودع باسمه.";

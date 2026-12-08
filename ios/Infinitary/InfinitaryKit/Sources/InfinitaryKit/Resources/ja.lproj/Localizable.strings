@@ -3690,6 +3690,7 @@
 "sentPictureGone" = "保存したコピーがありません";
 "sentPictureUnnamed" = "画像";
 "sentPicturesViewerTitle" = "送信した画像";
+"settingsAddProjectAccountListFailed" = "%1$@ のリポジトリを一覧できませんでした。";
 "settingsAddProjectAccountRepos" = "%1$@ のリポジトリ";
 "settingsAddProjectAdd" = "追加";
 "settingsAddProjectAddFolder" = "フォルダを追加";
@@ -4801,6 +4802,7 @@
 "settingsProjectsForgeAccountDescription" = "このプロジェクトのプルリクエスト、チェック、マージが使うアカウントです。";
 "settingsProjectsForgeAccountNone" = "リポジトリを読めるアカウントがありません。既定のアカウントが応答します。";
 "settingsProjectsForgeAccountOwner" = "%1$@ がリポジトリの所有者です。";
+"settingsProjectsForgeAccountSignedOut" = "%1$@ はここにサインインしていません。別のアカウントを選ぶか、インテグレーションからもう一度サインインしてください。";
 "settingsProjectsForgeAccountTie" = "複数のアカウントがリポジトリを読めるため、既定のアカウント %1$@ を使います。";
 "settingsProjectsForgeAccountTitle" = "%1$@ のアカウント";
 "settingsProjectsGroupNameDescription" = "プロジェクトのタスクキー %1$@ と履歴はそのまま残ります。各リポジトリは自分の名前を保ちます。";

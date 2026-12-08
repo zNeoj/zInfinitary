@@ -660,7 +660,6 @@ export type ForgeSignInsOptions = {
   projectHosts?: () => readonly KnownForgeHost[];
   /** A key sign-in was kept: that host's projects are its kind's projects now. */
   onSignedIn?: (known: KnownForgeHost) => void;
-  /** How many of the person's projects live on a host, for the row's words. */
   /** How many projects go through one account of a host, the default's when no login is named. */
   projectsOn: (host: string, login?: string | null) => number;
   /** The whole view, after every change. */

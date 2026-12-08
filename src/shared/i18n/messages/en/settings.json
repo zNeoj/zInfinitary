@@ -9,6 +9,7 @@
     "one": "{accounts} · {count} needs a sign-in",
     "other": "{accounts} · {count} need a sign-in"
   },
+  "settingsAddProjectAccountListFailed": "Could not list {account}'s repositories.",
   "settingsAddProjectAccountRepos": "Repos for {account}",
   "settingsAddProjectAdd": "Add",
   "settingsAddProjectAddFolder": "Add folder",
@@ -1250,6 +1251,7 @@
   "settingsProjectsForgeAccountDescription": "The account this project's pull requests, checks and merges use.",
   "settingsProjectsForgeAccountNone": "No account can read the repository; the default account answers.",
   "settingsProjectsForgeAccountOwner": "{account} owns the repository.",
+  "settingsProjectsForgeAccountSignedOut": "The saved account {account} is not signed in here. Choose another, or sign in again from Integrations.",
   "settingsProjectsForgeAccountTie": "More than one account can read the repository, so the default account, {account}, is used.",
   "settingsProjectsForgeAccountTitle": "{host} account",
   "settingsProjectsGroupNameDescription": "Your project keeps its key {key} and its history. Each repository keeps its own name.",

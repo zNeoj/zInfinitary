@@ -3690,6 +3690,7 @@
 "sentPictureGone" = "Its saved copy is gone";
 "sentPictureUnnamed" = "Picture";
 "sentPicturesViewerTitle" = "Pictures you sent";
+"settingsAddProjectAccountListFailed" = "Could not list %1$@'s repositories.";
 "settingsAddProjectAccountRepos" = "Repos for %1$@";
 "settingsAddProjectAdd" = "Add";
 "settingsAddProjectAddFolder" = "Add folder";
@@ -4801,6 +4802,7 @@
 "settingsProjectsForgeAccountDescription" = "The account this project's pull requests, checks and merges use.";
 "settingsProjectsForgeAccountNone" = "No account can read the repository; the default account answers.";
 "settingsProjectsForgeAccountOwner" = "%1$@ owns the repository.";
+"settingsProjectsForgeAccountSignedOut" = "The saved account %1$@ is not signed in here. Choose another, or sign in again from Integrations.";
 "settingsProjectsForgeAccountTie" = "More than one account can read the repository, so the default account, %1$@, is used.";
 "settingsProjectsForgeAccountTitle" = "%1$@ account";
 "settingsProjectsGroupNameDescription" = "Your project keeps its key %1$@ and its history. Each repository keeps its own name.";
