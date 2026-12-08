@@ -312,3 +312,28 @@ it("reads a project again when the default account changes", async () => {
     because: "tie",
   });
 });
+
+it("stops a clone for an account this host holds no sign-in for, and names it", async () => {
+  // The account's list offered the repository, and it signed out before Add
+  // ran: the clone answers as that account or not at all, never as the
+  // default (`docs/forge.md`, "The project's account").
+  const ctx = setup(fakeCrewmate());
+  seedGitHubSignIn(ctx.paths.userData, GITHUB_STUB_KEY);
+  startHomeForges({
+    host: {
+      app: { packaged: false, appDir: ctx.paths.fleetDir, resourcesDir: ctx.paths.fleetDir },
+    } as unknown as Parameters<typeof startHomeForges>[0]["host"],
+    paths: ctx.paths,
+    repos: ctx.repos,
+    namingRule: () => null,
+    push: () => {},
+  });
+  await expect(
+    ctx.repos.setup({
+      kind: "clone",
+      name: "hubot-lab-clone",
+      origin: `https://ghe.invalid/${STUB_SECOND_LOGIN}/hubot-lab.git`,
+      account: STUB_SECOND_LOGIN,
+    }),
+  ).rejects.toThrow(`${STUB_SECOND_LOGIN} account is not signed in on ghe.invalid`);
+});

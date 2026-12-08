@@ -8,6 +8,7 @@ import {
   type ForgeProject,
   type ForgeProjectListing,
   forgeSignInCardId,
+  isForgeHostName,
 } from "@shared/forges";
 import type { RepoView } from "@shared/repos";
 import type { NamingRule } from "@shared/runbooks";
@@ -424,13 +425,19 @@ export function startHomeForges(options: {
    * project's other git children find the same answer in `projects.json`,
    * written just above, so only the clone, which runs before the project is
    * registered, needs the name.
+   *
+   * A clone never falls back to another account: one this host holds no
+   * sign-in for stops before git starts, naming the account to sign in again
+   * (the captain's "never switch accounts alone").
    */
-  repos.setGitAccount(
-    (forgeHost, login): Record<string, string> =>
-      signInStore.present(forgeHost, login)
-        ? { INFINITARY_GIT_ACCOUNT: login.trim().toLowerCase() }
-        : {},
-  );
+  repos.setGitAccount((forgeHost, login): Record<string, string> => {
+    if (!isForgeHostName(forgeHost)) return {};
+    if (!signInStore.present(forgeHost, login))
+      throw new Error(
+        `The ${login} account is not signed in on ${forgeHost}, so a project cannot be cloned with it. Sign in again in Settings → Integrations, then add the project again.`,
+      );
+    return { INFINITARY_GIT_ACCOUNT: login.trim().toLowerCase() };
+  });
 
   const access: HomeForges["access"] = {
     // Each account lists what it can see, so a person meets the projects of
