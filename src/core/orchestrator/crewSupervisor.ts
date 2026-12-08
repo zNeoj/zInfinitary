@@ -6,6 +6,7 @@ import { waitingForMaintainers } from "@shared/contributions";
 import type { CrewSpeed } from "@shared/crewSpeed";
 import { computerForgeName } from "@shared/deviceSetup";
 import { hasChangeRequests } from "@shared/forge";
+import { forgeSignInGateRef } from "@shared/forges";
 import type { PlanChange } from "@shared/planParts";
 import { compareSemver } from "@shared/semver";
 import type { ServedWakeOrigin } from "@shared/servedFrame";
@@ -1472,9 +1473,14 @@ export class CrewSupervisor {
     this.facts.broadcastCrewCounts();
   }
 
-  /** Resume work paused by a typed askpass/auth refusal once that host's sign-in is ready. */
-  async resumeForgeSignInTasks(host: string): Promise<void> {
-    const ref = `forge-sign-in:${host}`;
+  /**
+   * Resume work paused by a typed askpass/auth refusal once that account's
+   * sign-in is ready. A refusal names its host alone, so the work it held
+   * waits on the default account, which is no login.
+   */
+  async resumeForgeSignInTasks(host: string, login?: string | null): Promise<void> {
+    if (login) return;
+    const ref = forgeSignInGateRef(host);
     for (const record of this.options.tasks.listOpen()) {
       if (record.kind !== "work" || record.gate?.ref !== ref) continue;
       this.options.tasks.placement.setGate(
@@ -1490,7 +1496,7 @@ export class CrewSupervisor {
   finishCardForgeSignIn(
     host: string,
     name?: string,
-    options?: { suppressWake?: boolean },
+    options?: { suppressWake?: boolean; login?: string | null },
   ): boolean {
     return this.cardActions.finishForgeSignIn(host, name, options);
   }

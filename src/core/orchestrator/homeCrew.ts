@@ -411,6 +411,7 @@ export function startHomeCrew({
           : integrations.sendTaken(rowId, taken, choice, picked),
     panelAskAnswered: (askId, declined) => panelAsks.answered(askId, declined),
     reviewGate: (taskId, reviewId) => changeDelivery.reviews.reviewGate(taskId, reviewId),
+    forgeAccountCount: (host) => forgeSignIns.accountCount(host),
     readPull: (taskId, prNumber, mergeTask, place) =>
       changeDelivery.merges.pullState(taskId, prNumber, mergeTask, place),
     mergedStory: (taskId, pull) => changeDelivery.merges.mergedStory(taskId, pull),

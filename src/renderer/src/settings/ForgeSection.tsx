@@ -258,23 +258,26 @@ export function HostChip({
   host,
   busy,
   onConnect,
+  label,
 }: {
   host: ForgeHostView;
   busy: boolean;
   onConnect: () => void;
+  /** The chip's words, where they are not "Sign in to <host>" (Add another account). */
+  label?: string;
 }) {
   return (
     <button
       type="button"
       className="fm-connect-chip"
       data-forge-chip={host.host || host.name}
-      aria-label={m.settingsForgeSignInTo({ host: host.name })}
-      title={m.settingsForgeSignInTo({ host: host.name })}
+      aria-label={label ?? m.settingsForgeSignInTo({ host: host.name })}
+      title={label ?? m.settingsForgeSignInTo({ host: host.name })}
       disabled={busy}
       onClick={onConnect}
     >
       {plusIcon}
-      <span>{busy ? m.settingsForgeConnecting() : host.name}</span>
+      <span>{busy ? m.settingsForgeConnecting() : (label ?? host.name)}</span>
     </button>
   );
 }

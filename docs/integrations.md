@@ -10,7 +10,7 @@ The captain's principle of 2026-11-02 extends it to every surface: the first mat
 `IntegrationsService` (`src/core/integrations/service.ts`) is the one writer and the one door for every caller.
 A row is one connection a kind's binding has now (`IntegrationBinding`, `src/core/integrations/binding.ts`): its id, who it is signed in as, its health, its actions, and the events it can tell.
 Each action declares what it does to the world, `reads`, `changes` or `sends`, in its binding, never read off its name, and an input schema.
-A kind connects once, as GitHub does, or many times, as MCP servers do; a kind added from a form (`add`) answers the new row's id.
+A kind connects once, as Google does, or many times, as MCP servers and GitHub's accounts do; a kind added from a form (`add`) answers the new row's id.
 The row's own settings - a name of the person's choosing, paused, and which actions are off - live in `userData/integrations/settings.json`, 0600 in a 0700 folder, written whole (`IntegrationSettingsStore`).
 An automatic name repair keeps its previous name and the connection whose name it conflicted with (`renamed`) in the same store's `name-repairs.json`, until the person chooses a name themselves.
 The explanation matches the resulting name; an older build still reads `settings.json` unchanged, and a name it changes cannot inherit stale words.
@@ -209,13 +209,15 @@ An MCP server's keys move into Secrets too, and its Runs line keeps only referen
 
 ## GitHub
 
-GitHub's row is the app's own github.com sign-in, made and kept by the forge (`ForgeSignIns`, `docs/forge.md`), seen through the binding in `src/core/integrations/providers/github.ts`.
-The row exists exactly while that sign-in does, and removing the row signs it out.
-The binding declares its permanent identity, so its id, GitHub and any saved custom name remain reserved even while signed out ("Names").
+GitHub's rows are the app's own github.com sign-ins, made and kept by the forge (`ForgeSignIns`, `docs/forge.md`), seen through the binding in `src/core/integrations/providers/github.ts`: one row per signed-in account, as a host of the person's own server already has one per host.
+The default account's row keeps the id `github` and the name GitHub, which every kept rule, approval and custom name knows; another account's id comes from its login (`githubAccountIntegrationId`) and its row reads "GitHub · grpaco", so signing one account out or checking one touches no other.
+A row exists exactly while its account's sign-in does, and removing the row signs that account out.
+A row's actions and event lookups reach GitHub with that row's own sign-in (`accountForge` names the account), so a second account's read or write is not the default account's: a task's own calls still go through its project's sign-in, as they always have.
+The binding declares its permanent identity, so the id `github`, the name GitHub and any saved custom name remain reserved even while signed out ("Names").
 An older connection already using a reserved name gets a distinct name automatically, as the captain chose on INF-882: for example GitHub MCP server.
 Settings explains the change directly below the renamed row, even while collapsed, and the crew's discovery and the first mate's roster carry the same explanation.
 GitHub sign-in, clones and pull requests never wait on an integration rename.
-A sign-in made through GitHub CLI (`docs/forge.md`, "GitHub CLI's sign-in") is the same row: it reads "as octo · through GitHub CLI · 2 actions", says "Sign in to GitHub CLI again, then Check now." with a Check now button when GitHub CLI's sign-in stops working, and removing it deletes the app's file only.
+A sign-in made through GitHub CLI (`docs/forge.md`, "GitHub CLI's sign-in") is that account's same row: it reads "as octo · through GitHub CLI · 2 actions", says "Sign in to GitHub CLI again, then Check now." with a Check now button when GitHub CLI's sign-in stops working, and removing it deletes the app's file only.
 Its two actions are the gateway's two calls through that sign-in, whatever the caller's project is: `read` (GET or HEAD one REST path) and `write` (POST, PATCH, PUT or DELETE) follow the same per-action approval rule.
 The integration service owns approval for both calls, while the gateway still enforces its API limits and refuses merges and default-branch changes.
 The first mate's calls go through the same sign-in as its seat's own (`GithubGatewayService.readAsSeat` and `writeAsSeat`), count against its seat's allowance, and its write keeps the same merge and default-branch refusals.

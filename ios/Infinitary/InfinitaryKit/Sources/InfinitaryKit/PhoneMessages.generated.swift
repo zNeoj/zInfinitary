@@ -764,6 +764,7 @@ public enum PhoneMessages {
     public static func `cardFilesSavedAll`(`folder`: String) -> String { PhoneWords.format("cardFilesSavedAll", [`folder`]) }
     public static func `cardFilesShowAll`() -> String { PhoneWords.format("cardFilesShowAll", []) }
     public static func `cardFilesShowFewer`() -> String { PhoneWords.format("cardFilesShowFewer", []) }
+    public static func `cardForgeOtherAccount`(`host`: String) -> String { PhoneWords.format("cardForgeOtherAccount", [`host`]) }
     public static func `cardHeadingAfter`() -> String { PhoneWords.format("cardHeadingAfter", []) }
     public static func `cardHeadingBefore`() -> String { PhoneWords.format("cardHeadingBefore", []) }
     public static func `cardHeadingWhatChanged`() -> String { PhoneWords.format("cardHeadingWhatChanged", []) }
@@ -4511,6 +4512,7 @@ public enum PhoneMessages {
     public static func `settingsFontReading`() -> String { PhoneWords.format("settingsFontReading", []) }
     public static func `settingsFontReadingDescription`() -> String { PhoneWords.format("settingsFontReadingDescription", []) }
     public static func `settingsFontSameAsApp`() -> String { PhoneWords.format("settingsFontSameAsApp", []) }
+    public static func `settingsForgeAddAnotherAccount`() -> String { PhoneWords.format("settingsForgeAddAnotherAccount", []) }
     public static func `settingsForgeBrowserGitlabAdd`() -> String { PhoneWords.format("settingsForgeBrowserGitlabAdd", []) }
     public static func `settingsForgeBrowserGitlabApplicationId`() -> String { PhoneWords.format("settingsForgeBrowserGitlabApplicationId", []) }
     public static func `settingsForgeBrowserGitlabConfidential`() -> String { PhoneWords.format("settingsForgeBrowserGitlabConfidential", []) }
@@ -4531,16 +4533,19 @@ public enum PhoneMessages {
     public static func `settingsForgeCodeExpired`() -> String { PhoneWords.format("settingsForgeCodeExpired", []) }
     public static func `settingsForgeCommitDefault`() -> String { PhoneWords.format("settingsForgeCommitDefault", []) }
     public static func `settingsForgeCommitEmail`() -> String { PhoneWords.format("settingsForgeCommitEmail", []) }
+    public static func `settingsForgeCommitIdentityMenu`() -> String { PhoneWords.format("settingsForgeCommitIdentityMenu", []) }
     public static func `settingsForgeCommitIdentitySummary`(`identity`: String) -> String { PhoneWords.format("settingsForgeCommitIdentitySummary", [`identity`]) }
     public static func `settingsForgeCommitSaveFailed`() -> String { PhoneWords.format("settingsForgeCommitSaveFailed", []) }
     public static func `settingsForgeCommitUnreadable`() -> String { PhoneWords.format("settingsForgeCommitUnreadable", []) }
     public static func `settingsForgeConnecting`() -> String { PhoneWords.format("settingsForgeConnecting", []) }
+    public static func `settingsForgeDefaultAccount`() -> String { PhoneWords.format("settingsForgeDefaultAccount", []) }
     public static func `settingsForgeDeviceRole`() -> String { PhoneWords.format("settingsForgeDeviceRole", []) }
     public static func `settingsForgeKeyDataCenterScopes`() -> String { PhoneWords.format("settingsForgeKeyDataCenterScopes", []) }
     public static func `settingsForgeKeyNotDataCenter`(`host`: String) -> String { PhoneWords.format("settingsForgeKeyNotDataCenter", [`host`]) }
     public static func `settingsForgeMakeKey`(`host`: String) -> String { PhoneWords.format("settingsForgeMakeKey", [`host`]) }
     public static func `settingsForgeNewCode`() -> String { PhoneWords.format("settingsForgeNewCode", []) }
     public static func `settingsForgeNotSignedIn`(`host`: String) -> String { PhoneWords.format("settingsForgeNotSignedIn", [`host`]) }
+    public static func `settingsForgeOtherAccountNotice`() -> String { PhoneWords.format("settingsForgeOtherAccountNotice", []) }
     public static func `settingsForgeRowActions`(`host`: String, `where`: String) -> String { PhoneWords.format("settingsForgeRowActions", [`host`, `where`]) }
     public static func `settingsForgeServerOn`(`name`: String, `where`: String) -> String { PhoneWords.format("settingsForgeServerOn", [`name`, `where`]) }
     public static func `settingsForgeSignIn`() -> String { PhoneWords.format("settingsForgeSignIn", []) }
@@ -4553,9 +4558,11 @@ public enum PhoneMessages {
     public static func `settingsForgeSignedInChecking`() -> String { PhoneWords.format("settingsForgeSignedInChecking", []) }
     public static func `settingsForgeSignedInUnreachable`(`host`: String) -> String { PhoneWords.format("settingsForgeSignedInUnreachable", [`host`]) }
     public static func `settingsForgeStarting`() -> String { PhoneWords.format("settingsForgeStarting", []) }
+    public static func `settingsForgeSuggestedIdentity`() -> String { PhoneWords.format("settingsForgeSuggestedIdentity", []) }
     public static func `settingsForgeThisMacRole`() -> String { PhoneWords.format("settingsForgeThisMacRole", []) }
     public static func `settingsForgeTryAgain`() -> String { PhoneWords.format("settingsForgeTryAgain", []) }
     public static func `settingsForgeUnreachable`(`host`: String) -> String { PhoneWords.format("settingsForgeUnreachable", [`host`]) }
+    public static func `settingsForgeUseAsDefault`() -> String { PhoneWords.format("settingsForgeUseAsDefault", []) }
     public static func `settingsGeneralCustomApi`() -> String { PhoneWords.format("settingsGeneralCustomApi", []) }
     public static func `settingsGeneralDictation`() -> String { PhoneWords.format("settingsGeneralDictation", []) }
     public static func `settingsGeneralDictationDescription`(`place`: String) -> String { PhoneWords.format("settingsGeneralDictationDescription", [`place`]) }
@@ -7145,6 +7152,7 @@ extension PhoneWords {
         "cardFilesSavedAll": ["folder"],
         "cardFilesShowAll": [],
         "cardFilesShowFewer": [],
+        "cardForgeOtherAccount": ["host"],
         "cardHeadingAfter": [],
         "cardHeadingBefore": [],
         "cardHeadingWhatChanged": [],
@@ -10892,6 +10900,7 @@ extension PhoneWords {
         "settingsFontReading": [],
         "settingsFontReadingDescription": [],
         "settingsFontSameAsApp": [],
+        "settingsForgeAddAnotherAccount": [],
         "settingsForgeBrowserGitlabAdd": [],
         "settingsForgeBrowserGitlabApplicationId": [],
         "settingsForgeBrowserGitlabConfidential": [],
@@ -10912,16 +10921,19 @@ extension PhoneWords {
         "settingsForgeCodeExpired": [],
         "settingsForgeCommitDefault": [],
         "settingsForgeCommitEmail": [],
+        "settingsForgeCommitIdentityMenu": [],
         "settingsForgeCommitIdentitySummary": ["identity"],
         "settingsForgeCommitSaveFailed": [],
         "settingsForgeCommitUnreadable": [],
         "settingsForgeConnecting": [],
+        "settingsForgeDefaultAccount": [],
         "settingsForgeDeviceRole": [],
         "settingsForgeKeyDataCenterScopes": [],
         "settingsForgeKeyNotDataCenter": ["host"],
         "settingsForgeMakeKey": ["host"],
         "settingsForgeNewCode": [],
         "settingsForgeNotSignedIn": ["host"],
+        "settingsForgeOtherAccountNotice": [],
         "settingsForgeRowActions": ["host", "where"],
         "settingsForgeServerOn": ["name", "where"],
         "settingsForgeSignIn": [],
@@ -10934,9 +10946,11 @@ extension PhoneWords {
         "settingsForgeSignedInChecking": [],
         "settingsForgeSignedInUnreachable": ["host"],
         "settingsForgeStarting": [],
+        "settingsForgeSuggestedIdentity": [],
         "settingsForgeThisMacRole": [],
         "settingsForgeTryAgain": [],
         "settingsForgeUnreachable": ["host"],
+        "settingsForgeUseAsDefault": [],
         "settingsGeneralCustomApi": [],
         "settingsGeneralDictation": [],
         "settingsGeneralDictationDescription": ["place"],

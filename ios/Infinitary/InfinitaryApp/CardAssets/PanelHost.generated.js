@@ -26952,6 +26952,36 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     }
     return `Show fewer`;
   }
+  function cardForgeOtherAccount(input2) {
+    const host = input2.host;
+    switch (currentLanguage()) {
+      case "ar":
+        return `يسجّل ${host} دخول الحساب المفتوح في متصفحك، لذا بدّل إلى الحساب الذي تريده هناك قبل كتابة الرمز.`;
+      case "de":
+        return `${host} meldet das Konto an, das in deinem Browser geöffnet ist. Wechsle dort zum gewünschten Konto, bevor du den Code eingibst.`;
+      case "es":
+        return `${host} inicia la sesión de la cuenta que tienes abierta en el navegador, así que cambia a la cuenta que quieras allí antes de escribir el código.`;
+      case "fr":
+        return `${host} connecte le compte ouvert dans votre navigateur ; basculez donc vers le compte voulu avant de saisir le code.`;
+      case "ja":
+        return `${host} はブラウザで開いているアカウントでサインインするので、コードを入力する前にそこで使いたいアカウントに切り替えてください。`;
+      case "ko":
+        return `${host}는 브라우저에 열려 있는 계정으로 로그인하므로, 코드를 입력하기 전에 그곳에서 원하는 계정으로 전환하세요.`;
+      case "pt-BR":
+        return `${host} entra com a conta que está aberta no seu navegador, então troque para a conta que você quer lá antes de digitar o código.`;
+      case "vi":
+        return `${host} đăng nhập bằng tài khoản đang mở trong trình duyệt, nên hãy chuyển sang tài khoản bạn muốn ở đó trước khi nhập mã.`;
+      case "zh-Hans":
+        return `${host} 会用浏览器中已打开的账户登录，所以在输入代码前，请先在那里切换到想要的账户。`;
+      case "zh-Hant":
+        return `${host} 會用瀏覽器中已開啟的帳號登入，所以在輸入代碼前，請先在那裡切換到想要的帳號。`;
+      case "en-XA":
+        return `[${host} šîĝñš îñ ţĥé áççöûñţ ýöûŕ ƀŕöŵšéŕ îš öþéñ ŵîţĥ, šö šŵîţçĥ ţö ţĥé áççöûñţ ýöû ŵáñţ ţĥéŕé ƀéƒöŕé ýöû ţýþé ţĥé çöðé. ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `${host}‮ signs in the account your browser is open with, so switch to the account you want there before you type the code.‬`;
+    }
+    return `${host} signs in the account your browser is open with, so switch to the account you want there before you type the code.`;
+  }
   function cardHeadingAfter() {
     switch (currentLanguage()) {
       case "ar":
@@ -110083,6 +110113,35 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     }
     return `Same as the app font`;
   }
+  function settingsForgeAddAnotherAccount() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `إضافة حساب آخر`;
+      case "de":
+        return `Weiteres Konto hinzufügen`;
+      case "es":
+        return `Agregar otra cuenta`;
+      case "fr":
+        return `Ajouter un autre compte`;
+      case "ja":
+        return `別のアカウントを追加`;
+      case "ko":
+        return `다른 계정 추가`;
+      case "pt-BR":
+        return `Adicionar outra conta`;
+      case "vi":
+        return `Thêm tài khoản khác`;
+      case "zh-Hans":
+        return `添加其他账户`;
+      case "zh-Hant":
+        return `新增其他帳號`;
+      case "en-XA":
+        return `[Åðð áñöţĥéŕ áççöûñţ ~~~~~~~]`;
+      case "ar-XB":
+        return `‮Add another account‬`;
+    }
+    return `Add another account`;
+  }
   function settingsForgeBrowserGitlabAdd() {
     switch (currentLanguage()) {
       case "ar":
@@ -110677,6 +110736,35 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     }
     return `Email`;
   }
+  function settingsForgeCommitIdentityMenu() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `هوية الالتزامات`;
+      case "de":
+        return `Commit-Identität`;
+      case "es":
+        return `Identidad de los commits`;
+      case "fr":
+        return `Identité des commits`;
+      case "ja":
+        return `コミットの識別情報`;
+      case "ko":
+        return `커밋 신원`;
+      case "pt-BR":
+        return `Identidade dos commits`;
+      case "vi":
+        return `Danh tính commit`;
+      case "zh-Hans":
+        return `提交身份`;
+      case "zh-Hant":
+        return `提交身分`;
+      case "en-XA":
+        return `[Çöɱɱîţ îðéñţîţý ~~~~~]`;
+      case "ar-XB":
+        return `‮Commit identity‬`;
+    }
+    return `Commit identity`;
+  }
   function settingsForgeCommitIdentitySummary(input2) {
     const identity = input2.identity;
     switch (currentLanguage()) {
@@ -110793,6 +110881,35 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `‮Connecting...‬`;
     }
     return `Connecting...`;
+  }
+  function settingsForgeDefaultAccount() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `افتراضي`;
+      case "de":
+        return `Standard`;
+      case "es":
+        return `Predeterminada`;
+      case "fr":
+        return `Par défaut`;
+      case "ja":
+        return `既定`;
+      case "ko":
+        return `기본`;
+      case "pt-BR":
+        return `Padrão`;
+      case "vi":
+        return `Mặc định`;
+      case "zh-Hans":
+        return `默认`;
+      case "zh-Hant":
+        return `預設`;
+      case "en-XA":
+        return `[Ðéƒáûļţ ~~~]`;
+      case "ar-XB":
+        return `‮Default‬`;
+    }
+    return `Default`;
   }
   function settingsForgeDeviceRole() {
     switch (currentLanguage()) {
@@ -110970,6 +111087,35 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `‮not signed in to ‬${host}`;
     }
     return `not signed in to ${host}`;
+  }
+  function settingsForgeOtherAccountNotice() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `يسجّل GitHub دخول الحساب المفتوح في المتصفح. بدّل إلى الحساب الذي تريده هناك قبل كتابة الرمز.`;
+      case "de":
+        return `GitHub meldet das Konto an, das im Browser geöffnet ist. Wechsle dort vor der Eingabe des Codes zum gewünschten Konto.`;
+      case "es":
+        return `GitHub inicia la sesión de la cuenta que tienes abierta en el navegador. Cambia a la cuenta que quieras ahí antes de escribir el código.`;
+      case "fr":
+        return `GitHub connecte le compte ouvert dans votre navigateur. Basculez sur le compte voulu avant de saisir le code.`;
+      case "ja":
+        return `GitHub はブラウザで開いているアカウントでサインインします。コードを入力する前に、そこで目的のアカウントに切り替えてください。`;
+      case "ko":
+        return `GitHub는 브라우저에 열려 있는 계정으로 로그인합니다. 코드를 입력하기 전에 그곳에서 원하는 계정으로 전환하세요.`;
+      case "pt-BR":
+        return `O GitHub entra com a conta que está aberta no navegador. Troque para a conta que quiser lá antes de digitar o código.`;
+      case "vi":
+        return `GitHub đăng nhập bằng tài khoản đang mở trong trình duyệt. Hãy chuyển sang tài khoản bạn muốn ở đó trước khi nhập mã.`;
+      case "zh-Hans":
+        return `GitHub 会用浏览器中已打开的账户登录。输入代码前，请先在那里切换到你要用的账户。`;
+      case "zh-Hant":
+        return `GitHub 會用瀏覽器中已開啟的帳號登入。輸入代碼前，請先在那裡切換到你要用的帳號。`;
+      case "en-XA":
+        return `[ĜîţĤûƀ šîĝñš îñ ţĥé áççöûñţ ýöûŕ ƀŕöŵšéŕ îš öþéñ ŵîţĥ. Šŵîţçĥ ţö ţĥé áççöûñţ ýöû ŵáñţ ţĥéŕé ƀéƒöŕé ýöû ţýþé ţĥé çöðé. ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮GitHub signs in the account your browser is open with. Switch to the account you want there before you type the code.‬`;
+    }
+    return `GitHub signs in the account your browser is open with. Switch to the account you want there before you type the code.`;
   }
   function settingsForgeRowActions(input2) {
     const host = input2.host;
@@ -111325,6 +111471,35 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     }
     return `Starting...`;
   }
+  function settingsForgeSuggestedIdentity() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `البريد الخاص في GitHub يبقي عنوانك الحقيقي خارج الالتزامات.`;
+      case "de":
+        return `GitHubs private Adresse hält deine echte Adresse aus Commits heraus.`;
+      case "es":
+        return `El correo privado de GitHub mantiene tu dirección real fuera de los commits.`;
+      case "fr":
+        return `L'adresse privée de GitHub garde votre adresse réelle hors des commits.`;
+      case "ja":
+        return `GitHub のプライベートメールを使えば、実際のアドレスはコミットに残りません。`;
+      case "ko":
+        return `GitHub의 비공개 이메일을 쓰면 실제 주소가 커밋에 남지 않습니다.`;
+      case "pt-BR":
+        return `O e-mail privado do GitHub mantém seu endereço real fora dos commits.`;
+      case "vi":
+        return `Email riêng tư của GitHub giữ địa chỉ thật của bạn ngoài các commit.`;
+      case "zh-Hans":
+        return `GitHub 的私人邮箱不会让真实地址出现在提交中。`;
+      case "zh-Hant":
+        return `GitHub 的私人電子郵件不會讓真實地址出現在提交中。`;
+      case "en-XA":
+        return `[ĜîţĤûƀ'š þŕîṽáţé éɱáîļ ķééþš ýöûŕ ŕéáļ áððŕéšš öûţ öƒ çöɱɱîţš. ~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮GitHub's private email keeps your real address out of commits.‬`;
+    }
+    return `GitHub's private email keeps your real address out of commits.`;
+  }
   function settingsForgeThisMacRole() {
     switch (currentLanguage()) {
       case "ar":
@@ -111412,6 +111587,35 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `‮Could not reach ‬${host}‮ - try again.‬`;
     }
     return `Could not reach ${host} - try again.`;
+  }
+  function settingsForgeUseAsDefault() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `استخدامه كافتراضي`;
+      case "de":
+        return `Als Standard verwenden`;
+      case "es":
+        return `Usar como predeterminada`;
+      case "fr":
+        return `Utiliser par défaut`;
+      case "ja":
+        return `既定として使う`;
+      case "ko":
+        return `기본으로 사용`;
+      case "pt-BR":
+        return `Usar como padrão`;
+      case "vi":
+        return `Dùng làm mặc định`;
+      case "zh-Hans":
+        return `设为默认`;
+      case "zh-Hant":
+        return `設為預設`;
+      case "en-XA":
+        return `[Ûšé áš ðéƒáûļţ ~~~~~]`;
+      case "ar-XB":
+        return `‮Use as default‬`;
+    }
+    return `Use as default`;
   }
   function settingsGeneralCustomApi() {
     switch (currentLanguage()) {
@@ -168887,6 +169091,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     cardFilesSavedAll,
     cardFilesShowAll,
     cardFilesShowFewer,
+    cardForgeOtherAccount,
     cardHeadingAfter,
     cardHeadingBefore,
     cardHeadingWhatChanged,
@@ -171515,6 +171720,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     settingsFontReading,
     settingsFontReadingDescription,
     settingsFontSameAsApp,
+    settingsForgeAddAnotherAccount,
     settingsForgeBrowserGitlabAdd,
     settingsForgeBrowserGitlabApplicationId,
     settingsForgeBrowserGitlabConfidential,
@@ -171535,16 +171741,19 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     settingsForgeCodeExpired,
     settingsForgeCommitDefault,
     settingsForgeCommitEmail,
+    settingsForgeCommitIdentityMenu,
     settingsForgeCommitIdentitySummary,
     settingsForgeCommitSaveFailed,
     settingsForgeCommitUnreadable,
     settingsForgeConnecting,
+    settingsForgeDefaultAccount,
     settingsForgeDeviceRole,
     settingsForgeKeyDataCenterScopes,
     settingsForgeKeyNotDataCenter,
     settingsForgeMakeKey,
     settingsForgeNewCode,
     settingsForgeNotSignedIn,
+    settingsForgeOtherAccountNotice,
     settingsForgeRowActions,
     settingsForgeServerOn,
     settingsForgeSignIn,
@@ -171557,9 +171766,11 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     settingsForgeSignedInChecking,
     settingsForgeSignedInUnreachable,
     settingsForgeStarting,
+    settingsForgeSuggestedIdentity,
     settingsForgeThisMacRole,
     settingsForgeTryAgain,
     settingsForgeUnreachable,
+    settingsForgeUseAsDefault,
     settingsGeneralCustomApi,
     settingsGeneralDictation,
     settingsGeneralDictationDescription,
@@ -174011,6 +174222,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     "cardFilesSavedAll": ["folder"],
     "cardFilesShowAll": [],
     "cardFilesShowFewer": [],
+    "cardForgeOtherAccount": ["host"],
     "cardHeadingAfter": [],
     "cardHeadingBefore": [],
     "cardHeadingWhatChanged": [],
@@ -176639,6 +176851,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     "settingsFontReading": [],
     "settingsFontReadingDescription": [],
     "settingsFontSameAsApp": [],
+    "settingsForgeAddAnotherAccount": [],
     "settingsForgeBrowserGitlabAdd": [],
     "settingsForgeBrowserGitlabApplicationId": [],
     "settingsForgeBrowserGitlabConfidential": [],
@@ -176659,16 +176872,19 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     "settingsForgeCodeExpired": [],
     "settingsForgeCommitDefault": [],
     "settingsForgeCommitEmail": [],
+    "settingsForgeCommitIdentityMenu": [],
     "settingsForgeCommitIdentitySummary": ["identity"],
     "settingsForgeCommitSaveFailed": [],
     "settingsForgeCommitUnreadable": [],
     "settingsForgeConnecting": [],
+    "settingsForgeDefaultAccount": [],
     "settingsForgeDeviceRole": [],
     "settingsForgeKeyDataCenterScopes": [],
     "settingsForgeKeyNotDataCenter": ["host"],
     "settingsForgeMakeKey": ["host"],
     "settingsForgeNewCode": [],
     "settingsForgeNotSignedIn": ["host"],
+    "settingsForgeOtherAccountNotice": [],
     "settingsForgeRowActions": ["host", "where"],
     "settingsForgeServerOn": ["name", "where"],
     "settingsForgeSignIn": [],
@@ -176681,9 +176897,11 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     "settingsForgeSignedInChecking": [],
     "settingsForgeSignedInUnreachable": ["host"],
     "settingsForgeStarting": [],
+    "settingsForgeSuggestedIdentity": [],
     "settingsForgeThisMacRole": [],
     "settingsForgeTryAgain": [],
     "settingsForgeUnreachable": ["host"],
+    "settingsForgeUseAsDefault": [],
     "settingsGeneralCustomApi": [],
     "settingsGeneralDictation": [],
     "settingsGeneralDictationDescription": ["place"],
@@ -190483,6 +190701,13 @@ ${FRAME_KEYBOARD_SCRIPT}
   const forgeSignInViewSchema = object({
     /** The host name the sign-in is for, lower case ("github.com"). */
     host: string().min(1).max(253),
+    /**
+     * The account's login in lower case, where the host named it; absent or
+     * null until it has. A view from before this change reads the row as before.
+     */
+    account: string().max(100).nullable().optional(),
+    /** Whether this is the account the app uses when none is named; absent is a row from before. */
+    default: boolean().optional(),
     /** The person's word for the host ("GitHub", a GitHub Enterprise host's address). */
     name: string().min(1).max(64),
     /** Who the host says the person is; null until it has answered once. */
@@ -190490,6 +190715,12 @@ ${FRAME_KEYBOARD_SCRIPT}
     state: forgeSignInStateSchema,
     commitIdentity: connectionIdentityViewSchema.optional(),
     identityRevision: string().length(64).optional(),
+    /**
+     * The identity an account's commits would carry until one is saved: the
+     * person's word for it, and GitHub's private address for the account
+     * (`<id>+<login>@users.noreply.github.com`), which never exposes a real one.
+     */
+    suggestedIdentity: commitIdentitySchema.optional(),
     /** How many of the person's projects live on this host. */
     projects: number().int().nonnegative(),
     /** When the sign-in was made. */

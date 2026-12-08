@@ -1301,8 +1301,11 @@ export type FirstmateApi = {
       identity: CommitIdentity | null,
       revision: string,
       deviceId?: string,
+      account?: string,
     ) => Promise<ForgesView>;
-    signOut: (host: string, deviceId?: string) => Promise<ForgesView>;
+    /** Make one account the one the app uses when nothing names another; no file moves. */
+    setDefaultAccount: (host: string, account: string, deviceId?: string) => Promise<ForgesView>;
+    signOut: (host: string, deviceId?: string, account?: string) => Promise<ForgesView>;
     /** The person's open proposed changes there, newest first (the `forge.changes` read). */
     changes: () => Promise<ForgeChangesView>;
     onChange: (listener: (view: ForgesView) => void) => () => void;

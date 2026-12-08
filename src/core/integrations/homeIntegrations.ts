@@ -19,7 +19,7 @@ import type { InsideJobModels } from "./insideJob";
 import { OutsideReads } from "./outsideReads";
 import { PanelAsks } from "./panelAsks";
 import { forgeHostIntegration } from "./providers/forgeHosts";
-import { githubIntegration } from "./providers/github";
+import { githubAccountsIntegration } from "./providers/github";
 import { googleSetup } from "./providers/google/client";
 import { googleIntegration } from "./providers/google/googleIntegration";
 import { INBOX_ID, Inbox, launcherDataDir } from "./providers/inbox";
@@ -136,16 +136,18 @@ export function startHomeIntegrations(options: {
   const panelAsks = new PanelAsks(paths.integrationsDir);
   const integrations = new IntegrationsService({
     bindings: [
-      githubIntegration({
+      githubAccountsIntegration({
         signIns: forgeSignIns,
         gateway: {
           read: (taskId, input, through) => githubGateway.read(taskId, input, through),
           write: (taskId, input, through) => githubGateway.write(taskId, input, through, true),
-          readAsSeat: (input) => githubGateway.readAsSeat(input),
-          writeAsSeat: (input) => githubGateway.writeAsSeat(input),
-          readAsPanel: (panel, input) => githubGateway.readAsPanel(panel, input),
-          writeAsPanel: (panel, input) => githubGateway.writeAsPanel(panel, input),
-          readForLook: (input) => githubGateway.readForLook(input),
+          readAsSeat: (input, account) => githubGateway.readAsSeat(input, undefined, account),
+          writeAsSeat: (input, account) => githubGateway.writeAsSeat(input, undefined, account),
+          readAsPanel: (panel, input, account) =>
+            githubGateway.readAsPanel(panel, input, undefined, account),
+          writeAsPanel: (panel, input, account) =>
+            githubGateway.writeAsPanel(panel, input, undefined, account),
+          readForLook: (input, account) => githubGateway.readForLook(input, undefined, account),
         },
         now,
       }),

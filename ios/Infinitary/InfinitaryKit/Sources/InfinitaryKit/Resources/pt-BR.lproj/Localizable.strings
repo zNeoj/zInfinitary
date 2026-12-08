@@ -718,6 +718,7 @@
 "cardFilesSavedAll" = "salvo em Downloads na pasta %1$@";
 "cardFilesShowAll" = "Mostrar tudo";
 "cardFilesShowFewer" = "Mostrar menos";
+"cardForgeOtherAccount" = "%1$@ entra com a conta que está aberta no seu navegador, então troque para a conta que você quer lá antes de digitar o código.";
 "cardHeadingAfter" = "Depois";
 "cardHeadingBefore" = "Antes";
 "cardHeadingWhatChanged" = "O que mudou";
@@ -4328,6 +4329,7 @@
 "settingsFontReading" = "Fonte de leitura";
 "settingsFontReadingDescription" = "O que a tripulação escreve nos cartões.";
 "settingsFontSameAsApp" = "A mesma do app";
+"settingsForgeAddAnotherAccount" = "Adicionar outra conta";
 "settingsForgeBrowserGitlabAdd" = "Adicionar nova aplicação";
 "settingsForgeBrowserGitlabApplicationId" = "ID do aplicativo";
 "settingsForgeBrowserGitlabConfidential" = "Confidencial";
@@ -4348,16 +4350,19 @@
 "settingsForgeCodeExpired" = "O código expirou.";
 "settingsForgeCommitDefault" = "Usar as configurações do Git";
 "settingsForgeCommitEmail" = "E-mail";
+"settingsForgeCommitIdentityMenu" = "Identidade dos commits";
 "settingsForgeCommitIdentitySummary" = "Identidade dos commits: %1$@";
 "settingsForgeCommitSaveFailed" = "Não foi possível salvar a identidade dos commits.";
 "settingsForgeCommitUnreadable" = "Não foi possível ler a identidade salva";
 "settingsForgeConnecting" = "Conectando...";
+"settingsForgeDefaultAccount" = "Padrão";
 "settingsForgeDeviceRole" = "clona e faz push do próprio trabalho";
 "settingsForgeKeyDataCenterScopes" = "Dê ao token as permissões Project read e Repository write.";
 "settingsForgeKeyNotDataCenter" = "%1$@ não respondeu como o Bitbucket Data Center 8.19 ou mais recente. Confira o endereço.";
 "settingsForgeMakeKey" = "Criar uma chave no %1$@";
 "settingsForgeNewCode" = "Obter um novo código";
 "settingsForgeNotSignedIn" = "sem login no %1$@";
+"settingsForgeOtherAccountNotice" = "O GitHub entra com a conta que está aberta no navegador. Troque para a conta que quiser lá antes de digitar o código.";
 "settingsForgeRowActions" = "Ações de %1$@ %2$@";
 "settingsForgeServerOn" = "%1$@ %2$@";
 "settingsForgeSignIn" = "Fazer login";
@@ -4370,9 +4375,11 @@
 "settingsForgeSignedInChecking" = "com login · verificando";
 "settingsForgeSignedInUnreachable" = "com login · não foi possível alcançar o %1$@";
 "settingsForgeStarting" = "Iniciando...";
+"settingsForgeSuggestedIdentity" = "O e-mail privado do GitHub mantém seu endereço real fora dos commits.";
 "settingsForgeThisMacRole" = "este computador · abre, verifica e mescla solicitações de pull";
 "settingsForgeTryAgain" = "Tentar de novo";
 "settingsForgeUnreachable" = "Não foi possível alcançar o %1$@ - tente de novo.";
+"settingsForgeUseAsDefault" = "Usar como padrão";
 "settingsGeneralCustomApi" = "API personalizada";
 "settingsGeneralDictation" = "Ditado";
 "settingsGeneralDictationDescription" = "Pressione ou segure a tecla para falar em vez de digitar, com transcrição em %1$@. Desligado deixa a tecla e o microfone para outros apps.";

@@ -52,6 +52,13 @@ See [Your other computers](/your-other-computers/).
 
 Signing out of GitHub stops private clones and pull requests until you sign in again.
 
+## More than one GitHub account
+
+You can keep several GitHub accounts signed in at once, each with its own row here.
+**Add another account** shows the same code, and one line to remember: GitHub signs in the account your browser has open, not the one you pick in Infinitary, so switch accounts on GitHub's page before you enter the code.
+Each row's menu has **Use as default**, the account Infinitary uses when nothing names another, **Commit identity**, the name and email its commits carry, and **Sign out and remove**, which leaves your other accounts as they were.
+A new account's **Commit identity** proposes GitHub's private email, `id+name@users.noreply.github.com`, which keeps your real address out of commits; one Save sets it for that account.
+
 ## Google: Gmail, Calendar, Drive, Docs and Sheets
 
 Google is one sign-in for Gmail, Calendar, Drive, Docs and Sheets.

@@ -55,6 +55,16 @@ import { type ChannelDeclaration, okSchema } from "./common";
 /** Sign-ins: subscriptions and their accounts, custom API connections, where projects live, and integrations. */
 /** The computer that runs work a change is for; absent, it is this Mac's own. */
 const DEVICE = z.string().min(1).max(64).optional();
+/**
+ * A device id that another argument follows. The window bridge carries an
+ * omitted middle argument as `null` rather than `undefined`, so a request
+ * naming an account and no computer arrives as `[host, null, account]`;
+ * this accepts it and hands the handler the same absent value as before.
+ */
+const DEVICE_BEFORE_ANOTHER = z
+  .union([z.string().min(1).max(64), z.null()])
+  .transform((value) => value ?? undefined)
+  .optional();
 /** Returned when starting a sign-in on a computer that runs work; steps arrive as `inf:devices:sign-in`. */
 const signInStartedSchema = z.object({ signInId: signInIdSchema });
 
@@ -423,8 +433,18 @@ export const signInChannels = {
       z.string().min(1).max(253),
       commitIdentitySchema.nullable(),
       z.string().length(64),
-      DEVICE,
+      DEVICE_BEFORE_ANOTHER,
+      // The account, in lower case; nothing names the default account.
+      z.string().min(1).max(100).optional(),
     ]),
+    response: forgesViewSchema,
+  },
+  // The account the app uses when nothing names one: its login, and no file moves.
+  "inf:forges:default-account": {
+    effect: "change",
+    surface: "core",
+    reach: "views",
+    request: z.tuple([z.string().min(1).max(253), z.string().min(1).max(100), DEVICE]),
     response: forgesViewSchema,
   },
   // A second element signs a computer that runs work out of its own sign-in
@@ -433,7 +453,12 @@ export const signInChannels = {
     effect: "change",
     surface: "core",
     reach: "views",
-    request: z.tuple([z.string().min(1).max(253), DEVICE]),
+    request: z.tuple([
+      z.string().min(1).max(253),
+      DEVICE_BEFORE_ANOTHER,
+      // The account, in lower case; nothing signs out the default account.
+      z.string().min(1).max(100).optional(),
+    ]),
     response: forgesViewSchema,
   },
   // The person's open proposed changes where their projects live, read

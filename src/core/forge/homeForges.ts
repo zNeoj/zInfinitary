@@ -111,7 +111,7 @@ export function startHomeForges(options: {
   // tagged: an unchanged answer is a 304 that spends no allowance (INF-2149).
   const githubReads = conditionalGets();
   let onForgeHealth: (change: ForgeHealthChange) => void = () => {};
-  let onForgeRenewed: (forgeHost: string) => void = () => {};
+  let onForgeRenewed: (forgeHost: string, login: string | null) => void = () => {};
   let integrationsChanged: () => void = () => {};
   const projectsOnForge = (forgeHost: string) =>
     repos.list().filter((repo) => repo.host?.name === forgeHost).length;
@@ -135,7 +135,7 @@ export function startHomeForges(options: {
       integrationsChanged();
     },
     onHealthChange: (change) => onForgeHealth(change),
-    onRenewed: (forgeHost) => onForgeRenewed(forgeHost),
+    onRenewed: (forgeHost, login) => onForgeRenewed(forgeHost, login),
     // A GitHub host may sign in through the person's own GitHub CLI instead (docs/forge.md).
     cli: githubCliFor(forgeEndpoints),
     log: (message) => console.info(message),
@@ -143,47 +143,50 @@ export function startHomeForges(options: {
   // A host known by a sign-in on file, or a `.ghe.com` host by its name,
   // whose projects an earlier run stamped plain Git hosts.
   repos.stampKnownHosts(forgeSignIns.knownHosts());
-  const githubForge = (location: ForgeLocation) => {
+  const githubForge = (location: ForgeLocation, account?: string | null) => {
     const forgeHost = location.host ?? GITHUB_COM;
     return new GitHubForge(location, {
       fetch: githubReads,
       namingRule,
-      token: () => forgeSignIns.token(forgeHost),
+      token: () => forgeSignIns.token(forgeHost, account),
       apiBaseUrl: githubApiBaseFor(forgeHost, forgeEndpoints),
-      onSignInRejected: () => forgeSignIns.rejected(forgeHost),
+      onSignInRejected: () => forgeSignIns.rejected(forgeHost, account),
     });
   };
-  const gitlabForge = (location: ForgeLocation) => {
+  const gitlabForge = (location: ForgeLocation, account?: string | null) => {
     const forgeHost = location.host ?? "gitlab.com";
     return new GitLabForge(location, {
       namingRule,
-      token: () => forgeSignIns.token(forgeHost),
+      token: () => forgeSignIns.token(forgeHost, account),
       apiBaseUrl: gitlabApiBaseFor(forgeHost, forgeEndpoints),
-      onSignInRejected: () => forgeSignIns.rejected(forgeHost),
+      onSignInRejected: () => forgeSignIns.rejected(forgeHost, account),
     });
   };
-  const bitbucketForge = (location: ForgeLocation): Forge => {
+  const bitbucketForge = (location: ForgeLocation, account?: string | null): Forge => {
     const forgeHost = location.host ?? "bitbucket.org";
     // Any address but bitbucket.org is a Bitbucket Data Center server.
     if (forgeHost !== "bitbucket.org")
       return new DataCenterForge(location, {
         namingRule,
-        token: () => forgeSignIns.token(forgeHost),
+        token: () => forgeSignIns.token(forgeHost, account),
         serverUrl: bitbucketDataCenterBaseFor(forgeHost, forgeEndpoints),
-        onSignInRejected: () => forgeSignIns.rejected(forgeHost),
+        onSignInRejected: () => forgeSignIns.rejected(forgeHost, account),
       });
     return new BitbucketForge(location, {
       namingRule,
-      token: () => forgeSignIns.token(forgeHost),
+      token: () => forgeSignIns.token(forgeHost, account),
       apiBaseUrl: bitbucketApiBaseFor(forgeHost, forgeEndpoints),
-      onSignInRejected: () => forgeSignIns.rejected(forgeHost),
+      onSignInRejected: () => forgeSignIns.rejected(forgeHost, account),
     });
   };
   // Which forge serves each kind of host: GitHub's and GitLab's, each on its
   // public host and on the person's own server, and Bitbucket's, Cloud's at
   // bitbucket.org and Data Center's on a server. A kind with none here is a
   // plain Git host.
-  const kindForges: Record<ChangeRequestKind, (location: ForgeLocation) => Forge> = {
+  const kindForges: Record<
+    ChangeRequestKind,
+    (location: ForgeLocation, account?: string | null) => Forge
+  > = {
     github: githubForge,
     gitlab: gitlabForge,
     bitbucket: bitbucketForge,
@@ -321,14 +324,15 @@ export function startHomeForges(options: {
   return {
     signIns: forgeSignIns,
     forgeFor,
-    accountForge: (forgeHost = GITHUB_COM) => {
+    // `account` names another signed-in account of that host; none is the default, as every request names it.
+    accountForge: (forgeHost = GITHUB_COM, account = null) => {
       const kind =
         changeRequestHostAt(forgeHost)?.kind ??
         changeRequestKind(
           forgeSignIns.knownHosts().find((entry) => entry.host === forgeHost)?.kind,
         ) ??
         "github";
-      return kindForges[kind]({ kind, host: forgeHost, dir: "" });
+      return kindForges[kind]({ kind, host: forgeHost, dir: "" }, account);
     },
     access,
     changes,
@@ -368,34 +372,46 @@ export function startHomeForges(options: {
               (task.delivery?.changeLabel !== undefined || task.delivery?.prNumber !== undefined),
           ).length;
       };
-      const onSignInReady = (forgeHost: string, forgeName?: string) => {
-        supervisor.cards.hostCards.clearAuthDecisionCard(forgeSignInCardId(forgeHost));
-        void supervisor.resumeForgeSignInTasks(forgeHost);
+      const onSignInReady = (
+        forgeHost: string,
+        forgeName?: string,
+        login: string | null = null,
+      ) => {
+        supervisor.cards.hostCards.clearAuthDecisionCard(
+          forgeSignInCardId(forgeHost, undefined, login),
+        );
+        void supervisor.resumeForgeSignInTasks(forgeHost, login);
         void (async () => {
-          const resumedSetups = (await resumeProjectSetups?.(forgeHost)) ?? 0;
+          const resumedSetups =
+            login === null ? ((await resumeProjectSetups?.(forgeHost)) ?? 0) : 0;
           supervisor.finishCardForgeSignIn(forgeHost, forgeName, {
+            login,
             suppressWake: resumedSetups > 0,
           });
         })().catch((caught: unknown) => {
           console.warn("[forge] sign-in resume failed:", caught);
         });
       };
-      // The one host card when the host refused it - "sign in again", gone
-      // the moment the host answers again - and a feed line when the host
-      // cannot be reached, when a project lives there, or when a sign-in
+      // The one card per account when the host refused it - "sign in again",
+      // gone the moment the host answers again - and a feed line when the
+      // host cannot be reached, when a project lives there, or when a sign-in
       // succeeds. Nothing at all while nothing is signed in.
       onForgeHealth = (change) => {
-        const cardId = forgeSignInCardId(change.host);
+        const cardId = forgeSignInCardId(change.host, undefined, change.login);
         if (change.to === "needs_reauth") {
           supervisor.cards.hostCards.addForgeSignInCard(
             cardId,
             change.host,
             change.name,
             waitingChangesOn(change.host),
-            { cli: forgeSignIns.wayOf(change.host) === "cli" },
+            {
+              cli: forgeSignIns.wayOf(change.host, change.login) === "cli",
+              ...(change.login ? { account: change.login } : {}),
+              otherAccounts: forgeSignIns.accountCount(change.host) > 1,
+            },
           );
         } else if (change.to === "ok") {
-          onSignInReady(change.host, change.name);
+          onSignInReady(change.host, change.name, change.login);
         } else if (change.to === "none") {
           supervisor.cards.hostCards.clearAuthDecisionCard(cardId);
         }
@@ -406,8 +422,8 @@ export function startHomeForges(options: {
       // A short-lived sign-in renewed itself (health stays ok, so no change
       // above fires): a card a git refusal raised for the ended one comes
       // down, and the work it held goes again.
-      onForgeRenewed = (forgeHost) => {
-        onSignInReady(forgeHost, forgeSignIns.nameOf(forgeHost));
+      onForgeRenewed = (forgeHost: string, login: string | null) => {
+        onSignInReady(forgeHost, forgeSignIns.nameOf(forgeHost), login);
       };
       // The first read of every sign-in, at boot, below the UI - after the
       // health log dates this start and the sign-in on file.

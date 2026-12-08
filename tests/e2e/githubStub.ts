@@ -62,8 +62,13 @@ export type {
 export { STUB_REVIEW_REFUSAL };
 
 export const GITHUB_STUB_KEY = "gho_e2e_sign_in";
+/** A second person GitHub signs in for, so a test can keep two accounts on one host. */
+export const GITHUB_STUB_SECOND_KEY = "gho_e2e_second_sign_in";
 export const STUB_USER_CODE = "WDJB-MJHT";
 export const STUB_LOGIN = "octo";
+export const STUB_SECOND_LOGIN = "hubot";
+/** The numeric id each login answers with, which a private commit email is made from. */
+export const STUB_USER_IDS: Record<string, number> = { octo: 4_242, hubot: 7_007 };
 /** The one open issue every stand-in project holds, which a reader's Build row names. */
 export const STUB_OPEN_ISSUE = 14;
 /** The notification `/notifications` answers with, and the pull request on a listing's second page. */
@@ -389,7 +394,14 @@ export async function startGitHubStub(
           return;
         }
         if (method === "GET" && path === "/user") {
-          send(200, { login: STUB_LOGIN });
+          // One token is one person: the second token signs in as another
+          // account, so two accounts can be on file at once. Any other token
+          // the test approves is octo, as it always was.
+          const login =
+            auth.slice("Bearer ".length) === GITHUB_STUB_SECOND_KEY
+              ? STUB_SECOND_LOGIN
+              : STUB_LOGIN;
+          send(200, { login, id: STUB_USER_IDS[login] ?? STUB_USER_IDS[STUB_LOGIN] });
           return;
         }
         if (method === "GET" && path === "/user/repos") {

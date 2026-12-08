@@ -718,6 +718,7 @@
 "cardFilesSavedAll" = "已保存到“下载”中的文件夹 %1$@";
 "cardFilesShowAll" = "显示全部";
 "cardFilesShowFewer" = "收起";
+"cardForgeOtherAccount" = "%1$@ 会用浏览器中已打开的账户登录，所以在输入代码前，请先在那里切换到想要的账户。";
 "cardHeadingAfter" = "之后";
 "cardHeadingBefore" = "之前";
 "cardHeadingWhatChanged" = "改了什么";
@@ -4328,6 +4329,7 @@
 "settingsFontReading" = "阅读字体";
 "settingsFontReadingDescription" = "船员在卡片上写的内容。";
 "settingsFontSameAsApp" = "与应用字体相同";
+"settingsForgeAddAnotherAccount" = "添加其他账户";
 "settingsForgeBrowserGitlabAdd" = "添加新应用";
 "settingsForgeBrowserGitlabApplicationId" = "应用程序 ID";
 "settingsForgeBrowserGitlabConfidential" = "机密";
@@ -4348,16 +4350,19 @@
 "settingsForgeCodeExpired" = "代码已过期。";
 "settingsForgeCommitDefault" = "使用 Git 设置";
 "settingsForgeCommitEmail" = "电子邮箱";
+"settingsForgeCommitIdentityMenu" = "提交身份";
 "settingsForgeCommitIdentitySummary" = "提交身份：%1$@";
 "settingsForgeCommitSaveFailed" = "无法保存提交身份。";
 "settingsForgeCommitUnreadable" = "无法读取已保存的身份";
 "settingsForgeConnecting" = "正在连接...";
+"settingsForgeDefaultAccount" = "默认";
 "settingsForgeDeviceRole" = "克隆并推送自己的工作";
 "settingsForgeKeyDataCenterScopes" = "为令牌授予 Project read 和 Repository write 权限。";
 "settingsForgeKeyNotDataCenter" = "%1$@ 没有像 Bitbucket Data Center 8.19 或更新版本那样响应。请检查地址。";
 "settingsForgeMakeKey" = "在 %1$@ 上生成密钥";
 "settingsForgeNewCode" = "获取新代码";
 "settingsForgeNotSignedIn" = "未登录 %1$@";
+"settingsForgeOtherAccountNotice" = "GitHub 会用浏览器中已打开的账户登录。输入代码前，请先在那里切换到你要用的账户。";
 "settingsForgeRowActions" = "%1$@ 操作（%2$@）";
 "settingsForgeServerOn" = "%1$@（%2$@）";
 "settingsForgeSignIn" = "登录";
@@ -4370,9 +4375,11 @@
 "settingsForgeSignedInChecking" = "已登录 · 正在检查";
 "settingsForgeSignedInUnreachable" = "已登录 · 无法连接 %1$@";
 "settingsForgeStarting" = "正在开始...";
+"settingsForgeSuggestedIdentity" = "GitHub 的私人邮箱不会让真实地址出现在提交中。";
 "settingsForgeThisMacRole" = "这台电脑 · 创建、检查和合并拉取请求";
 "settingsForgeTryAgain" = "重试";
 "settingsForgeUnreachable" = "无法连接 %1$@——请重试。";
+"settingsForgeUseAsDefault" = "设为默认";
 "settingsGeneralCustomApi" = "自定义 API";
 "settingsGeneralDictation" = "听写";
 "settingsGeneralDictationDescription" = "按下或按住这个键即可用说话代替打字，在 %1$@ 上转写。关闭后，这个键和麦克风会留给其他应用。";

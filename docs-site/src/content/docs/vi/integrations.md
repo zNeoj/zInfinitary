@@ -6,6 +6,8 @@ source:
     "9267803a718b9a80"
   "#github-gitlab-github-enterprise-and-bitbucket":
     "aaf85f26d19f3420"
+  "#more-than-one-github-account":
+    "7fd3307ea0bf1024"
   "#google-gmail-calendar-drive-docs-and-sheets":
     "fc0d3e6655c274bc"
   "#mcp-servers":
@@ -76,6 +78,13 @@ Nếu một máy tính khác chạy công việc cho bạn, đăng nhập GitHub
 Xem [Các máy tính khác của bạn](/vi/your-other-computers/).
 
 Đăng xuất khỏi GitHub sẽ dừng việc clone dự án riêng tư và tạo pull request cho đến khi bạn đăng nhập lại.
+
+## Nhiều tài khoản GitHub {#more-than-one-github-account}
+
+Bạn có thể giữ nhiều tài khoản GitHub cùng đăng nhập một lúc, mỗi tài khoản một dòng ở đây.
+**Thêm tài khoản khác** hiện cùng mã đó và một dòng cần nhớ: GitHub đăng nhập bằng tài khoản đang mở trong trình duyệt, không phải tài khoản bạn chọn trong Infinitary, nên hãy chuyển tài khoản trên trang của GitHub trước khi nhập mã.
+Menu của mỗi dòng có **Dùng làm mặc định**, tài khoản Infinitary dùng khi không có gì nêu tài khoản khác, **Danh tính commit**, tên và email mà các commit của tài khoản mang, và **Đăng xuất và gỡ**, việc này để các tài khoản khác của bạn nguyên như cũ.
+**Danh tính commit** của tài khoản mới đề xuất email riêng tư của GitHub, `id+name@users.noreply.github.com`, giúp địa chỉ thật của bạn không nằm trong commit; lưu lại sẽ đặt nó cho tài khoản đó.
 
 ## Google: Gmail, Lịch, Drive, Tài liệu và Trang tính {#google-gmail-calendar-drive-docs-and-sheets}
 

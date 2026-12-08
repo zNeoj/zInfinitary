@@ -288,7 +288,7 @@ export async function refreshSignIn(
  * status wherever it answered at all, for the sign-in's health log.
  */
 export type GitHubUserReading =
-  | { state: "ok"; login: string; status: number; scopes?: string[] }
+  | { state: "ok"; login: string; userId?: number; status: number; scopes?: string[] }
   | { state: "rejected"; status: number }
   | { state: "unavailable"; reason: string; status?: number };
 
@@ -327,13 +327,15 @@ export async function readGitHubUser(
     };
   }
   try {
-    const user = (await response.json()) as { login?: unknown };
+    const user = (await response.json()) as { login?: unknown; id?: unknown };
     if (typeof user.login === "string" && user.login) {
       // A classic key names what it may do; a fine-grained one names nothing.
       const scopes = response.headers.get("x-oauth-scopes");
       return {
         state: "ok",
         login: user.login,
+        // The numeric id never changes, so it names the account's private commit email.
+        ...(typeof user.id === "number" ? { userId: user.id } : {}),
         status,
         ...(scopes !== null
           ? {

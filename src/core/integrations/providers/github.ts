@@ -1,5 +1,6 @@
+import { createHash } from "node:crypto";
 import type { SignInKind } from "@shared/forgeKinds";
-import type { ForgeSignInState } from "@shared/forges";
+import type { ForgeSignInState, ForgesView } from "@shared/forges";
 import { INTEGRATION_KIND_NAMES, INTEGRATIONS_SIGN_IN_HOST } from "@shared/integrations";
 import { z } from "zod";
 import type { GithubReadInput, GithubWriteInput } from "../../forge";
@@ -22,37 +23,53 @@ const GITHUB_ID = "github";
 /** The gateway's calls through the github.com sign-in, whoever asks. */
 export type GithubIntegrationGateway = {
   /** A task's read or write, through the github.com sign-in whatever its project is. */
-  read: (taskId: string, input: GithubReadInput, through: "account") => Promise<string>;
-  write: (taskId: string, input: GithubWriteInput, through: "account") => Promise<string>;
-  /** The first mate's read: it has no task, so its calls count as the seat's own. */
-  readAsSeat: (input: GithubReadInput) => Promise<string>;
+  read: (
+    taskId: string,
+    input: GithubReadInput,
+    through: { account?: string | null },
+  ) => Promise<string>;
+  write: (
+    taskId: string,
+    input: GithubWriteInput,
+    through: { account?: string | null },
+  ) => Promise<string>;
+  /**
+   * The first mate's read: it has no task, so its calls count as the seat's
+   * own. `account` is the row that asked, so a row other than the default
+   * reads as its own account.
+   */
+  readAsSeat: (input: GithubReadInput, account?: string | null) => Promise<string>;
   /**
    * The first mate's change, once the integration's approval let it run
    * (INF-1108): its calls count as the seat's own, under the same guards.
    */
-  writeAsSeat: (input: GithubWriteInput) => Promise<string>;
+  writeAsSeat: (input: GithubWriteInput, account?: string | null) => Promise<string>;
   /**
    * A panel's read and change (docs/integrations.md, "Panels"): a panel is
    * no task and no seat, so its calls spend no allowance. Without them a
    * panel's call is refused.
    */
-  readAsPanel?: (panel: string, input: GithubReadInput) => Promise<string>;
-  writeAsPanel?: (panel: string, input: GithubWriteInput) => Promise<string>;
+  readAsPanel?: (panel: string, input: GithubReadInput, account?: string | null) => Promise<string>;
+  writeAsPanel?: (
+    panel: string,
+    input: GithubWriteInput,
+    account?: string | null,
+  ) => Promise<string>;
   /**
    * An Automation rule's look at GitHub's events (`readForLook`), which
    * throws when it cannot read; without it the binding tells no events.
    */
-  readForLook?: (input: GithubReadInput) => Promise<string>;
+  readForLook?: (input: GithubReadInput, account?: string | null) => Promise<string>;
 };
 
 export type GithubIntegrationOptions = {
   signIns: {
-    stateOf: (host: string) => ForgeSignInState | undefined;
-    loginOf: (host: string) => string | null;
-    checkNow: (host: string) => Promise<void>;
-    signOut: (host: string) => void;
-    /** Whether the host's sign-in file is here, without reading its token. */
-    present?: (host: string) => boolean;
+    stateOf: (host: string, account?: string | null) => ForgeSignInState | undefined;
+    loginOf: (host: string, account?: string | null) => string | null;
+    checkNow: (host: string, account?: string | null) => Promise<void>;
+    signOut: (host: string, account?: string | null) => void;
+    /** Whether a sign-in file is here, without reading its token. */
+    present?: (host: string, account?: string | null) => boolean;
   };
   gateway: GithubIntegrationGateway;
   now?: () => number;
@@ -144,7 +161,15 @@ function restDescription(
 
 export function githubIntegration(
   options: GithubIntegrationOptions,
-  target: { host: string; id: string; name: string; label: string; kind: SignInKind } = {
+  target: {
+    host: string;
+    id: string;
+    name: string;
+    label: string;
+    kind: SignInKind;
+    /** The account this row is; absent for the default one, and for every kind but github.com. */
+    account?: string | null;
+  } = {
     host: INTEGRATIONS_SIGN_IN_HOST,
     id: GITHUB_ID,
     name: INTEGRATION_KIND_NAMES.github,
@@ -153,6 +178,7 @@ export function githubIntegration(
   },
 ): IntegrationBinding {
   const { host, id, name, label, kind } = target;
+  const account = target.account ?? null;
   // A server running another product than the kind's public host (Bitbucket
   // Data Center) speaks its own REST API.
   const dialect = apiDialectAt(kind, host) ?? kind;
@@ -168,18 +194,20 @@ export function githubIntegration(
           description: api.description(action, label),
         }))
       : [];
-  const readForLook = api?.runEvents ? options.gateway.readForLook : undefined;
+  const lookRead = api?.runEvents ? options.gateway.readForLook : undefined;
+  // The row's own account, so a second account's row reads and writes as it.
+  const readForLook = lookRead ? (input: GithubReadInput) => lookRead(input, account) : undefined;
   const moved: MovedRepositories = new Map();
   return {
     kind: "github",
     identity: { id, name },
     connections: () => {
-      const health = options.signIns.stateOf(host);
+      const health = options.signIns.stateOf(host, account);
       if (health === undefined) return [];
       return [
         {
           id,
-          account: options.signIns.loginOf(host),
+          account: options.signIns.loginOf(host, account),
           health,
           actions,
           ...(readForLook ? { events: [...GITHUB_RUN_EVENTS, ...GITHUB_RELEASE_EVENTS] } : {}),
@@ -199,9 +227,11 @@ export function githubIntegration(
               : lookForRuns(readForLook, event, cursor, filter, (options.now ?? Date.now)(), moved),
         }
       : {}),
-    ...(options.signIns.present ? { saved: () => options.signIns.present?.(host) ?? false } : {}),
-    check: () => options.signIns.checkNow(host),
-    remove: () => options.signIns.signOut(host),
+    ...(options.signIns.present
+      ? { saved: () => options.signIns.present?.(host, account) ?? false }
+      : {}),
+    check: () => options.signIns.checkNow(host, account),
+    remove: () => options.signIns.signOut(host, account),
     call: async (_id, action, input, caller) => {
       if (!api) throw new Error(`${label} offers no actions yet.`);
       if (caller.kind === "panel") {
@@ -210,8 +240,8 @@ export function githubIntegration(
         return {
           text:
             action === "read"
-              ? await readAsPanel(caller.panel.key, input as GithubReadInput)
-              : await writeAsPanel(caller.panel.key, input as GithubWriteInput),
+              ? await readAsPanel(caller.panel.key, input as GithubReadInput, account)
+              : await writeAsPanel(caller.panel.key, input as GithubWriteInput, account),
         };
       }
       if (action === "read") {
@@ -219,16 +249,104 @@ export function githubIntegration(
         return {
           text:
             caller.kind === "task"
-              ? await options.gateway.read(caller.taskId, read, "account")
-              : await options.gateway.readAsSeat(read),
+              ? await options.gateway.read(caller.taskId, read, { account })
+              : await options.gateway.readAsSeat(read, account),
         };
       }
       return {
         text:
           caller.kind === "task"
-            ? await options.gateway.write(caller.taskId, input as GithubWriteInput, "account")
-            : await options.gateway.writeAsSeat(input as GithubWriteInput),
+            ? await options.gateway.write(caller.taskId, input as GithubWriteInput, { account })
+            : await options.gateway.writeAsSeat(input as GithubWriteInput, account),
       };
+    },
+  };
+}
+
+/** The id of a GitHub account other than the default: its login, inside the published id shape. */
+export function githubAccountIntegrationId(login: string): string {
+  const lower = login.trim().toLowerCase();
+  const digest = createHash("sha256").update(lower).digest("hex").slice(0, 12);
+  return `${GITHUB_ID}-${lower.replace(/[^a-z0-9]/g, "-").slice(0, 26)}-${digest}`;
+}
+
+/**
+ * github.com's sign-ins, one integration row per account
+ * (`docs/integrations.md`, "GitHub"): the default account keeps the `github`
+ * id every earlier build and every kept rule knows, and another account's id
+ * comes from its login, as a host of its own does. Each row speaks with its
+ * own account, so signing one out or checking one touches no other.
+ */
+export function githubAccountsIntegration(options: {
+  signIns: GithubIntegrationOptions["signIns"] & {
+    view: () => ForgesView;
+    /** The hosts with a sign-in file, read without any file's contents; null where unknown. */
+    presentHosts: () => string[] | null;
+  };
+  gateway: GithubIntegrationOptions["gateway"];
+  now?: () => number;
+}): IntegrationBinding {
+  const HOST = INTEGRATIONS_SIGN_IN_HOST;
+  const rows = () => options.signIns.view().signIns.filter((row) => row.host === HOST);
+  const idOf = (row: { default?: boolean; account?: string | null }) =>
+    row.default !== false ? GITHUB_ID : githubAccountIntegrationId(row.account ?? "");
+  const bindingFor = (id: string) => {
+    const row = rows().find((entry) => idOf(entry) === id);
+    if (!row) throw new Error("That GitHub account is no longer signed in.");
+    return githubIntegration(
+      {
+        signIns: options.signIns,
+        gateway: options.gateway,
+        ...(options.now ? { now: options.now } : {}),
+      },
+      {
+        host: HOST,
+        id,
+        name:
+          row.default !== false
+            ? INTEGRATION_KIND_NAMES.github
+            : `${INTEGRATION_KIND_NAMES.github} · ${row.login ?? row.account}`,
+        label: "GitHub",
+        kind: "github",
+        account: row.account,
+      },
+    );
+  };
+  return {
+    kind: "github",
+    // The default account's id exists even while nothing is signed in, as it always has.
+    identity: { id: GITHUB_ID, name: INTEGRATION_KIND_NAMES.github },
+    many: true,
+    connections: () =>
+      rows().flatMap((row) => {
+        const id = idOf(row);
+        return bindingFor(id)
+          .connections()
+          .map((connection) => ({
+            ...connection,
+            name:
+              row.default !== false
+                ? INTEGRATION_KIND_NAMES.github
+                : `${INTEGRATION_KIND_NAMES.github} · ${row.login ?? row.account}`,
+          }));
+      }),
+    // From the store's own listing, never a view: no sign-in file is read to
+    // tell whether one is here.
+    saved: () => {
+      const present = options.signIns.presentHosts();
+      return present === null || present.includes(HOST);
+    },
+    check: async (id) => {
+      await bindingFor(id).check?.(id);
+    },
+    remove: async (id) => {
+      await bindingFor(id).remove?.(id);
+    },
+    call: (id, action, input, caller) => bindingFor(id).call(id, action, input, caller),
+    look: async (id, event, cursor, filter) => {
+      const look = bindingFor(id).look;
+      if (!look) throw new Error("GitHub tells no events.");
+      return look(id, event, cursor, filter);
     },
   };
 }

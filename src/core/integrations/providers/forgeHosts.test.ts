@@ -1,3 +1,4 @@
+import type { ForgesView } from "@shared/forges";
 import { describe, expect, it } from "vitest";
 import { forgeHostIntegration } from "./forgeHosts";
 
@@ -32,5 +33,47 @@ describe("forgeHostIntegration saved", () => {
     expect(binding("github-enterprise", ["github.com"]).saved?.()).toBe(false);
     // A store that cannot be listed may hold one.
     expect(binding("gitlab", null).saved?.()).toBe(true);
+  });
+});
+
+/**
+ * A server host that holds more than one account keeps one row there: the
+ * host's id is its own (`forgeIntegrationId`), so a second row would share
+ * an id, describe the default and sign it out when removed (ZINF-5's review,
+ * `server-host-second-account-duplicate-rows`).
+ */
+describe("forgeHostIntegration rows of a server with several accounts", () => {
+  const view = (signIns: ForgesView["signIns"]) =>
+    ({ signIns, hosts: [] }) as unknown as ForgesView;
+  const rows = (signIns: ForgesView["signIns"]) => {
+    const binding = forgeHostIntegration("github-enterprise", {
+      signIns: {
+        view: () => view(signIns),
+        presentHosts: () => ["github.example.com"],
+        stateOf: () => "ok",
+        loginOf: () => "octo",
+        checkNow: async () => {},
+        signOut: () => {},
+      },
+      gateway: () => ({}) as never,
+    });
+    return binding.connections().map((connection) => [connection.id, connection.account]);
+  };
+
+  it("lists the default account once, not both", () => {
+    const row = (account: string | null, isDefault?: boolean) => ({
+      host: "github.example.com",
+      server: { kind: "github", name: "GitHub Enterprise" },
+      account,
+      ...(isDefault === undefined ? {} : { default: isDefault }),
+      name: "github.example.com",
+      login: account,
+      state: "ok" as const,
+      since: 1,
+      projects: 0,
+    });
+    const listed = rows([row("octo", true), row("hubot", false)]);
+    expect(listed).toHaveLength(1);
+    expect(listed[0]?.[1]).toBe("octo");
   });
 });

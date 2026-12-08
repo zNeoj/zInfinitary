@@ -20159,6 +20159,13 @@ ${events}` : prompt;
   const forgeSignInViewSchema = object({
     /** The host name the sign-in is for, lower case ("github.com"). */
     host: string().min(1).max(253),
+    /**
+     * The account's login in lower case, where the host named it; absent or
+     * null until it has. A view from before this change reads the row as before.
+     */
+    account: string().max(100).nullable().optional(),
+    /** Whether this is the account the app uses when none is named; absent is a row from before. */
+    default: boolean().optional(),
     /** The person's word for the host ("GitHub", a GitHub Enterprise host's address). */
     name: string().min(1).max(64),
     /** Who the host says the person is; null until it has answered once. */
@@ -20166,6 +20173,12 @@ ${events}` : prompt;
     state: forgeSignInStateSchema,
     commitIdentity: connectionIdentityViewSchema.optional(),
     identityRevision: string().length(64).optional(),
+    /**
+     * The identity an account's commits would carry until one is saved: the
+     * person's word for it, and GitHub's private address for the account
+     * (`<id>+<login>@users.noreply.github.com`), which never exposes a real one.
+     */
+    suggestedIdentity: commitIdentitySchema.optional(),
     /** How many of the person's projects live on this host. */
     projects: number().int().nonnegative(),
     /** When the sign-in was made. */

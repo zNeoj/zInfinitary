@@ -718,6 +718,7 @@
 "cardFilesSavedAll" = "「ダウンロード」のフォルダ %1$@ に保存しました";
 "cardFilesShowAll" = "すべて表示";
 "cardFilesShowFewer" = "表示を減らす";
+"cardForgeOtherAccount" = "%1$@ はブラウザで開いているアカウントでサインインするので、コードを入力する前にそこで使いたいアカウントに切り替えてください。";
 "cardHeadingAfter" = "変更後";
 "cardHeadingBefore" = "変更前";
 "cardHeadingWhatChanged" = "変更内容";
@@ -4328,6 +4329,7 @@
 "settingsFontReading" = "読むためのフォント";
 "settingsFontReadingDescription" = "乗組員がカードに書く文章です。";
 "settingsFontSameAsApp" = "アプリのフォントと同じ";
+"settingsForgeAddAnotherAccount" = "別のアカウントを追加";
 "settingsForgeBrowserGitlabAdd" = "新しいアプリケーションを追加";
 "settingsForgeBrowserGitlabApplicationId" = "アプリケーションID";
 "settingsForgeBrowserGitlabConfidential" = "機密";
@@ -4348,16 +4350,19 @@
 "settingsForgeCodeExpired" = "コードの期限が切れました。";
 "settingsForgeCommitDefault" = "Git の設定を使用";
 "settingsForgeCommitEmail" = "メールアドレス";
+"settingsForgeCommitIdentityMenu" = "コミットの識別情報";
 "settingsForgeCommitIdentitySummary" = "コミットの作成者情報：%1$@";
 "settingsForgeCommitSaveFailed" = "コミットの作成者情報を保存できませんでした。";
 "settingsForgeCommitUnreadable" = "保存済みの作成者情報を読み取れません";
 "settingsForgeConnecting" = "接続中...";
+"settingsForgeDefaultAccount" = "既定";
 "settingsForgeDeviceRole" = "自分の作業をクローンしてプッシュ";
 "settingsForgeKeyDataCenterScopes" = "トークンに Project read と Repository write の権限を付与します。";
 "settingsForgeKeyNotDataCenter" = "%1$@ は Bitbucket Data Center 8.19 以降として応答しませんでした。アドレスを確認してください。";
 "settingsForgeMakeKey" = "%1$@ でキーを作成";
 "settingsForgeNewCode" = "新しいコードを取得";
 "settingsForgeNotSignedIn" = "%1$@ にサインインしていません";
+"settingsForgeOtherAccountNotice" = "GitHub はブラウザで開いているアカウントでサインインします。コードを入力する前に、そこで目的のアカウントに切り替えてください。";
 "settingsForgeRowActions" = "%1$@ に%2$@行う操作";
 "settingsForgeServerOn" = "%1$@ は%2$@";
 "settingsForgeSignIn" = "サインイン";
@@ -4370,9 +4375,11 @@
 "settingsForgeSignedInChecking" = "サインイン済み · 確認中";
 "settingsForgeSignedInUnreachable" = "サインイン済み · %1$@ に接続できませんでした";
 "settingsForgeStarting" = "開始中...";
+"settingsForgeSuggestedIdentity" = "GitHub のプライベートメールを使えば、実際のアドレスはコミットに残りません。";
 "settingsForgeThisMacRole" = "このコンピューター · プルリクエストの作成、チェック、マージ";
 "settingsForgeTryAgain" = "再試行";
 "settingsForgeUnreachable" = "%1$@ に接続できませんでした - もう一度お試しください。";
+"settingsForgeUseAsDefault" = "既定として使う";
 "settingsGeneralCustomApi" = "カスタム API";
 "settingsGeneralDictation" = "音声入力";
 "settingsGeneralDictationDescription" = "キーを押すか押し続けると、入力する代わりに話せます。文字起こしは %1$@ で行われます。オフにすると、キーとマイクはほかのアプリが使えます。";

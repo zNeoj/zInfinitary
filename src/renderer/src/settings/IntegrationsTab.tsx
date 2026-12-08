@@ -51,7 +51,8 @@ import {
   RETURN_PASTE_WORDS,
   type ViewMac,
 } from "../devices/viewWords";
-import { CommitIdentity } from "./CommitIdentity";
+import { CommitIdentity, identityAnchor } from "./CommitIdentity";
+import { IntegrationRow, integrationRowSub } from "./IntegrationRow";
 import "./integrations.css";
 import { appReadExecutor } from "../plugins/reads/appExecutor";
 import { DeviceForgeRows } from "./DeviceForgeRows";
@@ -136,6 +137,9 @@ type McpFormWait = { form: number; name: string; attempt?: string };
  */
 let mcpFormAttempt: string | undefined;
 const NO_PLACES: IntegrationPlacesView = { places: [], tasks: [] };
+
+// A test of the row's words reads it here, where it lived before the row moved to its own file.
+export { integrationRowSub } from "./IntegrationRow";
 
 export function IntegrationsTab() {
   const thisMac = useShellStore((s) => s.thisMac);
@@ -260,6 +264,13 @@ export function IntegrationsTab() {
       .catch(() => undefined)
       .finally(() => setStarting(false));
   }, []);
+  // Add another account: the same code, said plainly, because GitHub signs in
+  // whichever account the browser has open and the app cannot choose it.
+  const [addingAccount, setAddingAccount] = useState(false);
+  const addAccount = useCallback(() => {
+    setAddingAccount(true);
+    signIn();
+  }, [signIn]);
 
   // A sign-in in the browser: a second one ends the first, whose answer is
   // then nobody's, and so does Cancel.
@@ -438,7 +449,9 @@ export function IntegrationsTab() {
     if (pending === INTEGRATIONS_SIGN_IN_HOST) {
       useShellStore.getState().clearPendingForgeSignIn();
       // A sign-in through GitHub CLI is signed in again in GitHub CLI; its row says so.
-      const github = forges.signIns.find((row) => row.host === INTEGRATIONS_SIGN_IN_HOST);
+      const github = forges.signIns.find(
+        (row) => row.host === INTEGRATIONS_SIGN_IN_HOST && row.default !== false,
+      );
       if (github?.way !== "cli") signIn();
       return;
     }
@@ -475,17 +488,56 @@ export function IntegrationsTab() {
     if (googleRow) setView(await window.infinitary.integrations.check(googleRow.id));
   });
 
-  const github = forges.signIns.find((row) => row.host === INTEGRATIONS_SIGN_IN_HOST);
+  const github = forges.signIns.find(
+    (row) => row.host === INTEGRATIONS_SIGN_IN_HOST && row.default !== false,
+  );
+  /** The sign-in row one integration row speaks for: its account, or its host's default. */
+  const signInFor = (integration: IntegrationView) => {
+    if (integration.kind === "github" && !integration.host) {
+      const account = integration.account?.toLowerCase() ?? null;
+      return (
+        forges.signIns.find(
+          (row) => row.host === INTEGRATIONS_SIGN_IN_HOST && (row.account ?? null) === account,
+        ) ??
+        forges.signIns.find(
+          (row) => row.host === INTEGRATIONS_SIGN_IN_HOST && row.default !== false,
+        )
+      );
+    }
+    const host = integration.host;
+    if (!host) return undefined;
+    return (
+      forges.signIns.find((row) => row.host === host && row.default !== false) ??
+      forges.signIns.find((row) => row.host === host)
+    );
+  };
+  /** The GitHub accounts the box lists: more than one is when "Default" says which. */
+  const githubRows = view.integrations.filter((row) => row.kind === "github");
   const flowHere = (forges.flow ?? forges.ended)?.host === INTEGRATIONS_SIGN_IN_HOST;
+  useEffect(() => {
+    // The add-another-account notice belongs to the code on screen, never to a later one.
+    if (!flowHere) setAddingAccount(false);
+  }, [flowHere]);
   const aside = flowHere && (
-    <ForgeSignInStep
-      view={{
-        ...forges,
-        hosts: [{ host: INTEGRATIONS_SIGN_IN_HOST, name: "GitHub" }, ...forges.hosts],
-      }}
-      onRetry={signIn}
-      githubCli={forges.githubCli === true}
-    />
+    <>
+      {addingAccount && (
+        <div
+          className="fm-connect-aside fm-forges-aside"
+          data-forge-other-account-notice=""
+          style={{ fontSize: "var(--text-sm)", color: "var(--fg-2)" }}
+        >
+          {m.settingsForgeOtherAccountNotice()}
+        </div>
+      )}
+      <ForgeSignInStep
+        view={{
+          ...forges,
+          hosts: [{ host: INTEGRATIONS_SIGN_IN_HOST, name: "GitHub" }, ...forges.hosts],
+        }}
+        onRetry={signIn}
+        githubCli={forges.githubCli === true}
+      />
+    </>
   );
   // On a computer that controls a first mate, a return this computer could
   // not catch is pasted instead (docs/view.md, "A sign-in that returns to the
@@ -571,12 +623,7 @@ export function IntegrationsTab() {
         )}
         {connected.map((integration) => {
           const client = integration.kind === "google" ? googleState : undefined;
-          const forge =
-            integration.host || integration.kind === "github"
-              ? forges.signIns.find(
-                  (row) => row.host === (integration.host ?? INTEGRATIONS_SIGN_IN_HOST),
-                )
-              : undefined;
+          const forge = signInFor(integration);
           return (
             <div key={integration.id}>
               <IntegrationRow
@@ -623,14 +670,49 @@ export function IntegrationsTab() {
                         ? () => hostSignIn.connect(integration.host ?? "")
                         : () => beginSignIn(integration.kind)
                 }
+                isDefault={
+                  integration.kind === "github" && forge ? forge.default !== false : undefined
+                }
+                defaultBadge={
+                  integration.kind === "github" && githubRows.length > 1 && forge?.default !== false
+                }
+                onUseAsDefault={
+                  integration.kind === "github" && forge && forge.default === false && forge.account
+                    ? () =>
+                        change(async () => {
+                          await window.infinitary.forges.setDefaultAccount(
+                            INTEGRATIONS_SIGN_IN_HOST,
+                            forge.account as string,
+                          );
+                          return window.infinitary.integrations.list();
+                        })
+                    : undefined
+                }
+                onIdentity={
+                  forge
+                    ? () => {
+                        const details = document.getElementById(
+                          identityAnchor(
+                            forge.host,
+                            forge.default === false ? forge.account : null,
+                          ),
+                        );
+                        if (details instanceof HTMLDetailsElement) details.open = true;
+                        const summary = details?.querySelector("summary");
+                        if (summary instanceof HTMLElement) focusWithRing(summary);
+                        details?.scrollIntoView({ block: "nearest" });
+                      }
+                    : undefined
+                }
                 onCheck={() => change(() => window.infinitary.integrations.check(integration.id))}
                 onPause={(paused) => configure(integration.id, { paused })}
                 onRemove={() => change(() => window.infinitary.integrations.remove(integration.id))}
               />
               {forge && (
                 <CommitIdentity
-                  key={`${forge.host}:${forge.identityRevision}:${JSON.stringify(forge.commitIdentity)}`}
+                  key={`${forge.host}:${forge.account}:${forge.identityRevision}:${JSON.stringify(forge.commitIdentity)}`}
                   connection={forge}
+                  account={forge.default === false ? forge.account : undefined}
                 />
               )}
               {integration.renamed && (
@@ -714,7 +796,9 @@ export function IntegrationsTab() {
                 />
               )}
               {integration.host && hostSignIn.asideFor(integration.host)}
-              {integration.kind === "github" && aside}
+              {integration.kind === "github" &&
+                integration.id === view.integrations.find((row) => row.kind === "github")?.id &&
+                aside}
               {integration.kind === "google" && setupAside}
               {notice === integration.kind && noticeAside}
               {browser === integration.kind && browserAside}
@@ -752,8 +836,9 @@ export function IntegrationsTab() {
                     ) : kind.kind === "github" ? (
                       <HostChip
                         host={{ host: INTEGRATIONS_SIGN_IN_HOST, name: kind.name }}
+                        {...(github ? { label: m.settingsForgeAddAnotherAccount() } : {})}
                         busy={starting || forges.flow?.host === INTEGRATIONS_SIGN_IN_HOST}
-                        onConnect={signIn}
+                        onConnect={github ? addAccount : signIn}
                       />
                     ) : kind.kind === "google" && googleNeedsSetup ? (
                       <button
@@ -992,270 +1077,6 @@ function ReturnPaste({ mac, id, name }: { mac: ViewMac; id: string; name: string
         </div>
       )}
     </form>
-  );
-}
-
-/**
- * "as octo · 2 actions", or what an MCP server runs: "npx -y @scope/notes ·
- * 3 actions"; a paused one says so first, and a sign-in through GitHub CLI
- * says so after who it is: "as octo · through GitHub CLI · 2 actions".
- */
-export function integrationRowSub(integration: IntegrationView, way?: "cli"): string {
-  const on = integration.actions.filter((action) => action.enabled).length;
-  const actions = m.settingsIntegrationsActionCount({ count: on });
-  const who = integration.account
-    ? m.settingsIntegrationsAs({ account: integration.account })
-    : null;
-  return [
-    integration.paused ? m.settingsIntegrationsPaused() : null,
-    // A server's row names its kind; a kind's public host listed among its servers (gitlab.com) needs none.
-    integration.host && !changeRequestHostAt(integration.host)?.publicHostIsServerRow
-      ? INTEGRATION_KIND_NAMES[integration.kind]
-      : null,
-    who,
-    way === "cli" ? FORGE_CLI_WORDS.through : null,
-    integration.runs,
-    actions,
-  ]
-    .filter(Boolean)
-    .join(" · ");
-}
-
-/** A row's dot and its words: a sign-in's for a kind that signs in, a connection's for an MCP server. */
-function integrationRowView(
-  integration: IntegrationView,
-  way?: "cli",
-): {
-  tone: StatusDotTone;
-  label: string;
-  reauth: boolean;
-  badge: string;
-  problem: string | null;
-} {
-  if (integration.kind !== "mcp") {
-    const row = forgeRowView({ name: integration.name, state: integration.health });
-    return {
-      ...row,
-      badge: m.settingsIntegrationsSignedIn(),
-      problem: row.reauth
-        ? way === "cli"
-          ? FORGE_CLI_WORDS.reauth
-          : FORGE_SECTION_WORDS.reauth
-        : null,
-    };
-  }
-  // A server whose sign-in ended signs in again from its row.
-  if (integration.signIn && integration.health === "needs_reauth") {
-    const signedOut = m.integrationsMcpNeedsSignIn();
-    return {
-      tone: "danger",
-      label: signedOut,
-      reauth: true,
-      badge: INTEGRATIONS_MCP_WORDS.connected,
-      problem: signedOut,
-    };
-  }
-  const problem = integration.health === "unavailable" ? m.settingsIntegrationsUnreachable() : null;
-  return {
-    tone:
-      integration.health === "ok" ? "ok" : integration.health === "unavailable" ? "danger" : "ring",
-    label: problem ?? INTEGRATIONS_MCP_WORDS.connected,
-    reauth: false,
-    badge: INTEGRATIONS_MCP_WORDS.connected,
-    problem,
-  };
-}
-
-function IntegrationRow({
-  integration,
-  client,
-  onClient,
-  clientChecking = false,
-  way,
-  open,
-  busy,
-  onToggle,
-  onSignIn,
-  onCheck,
-  onPause,
-  onRemove,
-  onEditCommand,
-}: {
-  integration: IntegrationView;
-  /** Google's client state, which outranks the row's health, and its one next step. */
-  client?: GoogleClientState | undefined;
-  onClient?: () => void;
-  /** The row's return check asks Google again after its Google Cloud step. */
-  clientChecking?: boolean;
-  /** The sign-in is GitHub CLI's: signed in again there, so the row offers Check now. */
-  way?: "cli" | undefined;
-  open: boolean;
-  busy: boolean;
-  onToggle: () => void;
-  onSignIn: () => void;
-  onCheck: () => void;
-  onPause: (paused: boolean) => void;
-  onRemove: () => void;
-  onEditCommand?: ((trigger: HTMLButtonElement) => void) | undefined;
-}) {
-  const row = integrationRowView(integration, way);
-  const menu = useRef<HTMLSpanElement>(null);
-  return (
-    <div
-      className="fm-forges-row"
-      data-integration-row={integration.id}
-      data-integration-state={integration.health}
-      // GitHub's row is the github.com sign-in's own row, marked as the forge rows are.
-      {...(integration.kind === "github" || integration.host
-        ? {
-            "data-forge-row": integration.host ?? INTEGRATIONS_SIGN_IN_HOST,
-            "data-forge-state": integration.health,
-          }
-        : {})}
-    >
-      <span className="fm-forges-dot">
-        <StatusDot
-          tone={
-            integration.paused ? "idle" : client && client.tone !== "quiet" ? client.tone : row.tone
-          }
-          label={
-            integration.paused
-              ? m.settingsIntegrationsPaused()
-              : client && client.tone !== "quiet"
-                ? client.words
-                : row.label
-          }
-          nativeTitle={
-            (!client || client.tone === "quiet") &&
-            row.label !== row.badge &&
-            !row.reauth &&
-            row.problem === null
-          }
-          focusable
-        />
-      </span>
-      <button
-        type="button"
-        className="fm-integrations-toggle"
-        data-integration-toggle={integration.id}
-        aria-expanded={open}
-        aria-label={
-          open
-            ? m.settingsIntegrationsRowExpanded({ name: integration.name })
-            : m.settingsIntegrationsRowCollapsed({ name: integration.name })
-        }
-        onClick={onToggle}
-      >
-        <span className="fm-forges-name">{integration.name}</span>
-        <svg
-          width="12"
-          height="12"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="1.5"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          aria-hidden="true"
-          style={{ transform: open ? "rotate(180deg)" : "none" }}
-        >
-          <path d="M6 9l6 6 6-6" />
-        </svg>
-      </button>
-      <span className="fm-forges-who">
-        {client ? (
-          <span className="fm-forges-state" data-tone={client.tone} data-integration-client="">
-            {client.words}
-          </span>
-        ) : row.problem ? (
-          <span className="fm-forges-state" data-tone="danger">
-            {row.problem}
-          </span>
-        ) : integration.paused ? (
-          <Badge tone="outline">{m.settingsIntegrationsPaused()}</Badge>
-        ) : (
-          <Badge tone="ok">{row.badge}</Badge>
-        )}
-        <span className="fm-forges-sub">{integrationRowSub(integration, way)}</span>
-      </span>
-      <span className="fm-forges-action">
-        {client && (
-          <Button
-            // A sign-in that left Drive out still works, so its step waits quietly.
-            variant={client.tone === "quiet" ? "secondary" : "primary"}
-            size="sm"
-            pending={busy || clientChecking}
-            pendingLabel={
-              clientChecking ? m.integrationsGoogleChecking() : m.settingsIntegrationsStarting()
-            }
-            data-integration-client-next={client.next}
-            onClick={onClient}
-          >
-            {googleNextWords(client.next)}
-          </Button>
-        )}
-        {!client && row.reauth && way === "cli" && (
-          <Button variant="primary" size="sm" onClick={onCheck}>
-            {m.settingsIntegrationsCheckNow()}
-          </Button>
-        )}
-        {!client && row.reauth && way !== "cli" && (
-          <Button
-            variant="primary"
-            size="sm"
-            pending={busy}
-            pendingLabel={m.settingsIntegrationsStarting()}
-            onClick={onSignIn}
-          >
-            {m.settingsIntegrationsSignInAgain()}
-          </Button>
-        )}
-      </span>
-      <span className="fm-forges-menu" ref={menu}>
-        <RowMenu
-          label={m.settingsIntegrationsActionsLabel({ name: integration.name })}
-          items={[
-            // Its on/off setting first, as a switch, then its action (design skill RowMenu, "Settings").
-            {
-              id: "pause",
-              label: m.settingsMenuPaused(),
-              checked: integration.paused === true,
-              detail: m.settingsIntegrationsPauseDetail(),
-              onSelect: () => onPause(!integration.paused),
-            },
-            { separator: true },
-            ...(integration.kind === "mcp" && integration.signIn
-              ? [{ id: "sign-in", label: m.settingsIntegrationsSignInAgain(), onSelect: onSignIn }]
-              : []),
-            { id: "check", label: m.settingsIntegrationsCheckNow(), onSelect: onCheck },
-            ...(onEditCommand
-              ? [
-                  {
-                    id: "edit-command",
-                    label: m.integrationsMcpEditCommand(),
-                    onSelect: () => {
-                      const trigger = menu.current?.querySelector<HTMLButtonElement>(
-                        'button[aria-haspopup="menu"]',
-                      );
-                      if (trigger) onEditCommand(trigger);
-                    },
-                  },
-                ]
-              : []),
-            { separator: true },
-            {
-              id: "remove",
-              label:
-                integration.kind === "mcp"
-                  ? INTEGRATIONS_MCP_WORDS.remove
-                  : m.settingsIntegrationsSignOutRemove(),
-              tone: "danger",
-              onSelect: onRemove,
-            },
-          ]}
-        />
-      </span>
-    </div>
   );
 }
 

@@ -3,18 +3,32 @@ import * as m from "@shared/i18n/messages.generated";
 import { useId, useState } from "react";
 import { Button, Input } from "../design";
 
+/** The element a row's Commit identity item opens: one per host and account. */
+export function identityAnchor(host: string, account?: string | null): string {
+  return `commit-identity-${host}${account ? `:${account}` : ""}`;
+}
+
 export function CommitIdentity({
   connection,
   deviceId,
+  account,
 }: {
-  connection: Pick<ForgeSignInView, "host" | "commitIdentity" | "identityRevision">;
+  connection: Pick<
+    ForgeSignInView,
+    "host" | "commitIdentity" | "identityRevision" | "suggestedIdentity"
+  >;
   deviceId?: string;
+  /** The account this identity is saved for; absent for the default account. */
+  account?: string | null;
 }) {
   const id = useId();
   const saved = connection.commitIdentity;
   const pair = saved && saved !== "unreadable" ? saved : null;
-  const [name, setName] = useState(pair?.name ?? "");
-  const [email, setEmail] = useState(pair?.email ?? "");
+  // An account with no identity yet offers GitHub's private address, which no
+  // commit can use to expose the person's real one; one Save keeps it.
+  const suggested = pair ? null : (connection.suggestedIdentity ?? null);
+  const [name, setName] = useState(pair?.name ?? suggested?.name ?? "");
+  const [email, setEmail] = useState(pair?.email ?? suggested?.email ?? "");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(false);
   const revision = connection.identityRevision;
@@ -24,7 +38,13 @@ export function CommitIdentity({
     setBusy(true);
     setError(false);
     try {
-      await window.infinitary.forges.setCommitIdentity(connection.host, value, revision, deviceId);
+      await window.infinitary.forges.setCommitIdentity(
+        connection.host,
+        value,
+        revision,
+        deviceId,
+        account ?? undefined,
+      );
       setName(value?.name ?? "");
       setEmail(value?.email ?? "");
     } catch {
@@ -34,7 +54,11 @@ export function CommitIdentity({
     }
   };
   return (
-    <details className="fm-connect-aside fm-forges-aside" data-commit-identity={connection.host}>
+    <details
+      className="fm-connect-aside fm-forges-aside"
+      id={identityAnchor(connection.host, account)}
+      data-commit-identity={`${connection.host}${account ? `:${account}` : ""}`}
+    >
       <summary data-commit-identity-summary="">
         {m.settingsForgeCommitIdentitySummary({
           identity:
@@ -88,6 +112,11 @@ export function CommitIdentity({
             </Button>
           )}
         </div>
+        {suggested && (
+          <p style={{ fontSize: "var(--text-sm)", color: "var(--fg-3)" }}>
+            {m.settingsForgeSuggestedIdentity()}
+          </p>
+        )}
         {error && <p role="alert">{m.settingsForgeCommitSaveFailed()}</p>}
       </form>
     </details>

@@ -718,6 +718,7 @@
 "cardFilesSavedAll" = "حُفظ في التنزيلات في المجلد %1$@";
 "cardFilesShowAll" = "عرض الكل";
 "cardFilesShowFewer" = "عرض أقل";
+"cardForgeOtherAccount" = "يسجّل %1$@ دخول الحساب المفتوح في متصفحك، لذا بدّل إلى الحساب الذي تريده هناك قبل كتابة الرمز.";
 "cardHeadingAfter" = "بعد";
 "cardHeadingBefore" = "قبل";
 "cardHeadingWhatChanged" = "ما الذي تغيّر";
@@ -4328,6 +4329,7 @@
 "settingsFontReading" = "خط القراءة";
 "settingsFontReadingDescription" = "ما يكتبه الطاقم على البطاقات.";
 "settingsFontSameAsApp" = "مثل خط التطبيق";
+"settingsForgeAddAnotherAccount" = "إضافة حساب آخر";
 "settingsForgeBrowserGitlabAdd" = "إضافة تطبيق جديد";
 "settingsForgeBrowserGitlabApplicationId" = "معرّف التطبيق";
 "settingsForgeBrowserGitlabConfidential" = "سري";
@@ -4348,16 +4350,19 @@
 "settingsForgeCodeExpired" = "انتهت صلاحية الرمز.";
 "settingsForgeCommitDefault" = "استخدام إعدادات Git";
 "settingsForgeCommitEmail" = "البريد الإلكتروني";
+"settingsForgeCommitIdentityMenu" = "هوية الالتزامات";
 "settingsForgeCommitIdentitySummary" = "هوية الالتزام: %1$@";
 "settingsForgeCommitSaveFailed" = "تعذر حفظ هوية الالتزام.";
 "settingsForgeCommitUnreadable" = "تعذرت قراءة الهوية المحفوظة";
 "settingsForgeConnecting" = "جارٍ الاتصال...";
+"settingsForgeDefaultAccount" = "افتراضي";
 "settingsForgeDeviceRole" = "يستنسخ عمله ويدفعه بنفسه";
 "settingsForgeKeyDataCenterScopes" = "امنح الرمز صلاحيتي Project read وRepository write.";
 "settingsForgeKeyNotDataCenter" = "لم يستجب %1$@ كما يستجيب Bitbucket Data Center 8.19 أو أحدث. تحقّق من العنوان.";
 "settingsForgeMakeKey" = "إنشاء مفتاح على %1$@";
 "settingsForgeNewCode" = "الحصول على رمز جديد";
 "settingsForgeNotSignedIn" = "غير مسجّل الدخول إلى %1$@";
+"settingsForgeOtherAccountNotice" = "يسجّل GitHub دخول الحساب المفتوح في المتصفح. بدّل إلى الحساب الذي تريده هناك قبل كتابة الرمز.";
 "settingsForgeRowActions" = "إجراءات %1$@ %2$@";
 "settingsForgeServerOn" = "%1$@ %2$@";
 "settingsForgeSignIn" = "تسجيل الدخول";
@@ -4370,9 +4375,11 @@
 "settingsForgeSignedInChecking" = "مسجّل الدخول · جارٍ التحقق";
 "settingsForgeSignedInUnreachable" = "مسجّل الدخول · تعذّر الوصول إلى %1$@";
 "settingsForgeStarting" = "جارٍ البدء...";
+"settingsForgeSuggestedIdentity" = "البريد الخاص في GitHub يبقي عنوانك الحقيقي خارج الالتزامات.";
 "settingsForgeThisMacRole" = "هذا الحاسوب · يفتح طلبات السحب ويفحصها ويدمجها";
 "settingsForgeTryAgain" = "المحاولة مجددًا";
 "settingsForgeUnreachable" = "تعذّر الوصول إلى %1$@ - حاول مجددًا.";
+"settingsForgeUseAsDefault" = "استخدامه كافتراضي";
 "settingsGeneralCustomApi" = "واجهة API مخصصة";
 "settingsGeneralDictation" = "الإملاء";
 "settingsGeneralDictationDescription" = "اضغط المفتاح أو اضغط عليه مطولًا لتتحدث بدل الكتابة، ويُحوَّل كلامك إلى نص على %1$@. الإيقاف يترك المفتاح والميكروفون للتطبيقات الأخرى.";

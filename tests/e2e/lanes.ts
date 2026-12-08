@@ -100,6 +100,7 @@ export const APPLICATION_SUITES = [
   "focus-recovery.spec.ts",
   "forge-seam.spec.ts",
   "forge-signin.spec.ts",
+  "github-accounts.spec.ts",
   "frame-focus.spec.ts",
   "frame-scrollbar-threshold.spec.ts",
   "gitlab-delivery.spec.ts",

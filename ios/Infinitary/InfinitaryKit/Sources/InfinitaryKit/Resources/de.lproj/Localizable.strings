@@ -718,6 +718,7 @@
 "cardFilesSavedAll" = "in „Downloads“ im Ordner %1$@ gesichert";
 "cardFilesShowAll" = "Alle anzeigen";
 "cardFilesShowFewer" = "Weniger anzeigen";
+"cardForgeOtherAccount" = "%1$@ meldet das Konto an, das in deinem Browser geöffnet ist. Wechsle dort zum gewünschten Konto, bevor du den Code eingibst.";
 "cardHeadingAfter" = "Nachher";
 "cardHeadingBefore" = "Vorher";
 "cardHeadingWhatChanged" = "Was sich geändert hat";
@@ -4328,6 +4329,7 @@
 "settingsFontReading" = "Leseschrift";
 "settingsFontReadingDescription" = "Was die Crew auf Karten schreibt.";
 "settingsFontSameAsApp" = "Wie die App-Schrift";
+"settingsForgeAddAnotherAccount" = "Weiteres Konto hinzufügen";
 "settingsForgeBrowserGitlabAdd" = "Neue Anwendung hinzufügen";
 "settingsForgeBrowserGitlabApplicationId" = "Anwendungs-ID";
 "settingsForgeBrowserGitlabConfidential" = "Vertraulich";
@@ -4348,16 +4350,19 @@
 "settingsForgeCodeExpired" = "Der Code ist abgelaufen.";
 "settingsForgeCommitDefault" = "Git-Einstellungen verwenden";
 "settingsForgeCommitEmail" = "E-Mail";
+"settingsForgeCommitIdentityMenu" = "Commit-Identität";
 "settingsForgeCommitIdentitySummary" = "Commit-Identität: %1$@";
 "settingsForgeCommitSaveFailed" = "Die Commit-Identität konnte nicht gespeichert werden.";
 "settingsForgeCommitUnreadable" = "Gespeicherte Identität nicht lesbar";
 "settingsForgeConnecting" = "Wird verbunden ...";
+"settingsForgeDefaultAccount" = "Standard";
 "settingsForgeDeviceRole" = "klont und pusht seine eigene Arbeit";
 "settingsForgeKeyDataCenterScopes" = "Gib dem Token die Berechtigungen Project read und Repository write.";
 "settingsForgeKeyNotDataCenter" = "%1$@ hat nicht wie Bitbucket Data Center 8.19 oder neuer geantwortet. Prüf die Adresse.";
 "settingsForgeMakeKey" = "Einen Schlüssel auf %1$@ erstellen";
 "settingsForgeNewCode" = "Neuen Code holen";
 "settingsForgeNotSignedIn" = "nicht bei %1$@ angemeldet";
+"settingsForgeOtherAccountNotice" = "GitHub meldet das Konto an, das im Browser geöffnet ist. Wechsle dort vor der Eingabe des Codes zum gewünschten Konto.";
 "settingsForgeRowActions" = "Aktionen für %1$@ %2$@";
 "settingsForgeServerOn" = "%1$@ %2$@";
 "settingsForgeSignIn" = "Anmelden";
@@ -4370,9 +4375,11 @@
 "settingsForgeSignedInChecking" = "angemeldet · wird geprüft";
 "settingsForgeSignedInUnreachable" = "angemeldet · %1$@ nicht erreichbar";
 "settingsForgeStarting" = "Wird gestartet ...";
+"settingsForgeSuggestedIdentity" = "GitHubs private Adresse hält deine echte Adresse aus Commits heraus.";
 "settingsForgeThisMacRole" = "dieser Computer · öffnet, prüft und führt Pull Requests zusammen";
 "settingsForgeTryAgain" = "Erneut versuchen";
 "settingsForgeUnreachable" = "%1$@ war nicht erreichbar – versuch es erneut.";
+"settingsForgeUseAsDefault" = "Als Standard verwenden";
 "settingsGeneralCustomApi" = "Eigene API";
 "settingsGeneralDictation" = "Diktat";
 "settingsGeneralDictationDescription" = "Drück oder halte die Taste, um zu sprechen statt zu tippen, transkribiert auf %1$@. Aus überlässt die Taste und das Mikrofon anderen Apps.";

@@ -1,7 +1,7 @@
 import { COMPUTER, HERE } from "@shared/deviceNames";
 import { noSignInsStartRefusal, updateStartRefusal } from "@shared/deviceSetup";
 import { noNewWorkStartRefusal } from "@shared/deviceUpdateNudge";
-import { forgeSignInCardId } from "@shared/forges";
+import { forgeSignInCardId, forgeSignInGateRef } from "@shared/forges";
 import { LOCAL_MACHINE_ID } from "../session/session";
 import type { TaskRecord } from "../storage/taskRecords";
 import { ForgeAuthRequiredError } from "../workspace/forgeAuth";
@@ -129,12 +129,13 @@ export class StartSettle {
         kind: "held",
         gate: {
           kind: "captain",
-          ref: `forge-sign-in:${host}`,
+          ref: forgeSignInGateRef(host),
           reason: `waiting for ${place} sign-in`,
         },
       });
       this.core.cards.hostCards.addForgeSignInCard(forgeSignInCardId(host), host, place, 0, {
         reauth: false,
+        otherAccounts: (this.core.options.forgeAccountCount?.(host) ?? 0) > 1,
       });
     }
     this.core.cards.scheduleBroadcast();
