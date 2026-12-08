@@ -126,6 +126,9 @@ export function signInActionHandlers(
       if (deviceId)
         throw new Error("Another computer's GitHub accounts are chosen on that computer.");
       services.forges.setDefaultAccount(host, account);
+      // A project the facts left on the old default is read again
+      // (`docs/forge.md`, "The project's account").
+      await services.forgeRefreshAccounts(host);
       return services.forges.view();
     },
     "inf:forges:sign-out": async (host, deviceId, account) => {

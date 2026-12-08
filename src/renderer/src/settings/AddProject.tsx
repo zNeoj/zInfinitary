@@ -1,9 +1,9 @@
 import { forgeOf } from "@shared/forge";
-import type { ForgeProject, ForgesView } from "@shared/forges";
+import type { ForgeProject, ForgeProjectListing, ForgesView } from "@shared/forges";
 import { formatList } from "@shared/i18n/format";
 import * as m from "@shared/i18n/messages.generated";
 import type { ProjectAccountRef, RepoSetupSpec, RepoView } from "@shared/repos";
-import { useEffect, useId, useState } from "react";
+import { useEffect, useId, useMemo, useState } from "react";
 import { mainMessageRefusal } from "../app/composer";
 import { useCommandKeys } from "../app/keyHints";
 import { useShellStore } from "../app/store";
@@ -66,9 +66,19 @@ export function AddProject({
   const [name, setName] = useState("");
   const [link, setLink] = useState("");
   const [search, setSearch] = useState("");
-  const [projects, setProjects] = useState<ForgeProject[]>([]);
-  // False when the host's listing stopped at its page budget: some projects were not read.
-  const [complete, setComplete] = useState(true);
+  // Each account's own listing, in the order the host's rows are: a person adds
+  // a project from the account they mean, and that account signs the clone in
+  // (`docs/forge.md`, "The project's account"). An account whose read failed
+  // keeps its own line, so the others still list theirs.
+  const [listings, setListings] = useState<
+    {
+      account: string | null;
+      login: string | null;
+      projects: ForgeProject[];
+      complete: boolean;
+      failed?: boolean;
+    }[]
+  >([]);
   const [loading, setLoading] = useState(false);
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -78,20 +88,24 @@ export function AddProject({
   const [taskKey, setTaskKey] = useState("");
   const [accountChoices, setAccountChoices] = useState<ProjectAccountChoice[]>([]);
   const [homeTakesChoices, setHomeTakesChoices] = useState(false);
+  // A home from before accounts lists with its default account and takes none.
+  const [homeTakesAccounts, setHomeTakesAccounts] = useState(false);
   useEffect(() => {
-    if (!there || into) return;
+    if (into) return;
     let live = true;
     void window.infinitary.app
       .healthcheck()
       .then((home) => {
-        if (live)
+        if (live) {
           setHomeTakesChoices(home.changes?.includes("project-setup-account-choices") ?? false);
+          setHomeTakesAccounts(home.changes?.includes("project-forge-account") ?? false);
+        }
       })
       .catch(() => {});
     return () => {
       live = false;
     };
-  }, [there, into]);
+  }, [into]);
   const offersChoices = !into && (!there || homeTakesChoices);
   useEffect(() => {
     const refresh = () =>
@@ -114,34 +128,40 @@ export function AddProject({
   }, []);
   const host = forges?.hosts.find((entry) => entry.host === mode);
   const signedIn = !!forges?.signIns.some((entry) => entry.host === mode);
+  const accounts = useMemo(
+    () => forges?.signIns.filter((row) => row.host === mode) ?? [],
+    [forges, mode],
+  );
   useEffect(() => {
     let live = true;
-    setProjects([]);
-    setComplete(true);
+    setListings([]);
     if (!host || !signedIn) {
       setLoading(false);
       return;
     }
     setLoading(true);
-    void window.infinitary.forges
-      .projects(host.host)
-      .then(
-        (listing) => {
-          if (!live) return;
-          setProjects(listing.projects);
-          setComplete(listing.complete);
-        },
-        (caught) => {
-          if (live) setError(caught instanceof Error ? caught.message : String(caught));
-        },
-      )
-      .finally(() => {
-        if (live) setLoading(false);
-      });
+    void Promise.all(
+      accounts.map(async (row) => {
+        const account = row.account ?? row.login ?? null;
+        const login = row.login ?? account;
+        try {
+          const listing: ForgeProjectListing = await window.infinitary.forges.projects(
+            host.host,
+            homeTakesAccounts && account ? account : undefined,
+          );
+          return { account, login, ...listing };
+        } catch {
+          return { account, login, projects: [], complete: false, failed: true };
+        }
+      }),
+    ).then((read) => {
+      if (live) setListings(read);
+      if (live) setLoading(false);
+    });
     return () => {
       live = false;
     };
-  }, [host, signedIn]);
+  }, [host, signedIn, accounts, homeTakesAccounts]);
   const chooseMode = (next: string | null) => {
     setMode(next);
     setError(null);
@@ -470,80 +490,108 @@ export function AddProject({
                 )}
                 {signedIn && (
                   <div>
-                    <p>{m.settingsAddProjectYourRepos({ host: host.name })}</p>
-                    <Input
-                      aria-label={m.settingsAddProjectFind()}
-                      placeholder={m.settingsAddProjectFind()}
-                      value={search}
-                      onChange={(event) => setSearch(event.target.value)}
-                    />
-                    {loading && <p role="status">{m.settingsAddProjectReading()}</p>}
-                    {projects
-                      .filter((project) =>
-                        project.fullName.toLowerCase().includes(search.toLowerCase()),
-                      )
-                      .map((project) => {
-                        const added = repos.some(
-                          (repo) =>
-                            repo.kind !== "personal" &&
-                            forgeOf(repo.origin).host === host.host &&
-                            `${forgeOf(repo.origin).owner}/${forgeOf(repo.origin).name}`.toLowerCase() ===
-                              project.fullName.toLowerCase(),
-                        );
-                        return (
-                          <div
-                            key={project.fullName}
-                            style={{
-                              display: "flex",
-                              justifyContent: "space-between",
-                              alignItems: "center",
-                              gap: "var(--space-2)",
-                              padding: "var(--space-2) 0",
-                              borderBottom: "1px solid var(--line-1)",
-                            }}
-                          >
-                            <span
-                              style={{ fontFamily: "var(--font-mono)", overflowWrap: "anywhere" }}
-                            >
-                              {project.fullName}
-                              {project.private && (
-                                <span
-                                  style={{ color: "var(--fg-3)", fontFamily: "var(--font-ui)" }}
-                                >
-                                  {" "}
-                                  {m.settingsAddProjectPrivate()}
-                                </span>
-                              )}
-                            </span>
-                            {added ? (
-                              <span style={{ color: "var(--fg-3)" }}>
-                                {m.settingsAddProjectAddedMark()}
-                              </span>
-                            ) : (
-                              <Button
-                                variant="secondary"
-                                size="sm"
-                                disabled={!!busy}
-                                onClick={() =>
-                                  void add(
-                                    { kind: "clone", origin: project.cloneUrl },
-                                    project.fullName,
-                                  )
-                                }
+                    {listings.map((read) => (
+                      <div
+                        key={read.account ?? host.host}
+                        data-add-project-account={read.account ?? ""}
+                      >
+                        <p>
+                          {read.login
+                            ? m.settingsAddProjectAccountRepos({ account: read.login })
+                            : m.settingsAddProjectYourRepos({ host: host.name })}
+                        </p>
+                        <Input
+                          aria-label={m.settingsAddProjectFind()}
+                          placeholder={m.settingsAddProjectFind()}
+                          value={search}
+                          onChange={(event) => setSearch(event.target.value)}
+                        />
+                        {read.failed && (
+                          <p data-add-project-account-failed="" style={{ color: "var(--fg-3)" }}>
+                            {m.settingsAddProjectAccountListFailed({
+                              account: read.login ?? host.name,
+                            })}
+                          </p>
+                        )}
+                        {read.projects
+                          .filter((project) =>
+                            project.fullName.toLowerCase().includes(search.toLowerCase()),
+                          )
+                          .map((project) => {
+                            const added = repos.some(
+                              (repo) =>
+                                repo.kind !== "personal" &&
+                                forgeOf(repo.origin).host === host.host &&
+                                `${forgeOf(repo.origin).owner}/${forgeOf(repo.origin).name}`.toLowerCase() ===
+                                  project.fullName.toLowerCase(),
+                            );
+                            return (
+                              <div
+                                key={project.fullName}
+                                style={{
+                                  display: "flex",
+                                  justifyContent: "space-between",
+                                  alignItems: "center",
+                                  gap: "var(--space-2)",
+                                  padding: "var(--space-2) 0",
+                                  borderBottom: "1px solid var(--line-1)",
+                                }}
                               >
-                                {busy === project.fullName
-                                  ? m.settingsAddProjectAdding()
-                                  : m.settingsAddProjectAdd()}
-                              </Button>
-                            )}
-                          </div>
-                        );
-                      })}
-                    {!loading && !complete && (
-                      <p data-add-project-not-all-listed="" style={{ color: "var(--fg-3)" }}>
-                        {notAllListedWords(host.name)}
-                      </p>
-                    )}
+                                <span
+                                  style={{
+                                    fontFamily: "var(--font-mono)",
+                                    overflowWrap: "anywhere",
+                                  }}
+                                >
+                                  {project.fullName}
+                                  {project.private && (
+                                    <span
+                                      style={{
+                                        color: "var(--fg-3)",
+                                        fontFamily: "var(--font-ui)",
+                                      }}
+                                    >
+                                      {" "}
+                                      {m.settingsAddProjectPrivate()}
+                                    </span>
+                                  )}
+                                </span>
+                                {added ? (
+                                  <span style={{ color: "var(--fg-3)" }}>
+                                    {m.settingsAddProjectAddedMark()}
+                                  </span>
+                                ) : (
+                                  <Button
+                                    variant="secondary"
+                                    size="sm"
+                                    disabled={!!busy}
+                                    onClick={() =>
+                                      void add(
+                                        {
+                                          kind: "clone",
+                                          origin: project.cloneUrl,
+                                          ...(read.account ? { account: read.account } : {}),
+                                        },
+                                        project.fullName,
+                                      )
+                                    }
+                                  >
+                                    {busy === project.fullName
+                                      ? m.settingsAddProjectAdding()
+                                      : m.settingsAddProjectAdd()}
+                                  </Button>
+                                )}
+                              </div>
+                            );
+                          })}
+                        {!loading && !read.complete && (
+                          <p data-add-project-not-all-listed="" style={{ color: "var(--fg-3)" }}>
+                            {notAllListedWords(host.name)}
+                          </p>
+                        )}
+                      </div>
+                    ))}
+                    {loading && <p role="status">{m.settingsAddProjectReading()}</p>}
                   </div>
                 )}
                 <form

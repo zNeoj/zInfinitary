@@ -16,6 +16,7 @@ import {
 import { computerCleanupStaysOn } from "./computerCleanupMigration";
 import { addOriginalCaptainText } from "./correctionMigrations";
 import type { AppDatabase } from "./db";
+import { addForgeAccountColumn } from "./forgeAccountMigration";
 import {
   addCrewResponses,
   addProviderRefusals,
@@ -1683,6 +1684,9 @@ export const MIGRATIONS: readonly Migration[] = [
   // branch. RepoRegistry is the only writer; no published view reads it.
   // Dropping the column reverses it.
   (db) => addColumn(db, "repos", "working_branch", "TEXT"),
+  // A project's GitHub account (docs/forge.md, "The project's account"); its
+  // own comment says what and how to undo it.
+  addForgeAccountColumn,
 ];
 
 export function addPluginKind(db: AppDatabase): void {

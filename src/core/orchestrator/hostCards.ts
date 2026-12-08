@@ -734,6 +734,47 @@ export function forgeSignInCard(
 }
 
 /**
+ * The card for a project whose own account was refused on its repository
+ * (`docs/forge.md`, "The project's account"): the host's refusal, the
+ * project and the account, and the two ways out - sign in again with that
+ * account, or choose another account for the project. Nothing is retried
+ * with another account, so the card says so. A card per account and project,
+ * taken down once that account answers again.
+ */
+export function projectAccountCard(input: {
+  id: string;
+  host: string;
+  name: string;
+  project: string;
+  account: string | null;
+}): HostCard {
+  const shown = input.account ? `${input.name} · ${input.account}` : input.name;
+  return hostCard({
+    id: input.id,
+    title: m.cardProjectAccountTitle({ account: shown, project: input.project }),
+    meta: shown,
+    body: `<p>${m.cardProjectAccountBody({
+      host: input.name,
+      account: input.account ?? input.name,
+      project: input.project,
+    })}</p><p>${m.cardProjectAccountChooseHint()}</p><p>${m.cardProjectAccountNoRetry()}</p>`,
+    actions: [
+      {
+        id: "sign-in",
+        label: m.cardProjectAccountSignIn(),
+        variant: "primary",
+        effect: { kind: "open", target: "projects", signIn: input.host },
+      },
+      {
+        id: "choose-account",
+        label: m.cardProjectAccountChoose(),
+        effect: { kind: "open", target: "projects" },
+      },
+    ],
+  });
+}
+
+/**
  * The Firstmate's own quiet card (P4 extension): informational only - the
  * orchestrator is steer-only, so there is no interrupt to offer.
  */

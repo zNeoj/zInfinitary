@@ -373,12 +373,14 @@ export const signInChannels = {
     request: z.tuple([z.string().min(1).max(253)]),
     response: z.array(forgeProjectSchema),
   },
-  // The same listing, saying whether it read every project.
+  // The same listing, saying whether it read every project; `account` lists
+  // what one account of the host can see (`docs/forge.md`, "The project's
+  // account"). A view sends it only to a home that lists the change.
   "inf:forges:projects-listed": {
     effect: "read",
     surface: "core",
     reach: "views",
-    request: z.tuple([z.string().min(1).max(253)]),
+    request: z.tuple([z.string().min(1).max(253), z.string().min(1).max(100).optional()]),
     response: forgeProjectListingSchema,
   },
   "inf:forges:sign-in": {

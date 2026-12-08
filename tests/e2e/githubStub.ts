@@ -199,6 +199,15 @@ export async function startGitHubStub(
     };
   };
   let projects = [{ fullName: "octo/meterlab", private: true, updatedAt: "2026-09-20T10:00:00Z" }];
+  /**
+   * Repositories only one account can see, and repositories no account can
+   * (`restrictRepository`, `denyRepository`): two accounts on one host, and
+   * one of them refused on a project's own repository.
+   */
+  const restricted = new Map<string, string>();
+  const denied = new Set<string>();
+  /** Every request with the account its token signs in, for a test that reads who asked. */
+  const calls: { method: string; path: string; login: string }[] = [];
   let headOf: ((branch: string) => string) | null = null;
   let onMergeRequest: () => void = () => {};
   let onPutIn: (sha: string) => void = () => {};
@@ -270,7 +279,17 @@ export async function startGitHubStub(
           .replace(/^\/api\/graphql$/, "/graphql");
         const enterprise = /^\/api\/v3(?=\/)/.test(url.pathname);
         const method = req.method ?? "GET";
+        const auth = req.headers.authorization ?? "";
         log.push(`${method} ${url.pathname}`);
+        const login =
+          auth.slice("Bearer ".length) === GITHUB_STUB_SECOND_KEY ? STUB_SECOND_LOGIN : STUB_LOGIN;
+        calls.push({ method, path: url.pathname, login });
+        /** GitHub's 404 for a repository this sign-in may not see. */
+        const hidden = (fullName: string) => {
+          if (denied.has(fullName)) return true;
+          const owner = restricted.get(fullName);
+          return owner !== undefined && owner !== login;
+        };
         const send = (status: number, json: unknown) => {
           res.writeHead(status, { "content-type": "application/json" });
           res.end(JSON.stringify(json));
@@ -358,7 +377,6 @@ export async function startGitHubStub(
           return;
         }
         // The REST API: every call carries the app's sign-in as a bearer.
-        const auth = req.headers.authorization ?? "";
         if (!auth.startsWith("Bearer ") || rejected || ended.has(auth.slice("Bearer ".length))) {
           send(401, { message: STUB_BAD_CREDENTIALS });
           return;
@@ -397,23 +415,21 @@ export async function startGitHubStub(
           // One token is one person: the second token signs in as another
           // account, so two accounts can be on file at once. Any other token
           // the test approves is octo, as it always was.
-          const login =
-            auth.slice("Bearer ".length) === GITHUB_STUB_SECOND_KEY
-              ? STUB_SECOND_LOGIN
-              : STUB_LOGIN;
           send(200, { login, id: STUB_USER_IDS[login] ?? STUB_USER_IDS[STUB_LOGIN] });
           return;
         }
         if (method === "GET" && path === "/user/repos") {
           send(
             200,
-            projects.map((project) => ({
-              full_name: project.fullName,
-              clone_url: `https://${webHost}/${project.fullName}.git`,
-              html_url: `https://${webHost}/${project.fullName}`,
-              updated_at: project.updatedAt ?? null,
-              private: project.private === true,
-            })),
+            projects
+              .filter((project) => !hidden(project.fullName))
+              .map((project) => ({
+                full_name: project.fullName,
+                clone_url: `https://${webHost}/${project.fullName}.git`,
+                html_url: `https://${webHost}/${project.fullName}`,
+                updated_at: project.updatedAt ?? null,
+                private: project.private === true,
+              })),
           );
           return;
         }
@@ -557,6 +573,11 @@ export async function startGitHubStub(
           return;
         }
         const [, owner, name, rest = ""] = repo as unknown as [string, string, string, string?];
+        // A repository this sign-in may not see answers as GitHub's gone one.
+        if (hidden(`${owner}/${name}`)) {
+          send(404, { message: "Not Found" });
+          return;
+        }
         if (
           method === "GET" &&
           rest === "/actions/runs" &&
@@ -915,7 +936,12 @@ export async function startGitHubStub(
             send(422, { message: `No commits between main and ${branch}` });
             return;
           }
-          const pull: StubPull = { number: nextNumber++, branch, title: body.title ?? "" };
+          const pull: StubPull = {
+            number: nextNumber++,
+            branch,
+            title: body.title ?? "",
+            author: login,
+          };
           if (body.body !== undefined) pull.body = body.body;
           if (openedChecks) pull.checks = openedChecks;
           if (openedFiles) pull.files = [...openedFiles];
@@ -1491,6 +1517,13 @@ export async function startGitHubStub(
         device = { ...device, mode: "expired" };
       },
     },
+    restrictRepository: (fullName, login) => {
+      restricted.set(fullName, login);
+    },
+    denyRepository: (fullName) => {
+      denied.add(fullName);
+    },
+    calls: () => calls.map((call) => ({ ...call })),
     setProjects: (next) => {
       projects = next.map((project) => ({
         fullName: project.fullName,
@@ -1519,6 +1552,7 @@ export async function startGitHubStub(
         merged: pull.merged === true,
         closed: pull.closed === true,
         draft: pull.draft === true,
+        ...(pull.author ? { author: pull.author } : {}),
       })),
     setOpenedChecks: (runs) => {
       openedChecks = runs;
@@ -1571,6 +1605,31 @@ export function seedGitHubSignIn(
   writeFileSync(
     file,
     `${JSON.stringify({ token, scopes: ["repo"], login: STUB_LOGIN, createdAt: 1, ...server })}\n`,
+    { mode: 0o600 },
+  );
+}
+
+/**
+ * The second GitHub account already signed in beside the default one, where
+ * the app keeps another account (`userData/forges/<host>/accounts/<login>/`):
+ * for the specs whose subject is which account a project's changes use
+ * (`docs/forge.md`, "The project's account").
+ */
+export function seedSecondGitHubSignIn(userDataDir: string, host = "github.com"): void {
+  const accounts = join(userDataDir, "forges", host, "accounts");
+  mkdirSync(accounts, { recursive: true, mode: 0o700 });
+  const dir = join(accounts, STUB_SECOND_LOGIN);
+  mkdirSync(dir, { recursive: true, mode: 0o700 });
+  writeFileSync(
+    join(dir, "sign-in.json"),
+    `${JSON.stringify({
+      token: GITHUB_STUB_SECOND_KEY,
+      scopes: ["repo"],
+      login: STUB_SECOND_LOGIN,
+      createdAt: 2,
+      ...(host === "github.com" ? {} : { kind: "github", gitUser: "x-access-token" }),
+    })}
+`,
     { mode: 0o600 },
   );
 }

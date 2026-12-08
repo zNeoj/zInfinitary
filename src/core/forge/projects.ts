@@ -25,6 +25,12 @@ export type RemoteHost = {
   name: string;
   signedIn: boolean;
   login: string | null;
+  /**
+   * The account this row reads the host as (`docs/forge.md`, "The project's
+   * account"): one row per account, so a listing says whose projects they
+   * are.
+   */
+  account?: string | null;
   list: () => Promise<{ projects: ForgeProject[]; complete: boolean }>;
   /** One project by its exact owner/name, or null; absent where the host cannot. */
   find?: (fullName: string) => Promise<ForgeProject | null>;
@@ -126,7 +132,8 @@ export async function remoteProjectsText(input: {
         // The listing above still stands; a failed lookup is a miss, not an error.
       }
     }
-    const who = host.login ? `, signed in as ${host.login}` : "";
+    const named = host.login ?? host.account;
+    const who = named ? `, signed in as ${named}` : "";
     const searched = `searched ${projects.length} ${projects.length === 1 ? "project" : "projects"}${
       complete ? "" : `, ${LISTING_CUT_SHORT}`
     }`;

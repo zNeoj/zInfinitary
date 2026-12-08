@@ -12,6 +12,7 @@ import {
 } from "@shared/contributorDisclosure";
 import { DECISION_CARDS, DECISION_CARDS_WORDS, decisionCardsOf } from "@shared/decisionCards";
 import { hasChangeRequests } from "@shared/forge";
+import type { ForgesView } from "@shared/forges";
 import * as m from "@shared/i18n/messages.generated";
 import {
   hostTakesBatches,
@@ -578,6 +579,7 @@ function RepositorySettings({
     <>
       {!personal && <FileSettingsWaiting repo={repo} />}
       {!personal && <WorkingBranchField repo={repo} onPatch={onPatch} />}
+      {!personal && <ForgeAccountRow repo={repo} onPatch={onPatch} />}
       <PolicyRow
         // The personal workspace is a workspace kind, not a posture, so
         // its first row is not a Delivery at all - naming it one is the
@@ -844,6 +846,113 @@ function RepositorySettings({
       )}
       <RemoveProject repo={repo} onRemoved={() => actions.onRemoved(repo.id)} />
     </>
+  );
+}
+
+/**
+ * A project's account where it lives (`docs/forge.md`, "The project's
+ * account"): the account its pull requests, checks, merges, Actions and
+ * GitHub tools go through. It shows once that host holds more than one
+ * account, and the line under its title says why the app named the account
+ * it did, so a tie that fell to the default reads as one.
+ */
+function ForgeAccountRow({
+  repo,
+  onPatch,
+}: {
+  repo: RepoView;
+  onPatch: (changes: RepoPolicyPatch) => void;
+}) {
+  const [forges, setForges] = useState<ForgesView | null>(null);
+  // A home from before accounts has one account per host and takes no
+  // account for a project, so this row stays away there.
+  const [homeTakesAccounts, setHomeTakesAccounts] = useState(false);
+  useEffect(() => {
+    let live = true;
+    void window.infinitary.app
+      .healthcheck()
+      .then((home) => {
+        if (live) setHomeTakesAccounts(home.changes?.includes("project-forge-account") ?? false);
+      })
+      .catch(() => undefined);
+    void window.infinitary.forges
+      .list()
+      .then((view) => {
+        if (live) setForges(view);
+      })
+      .catch(() => undefined);
+    const off = window.infinitary.forges.onChange(setForges);
+    return () => {
+      live = false;
+      off();
+    };
+  }, []);
+  const host = repo.host;
+  if (!homeTakesAccounts) return null;
+  if (!host?.name || host.kind === "git") return null;
+  // Until the host's accounts are read, no row: the page would otherwise call
+  // a saved account signed out before it knows what is signed in.
+  if (!forges) return null;
+  const rows = forges.signIns.filter((row) => row.host === host.name);
+  const name = rows.find((row) => row.name)?.name || host.name;
+  const saved = repo.forgeAccount;
+  const logins = rows.flatMap((row) => {
+    const login = row.login ?? row.account;
+    return login ? [login] : [];
+  });
+  // A project keeps the account it was given. When that sign-in is gone the
+  // row stays, so the person can choose another instead of meeting a
+  // sign-in failure with nowhere to go (`docs/forge.md`, "The project's
+  // account").
+  const savedLogin = saved?.login ?? null;
+  const signedOut = savedLogin !== null && !logins.includes(savedLogin);
+  if (rows.length < 2 && !signedOut) return null;
+  const why = signedOut
+    ? m.settingsProjectsForgeAccountSignedOut({ account: savedLogin })
+    : !saved
+      ? m.settingsProjectsForgeAccountNone()
+      : saved.how === "chosen"
+        ? m.settingsProjectsForgeAccountChosen({ account: saved.login })
+        : saved.because === "owner"
+          ? m.settingsProjectsForgeAccountOwner({ account: saved.login })
+          : saved.because === "access"
+            ? m.settingsProjectsForgeAccountAccess({ account: saved.login })
+            : saved.because === "tie"
+              ? m.settingsProjectsForgeAccountTie({ account: saved.login })
+              : m.settingsProjectsForgeAccountDefault({ account: saved.login });
+  return (
+    <PolicyRow
+      mark="forge-account"
+      title={m.settingsProjectsForgeAccountTitle({ host: name })}
+      wrapsBesideControl
+      description={
+        <>
+          <span data-forge-account-why="" style={{ display: "block" }}>
+            {why}
+          </span>
+          <span style={{ display: "block" }}>{m.settingsProjectsForgeAccountDescription()}</span>
+        </>
+      }
+      control={
+        <span data-forge-account="">
+          <GroupedPills
+            name={m.settingsProjectsForgeAccountTitle({ host: name })}
+            htmlName={`forge-account-${repo.id}`}
+            value={saved?.how === "chosen" ? saved.login : ""}
+            options={[
+              { value: "", label: m.settingsProjectsForgeAccountAutomatic() },
+              // A saved account that is no longer signed in stays a choice of
+              // its own, so picking it again once the sign-in is back keeps it.
+              ...(signedOut && savedLogin ? [{ value: savedLogin, label: savedLogin }] : []),
+              ...logins
+                .filter((login) => !(signedOut && login === savedLogin))
+                .map((login) => ({ value: login, label: login })),
+            ]}
+            onChange={(value) => onPatch({ forgeAccount: value === "" ? null : value })}
+          />
+        </span>
+      }
+    />
   );
 }
 
@@ -1237,6 +1346,7 @@ function PolicyRow({
   description,
   control,
   wrapsBesideControl,
+  mark,
 }: {
   title: string;
   description: ReactNode;
@@ -1247,9 +1357,12 @@ function PolicyRow({
    * rows allow (INF-2114: Require pull request checks names when and by whom).
    */
   wrapsBesideControl?: boolean;
+  /** A stable hook for a row a journey or a picture finds by what it is. */
+  mark?: string;
 }) {
   return (
     <div
+      {...(mark ? { "data-policy-row": mark } : {})}
       style={{
         display: "flex",
         alignItems: "center",

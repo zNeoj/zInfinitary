@@ -848,6 +848,12 @@ public enum PhoneMessages {
     public static func `cardPicturesUnreadSettings`() -> String { PhoneWords.format("cardPicturesUnreadSettings", []) }
     public static func `cardPicturesUnreadTitle`() -> String { PhoneWords.format("cardPicturesUnreadTitle", []) }
     public static func `cardPicturesUnreadWaits`(`model`: String) -> String { PhoneWords.format("cardPicturesUnreadWaits", [`model`]) }
+    public static func `cardProjectAccountBody`(`account`: String, `host`: String, `project`: String) -> String { PhoneWords.format("cardProjectAccountBody", [`account`, `host`, `project`]) }
+    public static func `cardProjectAccountChoose`() -> String { PhoneWords.format("cardProjectAccountChoose", []) }
+    public static func `cardProjectAccountChooseHint`() -> String { PhoneWords.format("cardProjectAccountChooseHint", []) }
+    public static func `cardProjectAccountNoRetry`() -> String { PhoneWords.format("cardProjectAccountNoRetry", []) }
+    public static func `cardProjectAccountSignIn`() -> String { PhoneWords.format("cardProjectAccountSignIn", []) }
+    public static func `cardProjectAccountTitle`(`account`: String, `project`: String) -> String { PhoneWords.format("cardProjectAccountTitle", [`account`, `project`]) }
     public static func `cardQuickAnswer`() -> String { PhoneWords.format("cardQuickAnswer", []) }
     public static func `cardReaderAsksTitle`(`place`: String) -> String { PhoneWords.format("cardReaderAsksTitle", [`place`]) }
     public static func `cardReaderCallChanges`() -> String { PhoneWords.format("cardReaderCallChanges", []) }
@@ -3855,6 +3861,8 @@ public enum PhoneMessages {
     public static func `sentPicturesViewerTitle`() -> String { PhoneWords.format("sentPicturesViewerTitle", []) }
     public static func `settingsAccountsCount`(`count`: Int) -> String { PhoneWords.format("settingsAccountsCount", [`count`]) }
     public static func `settingsAccountsWaiting`(`accounts`: String, `count`: Int) -> String { PhoneWords.format("settingsAccountsWaiting", [`accounts`, `count`]) }
+    public static func `settingsAddProjectAccountListFailed`(`account`: String) -> String { PhoneWords.format("settingsAddProjectAccountListFailed", [`account`]) }
+    public static func `settingsAddProjectAccountRepos`(`account`: String) -> String { PhoneWords.format("settingsAddProjectAccountRepos", [`account`]) }
     public static func `settingsAddProjectAdd`() -> String { PhoneWords.format("settingsAddProjectAdd", []) }
     public static func `settingsAddProjectAddFolder`() -> String { PhoneWords.format("settingsAddProjectAddFolder", []) }
     public static func `settingsAddProjectAdded`(`name`: String) -> String { PhoneWords.format("settingsAddProjectAdded", [`name`]) }
@@ -4984,6 +4992,16 @@ public enum PhoneMessages {
     public static func `settingsProjectsFolderPickerFailed`() -> String { PhoneWords.format("settingsProjectsFolderPickerFailed", []) }
     public static func `settingsProjectsFolderSave`() -> String { PhoneWords.format("settingsProjectsFolderSave", []) }
     public static func `settingsProjectsFolderUseDefault`() -> String { PhoneWords.format("settingsProjectsFolderUseDefault", []) }
+    public static func `settingsProjectsForgeAccountAccess`(`account`: String) -> String { PhoneWords.format("settingsProjectsForgeAccountAccess", [`account`]) }
+    public static func `settingsProjectsForgeAccountAutomatic`() -> String { PhoneWords.format("settingsProjectsForgeAccountAutomatic", []) }
+    public static func `settingsProjectsForgeAccountChosen`(`account`: String) -> String { PhoneWords.format("settingsProjectsForgeAccountChosen", [`account`]) }
+    public static func `settingsProjectsForgeAccountDefault`(`account`: String) -> String { PhoneWords.format("settingsProjectsForgeAccountDefault", [`account`]) }
+    public static func `settingsProjectsForgeAccountDescription`() -> String { PhoneWords.format("settingsProjectsForgeAccountDescription", []) }
+    public static func `settingsProjectsForgeAccountNone`() -> String { PhoneWords.format("settingsProjectsForgeAccountNone", []) }
+    public static func `settingsProjectsForgeAccountOwner`(`account`: String) -> String { PhoneWords.format("settingsProjectsForgeAccountOwner", [`account`]) }
+    public static func `settingsProjectsForgeAccountSignedOut`(`account`: String) -> String { PhoneWords.format("settingsProjectsForgeAccountSignedOut", [`account`]) }
+    public static func `settingsProjectsForgeAccountTie`(`account`: String) -> String { PhoneWords.format("settingsProjectsForgeAccountTie", [`account`]) }
+    public static func `settingsProjectsForgeAccountTitle`(`host`: String) -> String { PhoneWords.format("settingsProjectsForgeAccountTitle", [`host`]) }
     public static func `settingsProjectsGroupNameDescription`(`key`: String) -> String { PhoneWords.format("settingsProjectsGroupNameDescription", [`key`]) }
     public static func `settingsProjectsIntro`() -> String { PhoneWords.format("settingsProjectsIntro", []) }
     public static func `settingsProjectsLabel`() -> String { PhoneWords.format("settingsProjectsLabel", []) }
@@ -7236,6 +7254,12 @@ extension PhoneWords {
         "cardPicturesUnreadSettings": [],
         "cardPicturesUnreadTitle": [],
         "cardPicturesUnreadWaits": ["model"],
+        "cardProjectAccountBody": ["account", "host", "project"],
+        "cardProjectAccountChoose": [],
+        "cardProjectAccountChooseHint": [],
+        "cardProjectAccountNoRetry": [],
+        "cardProjectAccountSignIn": [],
+        "cardProjectAccountTitle": ["account", "project"],
         "cardQuickAnswer": [],
         "cardReaderAsksTitle": ["place"],
         "cardReaderCallChanges": [],
@@ -10243,6 +10267,8 @@ extension PhoneWords {
         "sentPicturesViewerTitle": [],
         "settingsAccountsCount": ["count"],
         "settingsAccountsWaiting": ["accounts", "count"],
+        "settingsAddProjectAccountListFailed": ["account"],
+        "settingsAddProjectAccountRepos": ["account"],
         "settingsAddProjectAdd": [],
         "settingsAddProjectAddFolder": [],
         "settingsAddProjectAdded": ["name"],
@@ -11372,6 +11398,16 @@ extension PhoneWords {
         "settingsProjectsFolderPickerFailed": [],
         "settingsProjectsFolderSave": [],
         "settingsProjectsFolderUseDefault": [],
+        "settingsProjectsForgeAccountAccess": ["account"],
+        "settingsProjectsForgeAccountAutomatic": [],
+        "settingsProjectsForgeAccountChosen": ["account"],
+        "settingsProjectsForgeAccountDefault": ["account"],
+        "settingsProjectsForgeAccountDescription": [],
+        "settingsProjectsForgeAccountNone": [],
+        "settingsProjectsForgeAccountOwner": ["account"],
+        "settingsProjectsForgeAccountSignedOut": ["account"],
+        "settingsProjectsForgeAccountTie": ["account"],
+        "settingsProjectsForgeAccountTitle": ["host"],
         "settingsProjectsGroupNameDescription": ["key"],
         "settingsProjectsIntro": [],
         "settingsProjectsLabel": [],

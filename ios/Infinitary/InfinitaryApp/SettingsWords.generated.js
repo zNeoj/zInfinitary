@@ -21047,7 +21047,13 @@ ${events}` : prompt;
       origin: string().trim().min(1),
       name: string().optional(),
       key: projectKeyChoiceSchema.optional(),
-      project: projectJoinSchema.optional()
+      project: projectJoinSchema.optional(),
+      /**
+       * The GitHub account whose listing offered it (`docs/forge.md`, "The
+       * project's account"): the clone signs in as that account, and the new
+       * project starts with it. A home from before accounts sends none.
+       */
+      account: string().trim().min(1).max(100).optional()
     }),
     strictObject({
       kind: literal("init"),
@@ -21091,6 +21097,12 @@ ${events}` : prompt;
     );
   }
   const batchGapSchema = number().int().positive();
+  const repoForgeAccountSchema = strictObject({
+    login: string().trim().min(1).max(100),
+    how: _enum(["chosen", "detected"]),
+    /** Why the app found it; absent for one the person chose. */
+    because: _enum(["owner", "access", "tie", "default"]).optional()
+  });
   object({
     contributionDestination: contributionDestinationSchema.optional(),
     placementRequirements: placementRequirementsSchema.nullable().optional(),
@@ -21140,10 +21152,16 @@ ${events}` : prompt;
      * is brought up to date with, and is offered onto. Null clears it, and
      * an empty setting keeps the host's default branch.
      */
-    workingBranch: workingBranchSchema.nullable().optional()
+    workingBranch: workingBranchSchema.nullable().optional(),
+    /**
+     * Settings → Projects' GitHub account (`docs/forge.md`, "The project's
+     * account"): the login the person chose for this project, or null to let
+     * the app find it again from the facts.
+     */
+    forgeAccount: string().trim().min(1).max(100).nullable().optional()
   }).strict().refine((patch) => Object.values(patch).some((value) => value !== void 0), {
     // i18n-exempt: a tool answer served to the first mate
-    message: "pass delivery, autonomy, decisionCards, rigor, costLimit, scope, name, path, origin, requireChecks, batchGap, contributorDisclosure, reviewGate, workingBranch, or several"
+    message: "pass delivery, autonomy, decisionCards, rigor, costLimit, scope, name, path, origin, requireChecks, batchGap, contributorDisclosure, reviewGate, workingBranch, forgeAccount, or several"
   });
   const noChecksRecordSchema = object({
     at: number(),
@@ -21177,6 +21195,12 @@ ${events}` : prompt;
     origin: string().nullable(),
     /** Where the project lives, read from `origin`; null = kept on this Mac. */
     host: repoHostSchema,
+    /**
+     * The account of that host this project's changes go through, and how it
+     * got there (`docs/forge.md`, "The project's account"); absent while none
+     * was found, when the host's default account answers as before.
+     */
+    forgeAccount: repoForgeAccountSchema.optional(),
     contribution: contributionRouteSchema.optional(),
     /** A successful host inspection, including a direct route with no fork requirement. */
     contributionChecked: boolean().optional(),

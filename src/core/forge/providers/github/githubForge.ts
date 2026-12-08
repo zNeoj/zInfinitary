@@ -121,6 +121,13 @@ export type GitHubForgeOptions = {
    * look, the health read is the proof.
    */
   onSignInRejected?: () => void;
+  /**
+   * GitHub refused this project's own repository: the sign-in is gone (401),
+   * it may not read it (403), or it cannot see it (404) (`docs/forge.md`,
+   * "The project's account"). The app tells the person with the project and
+   * the account, and nothing retries with another account.
+   */
+  onProjectRefused?: (status: number) => void;
   apiBaseUrl?: string;
   fetch?: typeof fetch;
   /** The wait between reads of an asynchronous merge's result; a test's stand-in skips it. */
@@ -1330,6 +1337,59 @@ export class GitHubForge implements Forge {
       : null;
   }
 
+  /**
+   * Tells the app when GitHub refused the project's own repository, so a
+   * person hears which project and which account stopped instead of a bare
+   * failure (`docs/forge.md`, "The project's account"). Only this
+   * repository's paths count, and only for the three answers that say the
+   * account could not reach it.
+   */
+  private refusedOnProject(path: string, status: number): void {
+    if (!this.options.onProjectRefused || this.readingProject) return;
+    if (status !== 401 && status !== 403 && status !== 404) return;
+    if (!this.location.owner || !this.location.name) return;
+    const base = this.repoPath();
+    const bare = path.split("?")[0] ?? "";
+    if (bare !== base && !bare.startsWith(`${base}/`)) return;
+    if (status !== 404) {
+      this.options.onProjectRefused(status);
+      return;
+    }
+    // A path under a repository answers 404 for its own reasons all the time:
+    // no CODEOWNERS file, no branch rules, an empty `.github` folder, a
+    // comment someone deleted. Only the repository itself answering 404 says
+    // the account cannot reach the project, so it is read once and decides.
+    void this.accountCannotReadProject().then((unreachable) => {
+      if (unreachable) this.options.onProjectRefused?.(status);
+    });
+  }
+
+  /**
+   * The project's own repository, read once through the gateway: 401, 403 or
+   * 404 is the account's refusal. A refused answer stays, so the rest of a
+   * page of 404s does not read the repository again.
+   */
+  private async accountCannotReadProject(): Promise<boolean> {
+    if (this.projectRefused || this.readingProject) return this.projectRefused;
+    this.readingProject = true;
+    try {
+      const answer = await this.apiCall("GET", this.repoPath());
+      const refused = answer.status === 401 || answer.status === 403 || answer.status === 404;
+      if (refused) this.projectRefused = true;
+      return refused;
+    } catch {
+      // A host that cannot be reached refused nothing: the first failure stands.
+      return false;
+    } finally {
+      this.readingProject = false;
+    }
+  }
+
+  /** Whether the project's own repository was already found refused for this account. */
+  private projectRefused = false;
+  /** Whether this project's repository is being read to decide a 404. */
+  private readingProject = false;
+
   private repoPath(): string {
     const owner = this.owner();
     return `/repos/${encodeURIComponent(owner)}/${encodeURIComponent(this.location.name as string)}`;
@@ -1361,6 +1421,7 @@ export class GitHubForge implements Forge {
           ...requestAbort(),
         },
       );
+      this.refusedOnProject(path, response.status);
       return await this.readAnswer(response);
     } catch (caught) {
       // A lost body is the same transport failure as lost headers. Definite
@@ -1463,6 +1524,7 @@ export class GitHubForge implements Forge {
     observedStatus?.(response.status);
     const text = await response.text();
     if (response.status === 401) this.options.onSignInRejected?.();
+    this.refusedOnProject(path, response.status);
     if (!response.ok) throw failureOf(response, method, path, text);
     return text ? (JSON.parse(text) as unknown) : null;
   }

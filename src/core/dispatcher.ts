@@ -459,6 +459,15 @@ export function createCoreDispatcher(options: CoreDispatcherOptions): CoreDispat
               accountAccessFailed.push(account);
             }
           }
+        // Which account the project's changes go through, from the facts it
+        // already has; the account whose listing added it proves it can read
+        // the repository (`docs/forge.md`, "The project's account"). A project
+        // added by folder takes the same rule.
+        if (result.created)
+          await services.forgeAssignAccount(
+            result.repo.id,
+            spec.kind === "clone" ? spec.account : undefined,
+          );
         return {
           ...result,
           repo: services.repos.get(result.repo.id) ?? result.repo,
@@ -536,7 +545,19 @@ export function createCoreDispatcher(options: CoreDispatcherOptions): CoreDispat
         const batched = changes.delivery === "queue-pr" && current?.delivery !== "queue-pr";
         if (batched && changes.origin === undefined)
           await services.batches.refuseSquashOnly(repoId);
-        return services.repos.configure(repoId, changes);
+        const movedOrigin = changes.origin !== undefined && changes.origin !== current?.origin;
+        const updated = services.repos.configure(repoId, changes);
+        // Automatic again, or a new address that names a new owner: the app
+        // finds the account from the facts now, and the page reads what it
+        // found (`docs/forge.md`, "The project's account"). An account the
+        // person chose stays.
+        if (
+          changes.forgeAccount !== null &&
+          !(movedOrigin && updated.forgeAccount?.how !== "chosen")
+        )
+          return updated;
+        await services.forgeAssignAccount(repoId);
+        return services.repos.get(repoId) ?? updated;
       } catch (caught) {
         const text = caught instanceof Error ? caught.message : String(caught);
         services.broadcastEvent({
@@ -1336,7 +1357,7 @@ export function createCoreDispatcher(options: CoreDispatcherOptions): CoreDispat
     // The sign-ins where projects live (git integration PR 1.2): the
     // service pushes the whole view as `inf:forges` after every change.
     "inf:forges:projects": (host) => services.forgeProjects(host),
-    "inf:forges:projects-listed": (host) => services.forgeProjectsListed(host),
+    "inf:forges:projects-listed": (host, account) => services.forgeProjectsListed(host, account),
 
     "inf:forges:list": () => services.forges.view(),
 

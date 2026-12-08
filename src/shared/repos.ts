@@ -50,6 +50,12 @@ export const repoSetupSpecSchema = z.discriminatedUnion("kind", [
     name: z.string().optional(),
     key: projectKeyChoiceSchema.optional(),
     project: projectJoinSchema.optional(),
+    /**
+     * The GitHub account whose listing offered it (`docs/forge.md`, "The
+     * project's account"): the clone signs in as that account, and the new
+     * project starts with it. A home from before accounts sends none.
+     */
+    account: z.string().trim().min(1).max(100).optional(),
   }),
   z.strictObject({
     kind: z.literal("init"),
@@ -319,6 +325,21 @@ export function repoHostFrom(where: { kind: ForgeKind; host: string | null }): R
 /** A project's batch gap in whole minutes (`RepoView.batchGap`). */
 export const batchGapSchema = z.number().int().positive();
 
+/**
+ * The account a project's changes go through where it lives (`docs/forge.md`,
+ * "The project's account"): its login on that host, and whether the person
+ * chose it in the project's page or the app found it from the facts (the
+ * owner of the address, the one account that can read it, or the default on
+ * a tie).
+ */
+export const repoForgeAccountSchema = z.strictObject({
+  login: z.string().trim().min(1).max(100),
+  how: z.enum(["chosen", "detected"]),
+  /** Why the app found it; absent for one the person chose. */
+  because: z.enum(["owner", "access", "tie", "default"]).optional(),
+});
+export type RepoForgeAccount = z.infer<typeof repoForgeAccountSchema>;
+
 export const repoPolicyPatchSchema = z
   .object({
     contributionDestination: contributionDestinationSchema.optional(),
@@ -370,12 +391,18 @@ export const repoPolicyPatchSchema = z
      * an empty setting keeps the host's default branch.
      */
     workingBranch: workingBranchSchema.nullable().optional(),
+    /**
+     * Settings → Projects' GitHub account (`docs/forge.md`, "The project's
+     * account"): the login the person chose for this project, or null to let
+     * the app find it again from the facts.
+     */
+    forgeAccount: z.string().trim().min(1).max(100).nullable().optional(),
   })
   .strict()
   .refine((patch) => Object.values(patch).some((value) => value !== undefined), {
     // i18n-exempt: a tool answer served to the first mate
     message:
-      "pass delivery, autonomy, decisionCards, rigor, costLimit, scope, name, path, origin, requireChecks, batchGap, contributorDisclosure, reviewGate, workingBranch, or several",
+      "pass delivery, autonomy, decisionCards, rigor, costLimit, scope, name, path, origin, requireChecks, batchGap, contributorDisclosure, reviewGate, workingBranch, forgeAccount, or several",
   });
 export type RepoPolicyPatch = z.infer<typeof repoPolicyPatchSchema>;
 
@@ -473,6 +500,12 @@ export const repoViewSchema = z.object({
   origin: z.string().nullable(),
   /** Where the project lives, read from `origin`; null = kept on this Mac. */
   host: repoHostSchema,
+  /**
+   * The account of that host this project's changes go through, and how it
+   * got there (`docs/forge.md`, "The project's account"); absent while none
+   * was found, when the host's default account answers as before.
+   */
+  forgeAccount: repoForgeAccountSchema.optional(),
   contribution: contributionRouteSchema.optional(),
   /** A successful host inspection, including a direct route with no fork requirement. */
   contributionChecked: z.boolean().optional(),

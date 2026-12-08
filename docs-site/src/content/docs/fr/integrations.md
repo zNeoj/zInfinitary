@@ -7,7 +7,7 @@ source:
   "#github-gitlab-github-enterprise-and-bitbucket":
     "aaf85f26d19f3420"
   "#more-than-one-github-account":
-    "7fd3307ea0bf1024"
+    "75ac2e0153cd435d"
   "#google-gmail-calendar-drive-docs-and-sheets":
     "fc0d3e6655c274bc"
   "#mcp-servers":
@@ -85,6 +85,10 @@ Vous pouvez garder plusieurs comptes GitHub connectés en même temps, chacun av
 **Ajouter un autre compte** affiche le même code et une ligne à retenir : GitHub connecte le compte ouvert dans votre navigateur, pas celui que vous choisissez dans Infinitary ; basculez donc de compte sur la page de GitHub avant de saisir le code.
 Le menu de chaque ligne propose **Utiliser par défaut**, le compte qu'Infinitary utilise quand rien n'en nomme un autre, **Identité des commits**, le nom et l'adresse que portent ses commits, et **Se déconnecter et supprimer**, qui laisse vos autres comptes intacts.
 **Identité des commits** d'un nouveau compte propose l'adresse privée de GitHub, `id+name@users.noreply.github.com`, qui garde votre adresse réelle hors des commits ; l'enregistrer la fixe pour ce compte.
+
+Chaque projet nomme aussi le compte qu'utilisent ses demandes de tirage, ses vérifications et ses fusions.
+Sa page dans **Réglages → Projets** affiche une ligne de compte GitHub dès que deux comptes sont connectés, et aussi tant que le compte enregistré n'est pas connecté : le compte propriétaire du dépôt, le seul qui peut le lire, ou votre compte par défaut quand plusieurs le peuvent, et vous pouvez en choisir un autre à tout moment.
+Quand vous ajoutez un projet, les dépôts de son hôte sont listés une fois par compte : ajouter l'un depuis la liste d'un compte fait signer son clone avec ce compte.
 
 ## Google : Gmail, Agenda, Drive, Docs et Sheets {#google-gmail-calendar-drive-docs-and-sheets}
 
