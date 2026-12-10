@@ -85,6 +85,7 @@ import {
   listedForgeAccount,
   recordChosenAccount,
   recordDetectedAccount,
+  recordListedAccount,
 } from "./repoForgeAccounts";
 import { batchOf, fromRow, ROW_COLUMNS, type Row } from "./repoRows";
 import { applyRepositoryMove, planRepositoryMove, type RepositoryMove } from "./repositoryMove";
@@ -232,8 +233,8 @@ export function saveNewRepo(
         ? ensureRepoProject(db, repo, Date.now(), spec.projectKey)
         : joinableProject(db, spec.project);
     db.prepare(
-      `INSERT INTO repos (id, path, name, setup_kind, kind, origin, forge_kind, forge_host, forge_account, delivery, autonomy, rigor, added_at, runs_on, project_id)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      `INSERT INTO repos (id, path, name, setup_kind, kind, origin, forge_kind, forge_host, delivery, autonomy, rigor, added_at, runs_on, project_id)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     ).run(
       repo.id,
       repo.path,
@@ -243,7 +244,6 @@ export function saveNewRepo(
       repo.origin,
       repo.host?.kind ?? "none",
       repo.host?.name ?? null,
-      account ? JSON.stringify(account) : null,
       repo.delivery,
       repo.autonomy ? 1 : 0,
       repo.rigor,
@@ -251,6 +251,7 @@ export function saveNewRepo(
       repo.runsOn,
       projectId,
     );
+    if (account) recordListedAccount(db, repo.id, account);
   })();
   return repo;
 }
