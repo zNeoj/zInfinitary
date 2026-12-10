@@ -279,6 +279,7 @@ The warning line, `SIZE_WARNING_LINE` at 1,800 lines, gives that split room befo
   A renamed file is measured at the base under its old name, so moving a large file is not growth.
   The branch check's code checks run it against the change's base ("A pushed branch"), and `pnpm check:changed` runs it against the same base before each push, uncommitted edits included ("Where the heavy checks run"); `tests/release-workflows-pr-checks.test.ts` holds the step.
   The batch never reads it, since the ceiling already holds the combined version.
+  A pull request labeled `upstream-sync`, one that joins a release of the original into this fork, skips the headroom step in the branch check: the growth of a file in that release is not a change the fork can split, and the 2,000-line ceiling in `pnpm check` still holds for it.
 - **The split tasks.**
   An Automation rule on GitHub's "A workflow run fails", filtered to workflow `size-warning` on branch `main`, starts one split task for each file at or past the warning line, skipping a file an open split task already names (INF-9365's fix 2, the captain's pick: "start one split task for each file it names at the line").
   Each such file already has every change that grows it refused by the headroom, so starting one task a red run left the rest refusing changes until later red runs reached them.

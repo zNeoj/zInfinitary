@@ -231,9 +231,12 @@ jobs:
       # A change may not grow a code file past the size check's warning line,
       # or further past it, so two changes cannot together pass the ceiling
       # in a merge batch (docs/testing.md, "The size check's headroom").
+      # A pull request labeled upstream-sync joins a release of the original,
+      # whose own growth of a file is not a change this fork can split; it
+      # skips this step, and the ceiling in pnpm check still holds.
       # Plain Node, no install.
       - name: Size headroom
-        if: ${{ (github.event_name != 'workflow_dispatch' || inputs.branch_check) && steps.base.outputs.batch == '' }}
+        if: ${{ (github.event_name != 'workflow_dispatch' || inputs.branch_check) && steps.base.outputs.batch == '' && !contains(github.event.pull_request.labels.*.name, 'upstream-sync') }}
         run: node scripts/file-sizes.ts --headroom --base "$CHANGE_BASE"
       # A change that moves the contract's major or view floor is flagged
       # with the phone build the next alpha waits for (docs/testing.md, "What
