@@ -37,10 +37,12 @@ A number placeholder sits directly against its counter with no space (「{count}
 | built in place | その場で作成 | Delivery with no branch or pull request. |
 | Calendar, Drive, Docs, Sheets (Google's products) | カレンダー、ドライブ、ドキュメント、スプレッドシート | Google's own Japanese names; Gmail stays Gmail. |
 | call (one request an integration action sends) | 呼び出し | 「呼び出しを停止」. |
+| Can run your first mate, Runs your first mate (a computer's switches) | 一等航海士を実行できる; 一等航海士を実行している | Same verb as the runner's fixed reason. |
 | captain | 船長 | The usual word for a ship's captain, used as a form of address (「ようこそ、船長」). |
 | card | カード | Plain loanword. |
 | Careful | 慎重 | Rigor level. |
 | certificate | 証明書 | Only where the person chooses an organization's CA certificate. |
+| Chat (card button) | チャット | Plain loanword; pages name it as the button shows. |
 | check (of a finding) | 検証 | 「検証済み」「再検証が必要」; チェック stays for a pull request's checks. |
 | clipboard | クリップボード | Where Copy value puts a secret's value. |
 | clone | クローン | 「クローン済み」, never コピー. |
@@ -144,6 +146,7 @@ A number placeholder sits directly against its counter with no space (「{count}
 | polkit authentication agent (Linux, the desktop program that asks for the password) | polkit認証エージェント | The technical name Linux guides use; never an AI agent. |
 | PR #N | PR #N | Kept as the identifier, in mono. |
 | Premium / Hard / Normal / Simple (a task's level), Difficulty | プレミアム / 難しい / 普通 / 簡単, 難易度 | How hard the task is, never a reasoning word. |
+| priority: urgent / high / normal / low (a task's) | 緊急 / 高 / 通常 / 低 | The record's Priority cell and the priority mark's label; normal is never shown. |
 | private network | プライベートネットワーク | A network that joins computers wherever they are. |
 | project | プロジェクト | Standard. |
 | provider | プロバイダー | Long-vowel mark per current Microsoft and Apple style. |
@@ -181,6 +184,7 @@ A number placeholder sits directly against its counter with no space (「{count}
 | server (a custom API's) | サーバー | Long-vowel mark, as for コンピューター. |
 | Settings | 設定 | macOS Japanese. |
 | sign-in / sign in | サインイン / サインインする | Apple and GitHub Japanese use サインイン; never トークン or 認証情報. |
+| spending budget (a pay-per-use account's own amount per day, week or month) | 支出予算 | 「予算」 alone on the button, the row and the task's facts; the crew paces its work to it (作業ペースを配分). |
 | standing reply (your words kept on a task, which pass its holds) | 有効な返信 | |
 | start | 開始 | Standard. |
 | starter | 書き出し | The welcome's sentence starters. |
@@ -212,6 +216,7 @@ A number placeholder sits directly against its counter with no space (「{count}
 | user (another user account on this computer) | ユーザー | "as {user}" is 「{user} として」, as in 「別のユーザーとして実行」. |
 | version (for a SHA) | バージョン | Never ハッシュ or SHA in a sentence. |
 | waiting on others (sub-line under Working) | 他の人待ち | |
+| web search (Settings > Intelligence list) | ウェブ検索 | Exa Free keeps its own name. |
 | Where changes go | 変更の届け先 | Row title in Settings → Projects; pairs with 届け方 for Delivery. |
 | where the project lives | プロジェクトの保管先 | Plain phrase for the remote; never リモート or オリジン. |
 | window | ウインドウ | Apple's Japanese spelling. |

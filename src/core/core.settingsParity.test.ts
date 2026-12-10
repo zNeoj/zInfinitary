@@ -4,10 +4,13 @@ import { ACTIONS, type ActionName } from "@shared/actions";
 import { type OwnStyle, ownStyleId, type SavedOwnStyle } from "@shared/ambientOwn";
 import type { DeviceView } from "@shared/devices";
 import type { FmEvent } from "@shared/events";
+import { feedLineFrom } from "@shared/feed";
+import { inLanguage } from "@shared/i18n/current";
+import { wordedLine } from "@shared/i18n/said";
 import type { IntegrationsView } from "@shared/integrations";
 import type { CoreInvokeChannel } from "@shared/ipc";
 import { knownPanels } from "@shared/panelArrangement";
-import { type Appearance, DEFAULT_AMBIENT_STYLE, type Layout } from "@shared/preferences";
+import type { Appearance, Layout } from "@shared/preferences";
 import type { SecretsView } from "@shared/secrets";
 import type { StandbyViews } from "@shared/standby";
 import type { UpdateStatus } from "@shared/update";
@@ -48,7 +51,14 @@ describe("the first mate's Settings actions, driven through the whole core", () 
     userDataDir = scratchDir("infinitary-parity-");
     process.env.PI_OFFLINE = "1";
     quotaFixture("infinitary-parity-quota-", []);
-    core = await startCore(fakeHost(userDataDir).host);
+    core = await startCore({
+      ...fakeHost(userDataDir).host,
+      browser: {
+        open: async () => {
+          throw new Error("Settings must not open a task browser.");
+        },
+      },
+    });
   }, 60_000);
 
   afterAll(async () => {
@@ -97,9 +107,10 @@ describe("the first mate's Settings actions, driven through the whole core", () 
     const played = await asked("ambient-music", { on: true });
     // INF-6406: on true and on false turn the same switch the sound button turns.
     expect(await appearance()).toEqual({ ...off, ambientMusic: true, ambientVolume: 40 });
-    expect(played.lines).toEqual([`ambient music on, volume 40%, style ${DEFAULT_AMBIENT_STYLE}`]);
+    // INF-10333: the default style is named Infinitary, as the captain renamed it (INF-8184).
+    expect(played.lines).toEqual(["ambient music on, volume 40%, style Infinitary"]);
     expect((await asked("ambient-music", { on: false })).lines).toEqual([
-      `ambient music off, volume 40%, style ${DEFAULT_AMBIENT_STYLE}`,
+      "ambient music off, volume 40%, style Infinitary",
     ]);
     expect((await appearance()).ambientMusic).toBe(false);
 
@@ -153,6 +164,46 @@ describe("the first mate's Settings actions, driven through the whole core", () 
         .filter((task) => !before.has(task.id))
         .map((task) => task.title),
     ).toEqual(["Crew animation grouped by computer"]);
+  });
+
+  // INF-10333, from the captain's rename of the default style to Infinitary
+  // (INF-8184): the music's Activity line names a style as Settings names it,
+  // a shipped one by its name in the reader's language and an own one by its
+  // saved name, while the saved id stays cold-sleep.
+  it("names the music's style in its Activity line as Settings names it", async () => {
+    const was = await appearance();
+    const lines: string[] = [];
+    const detach = core.events.subscribe((channel, payload) => {
+      const event = payload as FmEvent;
+      // The own style saved below writes its own line, which is not the music's.
+      const music = event.type === "personalized" && event.text.startsWith("ambient music");
+      const line = channel === "inf:event" && music ? feedLineFrom(event) : null;
+      if (line) lines.push(inLanguage("de", () => wordedLine(line)));
+    });
+    try {
+      await asked("ambient-music", { on: true, style: "cold-sleep" });
+      expect((await appearance()).ambientStyle).toBe("cold-sleep");
+      const cruise = await asked("ambient-music", { on: true, style: "star-cruise" });
+      expect(cruise.lines).toEqual(["ambient music on, volume 40%, style Star cruise"]);
+      // Fixture: a sample style a first mate wrote (src/renderer/src/ambient/own-samples/).
+      const own: OwnStyle = JSON.parse(
+        readFileSync(join(process.cwd(), "src/renderer/src/ambient/own-samples/lofi.json"), "utf8"),
+      );
+      await core.dispatch("inf:settings:own-list:set", [
+        { styles: [{ ...own, id: ownStyleId(own.name) }] },
+      ]);
+      const late = await asked("ambient-music", { on: false, style: ownStyleId(own.name) });
+      expect(late.lines).toEqual(["ambient music off, volume 40%, style Late shift"]);
+      expect(lines).toEqual([
+        "Erster Offizier · Ambient-Musik an, Lautstärke 40 %, Stil Infinitary",
+        "Erster Offizier · Ambient-Musik an, Lautstärke 40 %, Stil Sternenfahrt",
+        "Erster Offizier · Ambient-Musik aus, Lautstärke 40 %, Stil Late shift",
+      ]);
+    } finally {
+      detach();
+      await core.dispatch("inf:settings:own-list:set", [{ styles: was.ambientOwnStyles ?? [] }]);
+      await core.dispatch("inf:settings:appearance:set", [was]);
+    }
   });
 
   // INF-6289, the captain's pick on INF-6278: own ambient styles reach the
@@ -884,42 +935,27 @@ describe("the first mate's Settings actions, driven through the whole core", () 
   });
 
   it("removes a private site on the list, and leaves no line for one it never held", async () => {
-    let sites = ["wiki.corp.example"];
-    const store = {
-      list: () => sites,
-      add: (site: string) => {
-        sites = [...sites, site];
-        return { ok: true as const, sites };
-      },
-      remove: (site: string) => {
-        sites = sites.filter((each) => each !== site);
-        return { ok: true as const, sites };
-      },
-    };
-    const had = core.services.browsers;
-    // Stands in for the task browsers' own list where this core keeps none.
-    const browsers = had ?? ({ privateSites: store } as unknown as NonNullable<typeof had>);
-    const privateSites = had ? vi.spyOn(had, "privateSites", "get") : undefined;
-    privateSites?.mockReturnValue(store as never);
-    core.services.browsers = browsers;
-    try {
-      const removed = await asked(
-        "private-site-remove",
-        { site: "wiki.corp.example" },
-        "Take wiki.corp.example off the private sites.",
-      );
-      expect(sites).toEqual([]);
-      expect(removed.lines).toEqual(["removed wiki.corp.example from private sites"]);
-      const absent = await asked(
-        "private-site-remove",
-        { site: "wiki.corp.example" },
-        "Take wiki.corp.example off the private sites.",
-      );
-      expect(absent.lines).toEqual([]);
-    } finally {
-      privateSites?.mockRestore();
-      core.services.browsers = had;
-    }
+    const site = "wiki.corp.example";
+    expect(await core.dispatch("inf:browser:private-sites:add", [site])).toEqual({
+      ok: true,
+      sites: [site],
+    });
+    const removed = await asked(
+      "private-site-remove",
+      { site },
+      "Take wiki.corp.example off the private sites.",
+    );
+    expect(await core.dispatch("inf:browser:private-sites", [])).toEqual({
+      available: true,
+      sites: [],
+    });
+    expect(removed.lines).toEqual(["removed wiki.corp.example from private sites"]);
+    const absent = await asked(
+      "private-site-remove",
+      { site },
+      "Take wiki.corp.example off the private sites.",
+    );
+    expect(absent.lines).toEqual([]);
   });
 
   it("stops no copy a computer does not keep, leaving no line", async () => {

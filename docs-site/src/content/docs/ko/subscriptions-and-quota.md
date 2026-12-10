@@ -9,7 +9,7 @@ source:
   "#more-than-one-claude-subscription":
     "4d8701f23ec98b6f"
   "#your-google-ai-plan-through-antigravity":
-    "552d473a0cd328bf"
+    "28abd3412a9a3a92"
   "#read-your-plans-allowance":
     "1ec09ec4907e7315"
   "#claude-code-access-through-a-hub":
@@ -34,12 +34,16 @@ source:
     "84555c2cd7666ab4"
   "#a-custom-apis-allowance":
     "cb66cde74bd78cbc"
+  "#a-spending-budget":
+    "36b179f2be217c30"
   "#connections-from-a-file":
     "db93c0184ee2b71b"
   "#on-your-other-computers":
     "4687a2d45ad0cb59"
   "#usage":
     "b5ee4ecde9b11381"
+  "#web-search":
+    "394c8fbe864b2016"
   "#long-conversations":
     "929a6d93f00adcc5"
 title: 구독과 사용 한도
@@ -107,11 +111,15 @@ Anthropic 약관은 로그인 공유를 허용하지 않고, 요금제 한도는
 
 ## Antigravity를 통한 Google AI 요금제 {#your-google-ai-plan-through-antigravity}
 
-컴퓨터에 Google의 Antigravity가 설치되어 있으면 **계정 추가**에 **Antigravity**도 나타나서, 선원이 Google AI 요금제의 Gemini 모델로 일할 수 있어요.
+컴퓨터에 Google의 Antigravity CLI(`agy`)가 설치되어 있으면 **계정 추가**에 **Antigravity**도 나타나서, 선원이 Google AI 요금제의 Gemini 모델로 일할 수 있어요.
+Infinitary는 Antigravity CLI를 실행하고, Google은 이를 Antigravity 앱이나 IDE와 따로 설치해요.
+없으면 **Antigravity** 칩이 **먼저 Antigravity CLI 설치 필요**와 함께 흐리게 표시되고, 옆의 **Antigravity CLI 설치** 링크가 [Google 설치 페이지](https://antigravity.google/docs/getting-started/?tab=cli)를 열어요.
+Antigravity 앱이나 IDE는 있지만 Antigravity CLI가 없는 Mac에서는 칩에 포인터를 올리면 그렇게 알려 줘요.
 
 페어링한 작업 컴퓨터도 자체 Antigravity 설치와 Google 로그인을 사용할 수 있습니다.
 두 컴퓨터를 업데이트한 뒤 해당 컴퓨터의 계정 추가 항목에서 **Antigravity**를 선택하세요.
 홈 컴퓨터에서 Google 링크를 열고 설정에 코드를 붙여 넣으면 작업 컴퓨터의 자체 폴더에 그 계정이 로그인돼요.
+작업 컴퓨터의 Google 계정을 바꾸려면 해당 계정 메뉴에서 **다른 Google 계정으로 로그인**을 고르세요. 그 계정의 자체 폴더로 로그인하고, 그 컴퓨터 터미널의 Antigravity는 그대로 둬요.
 일등항해사도 이것으로 일할 수 있어요. **일등항해사 모델**에서 Gemini 모델을 고르세요.
 Antigravity로 일하는 동안 일등항해사는 Gmail, 캘린더 같은 Google 내용을 직접 읽지 않아요. Antigravity가 대화의 자체 사본을 보관하는데, **Google 내용 삭제**가 거기까지 닿지 않기 때문이에요. 선원은 계속 읽을 수 있어요.
 로그인하기 전에 Infinitary가 Google 약관의 내용을 보여 줘요: 약관은 다른 앱이 Antigravity를 바꾸지 않고 실행하는 것을 허용하고, Google이 어떤 사용이 약관을 어긴다고 판단하면 Antigravity 접근을 정지할 수 있으며, 이에 이의를 제기할 수 있어요.
@@ -301,6 +309,20 @@ Chat Completions나 Responses에서는 **짧게**와 **길게**를 쓰려면 그
 서버가 요청이 너무 많다며 작업을 거부하면 Infinitary는 바로 리더를 실행하고, 한도가 0%로 읽히면 그 한도가 초기화될 때까지 연결을 일시 중지해요.
 리더가 없으면 연결의 한도는 알 수 없는 상태로 남아요.
 
+### 지출 예산 {#a-spending-budget}
+
+OpenRouter, Amazon Bedrock, 한도 리더가 없는 사용자 지정 API에는 그 대신 지출 예산, 즉 하루, 일주일 또는 한 달 단위의 미국 달러 금액을 둘 수 있어요.
+계정 메뉴의 **지출 예산**, 사용자 지정 API의 **예산** 버튼이나 **편집**, 또는 명령 검색의 **지출 예산 설정**으로 설정하세요.
+이 컴퓨터 시간으로 하루는 자정에, 일주일은 월요일에, 한 달은 1일에 시작해요.
+Infinitary는 그 기간에 계정이 쓴 금액을 어느 컴퓨터에서든 각 모델의 가격으로 세고, 선원들은 구독의 한도를 저울질하듯 그 계정을 저울질해요.
+기간이 끝날 때까지 고르게 쓰는 속도보다 지출이 느리면 선원들이 그 계정을 더 많이 쓰고, 앞서면 다른 계정을 먼저 써요.
+예산을 다 쓰면 다음 날, 주 또는 달이 시작될 때까지 계정이 일시 중지돼요.
+OpenRouter 또는 Amazon Bedrock 계정이 둘 이상이면 계정마다 예산을 정하세요. 모든 계정에 예산이 생기기 전까지는 모두 예산이 없을 때처럼 판단돼요.
+사용자 지정 API는 먼저 모든 모델에 가격이나 **무료**가 있어야 하고, 모든 모델이 **무료**인 사용자 지정 API는 셀 것이 없어요.
+가격이나 토큰 수가 없는 답장이 있었으면 행에 표시된 금액이 최소 금액이라고 나오고, 아직 가격이 매겨진 답장이 없으면 예산이 없을 때처럼 계정을 저울질해요.
+한도 리더를 설정하면 예산보다 한도 리더가 우선해요.
+**Why this model**과 한도를 다 쓴 카드에 예산이 나와요.
+
 ### 파일에서 읽는 연결 {#connections-from-a-file}
 
 연결을 이미 Pi의 `models.json` 형식 파일에 보관하고 있다면, Infinitary가 그 파일에서 연결을 읽을 수 있어요.
@@ -349,6 +371,22 @@ Wrapped는 다음을 위해 선택한 내용을 기억해요.
 
 **지능** 아래의 **작업이 이 금액보다 더 쓰기 전에 묻기**는 금액을 정해요.
 그 금액을 넘는 작업은 안전한 지점에서 멈추고, 더 쓰기 전에 카드로 물어봐요.
+
+## 웹 검색 {#web-search}
+
+**지능**에서 **모델** 다음에 있는 **웹 검색**은 선원들이 웹 검색에 쓸 수 있는 소스를 각각 스위치와 함께 보여 줘요.
+
+- **Codex**는 내 Codex 요금제로 검색하고 그 한도에 포함돼요. 선원들의 검색어는 OpenAI로 가요. Codex 구독이 연결되어 있는 동안 보여요.
+- **Claude**는 내 Claude 요금제로 검색하고 그 한도에 포함돼요. 검색어는 Anthropic으로 가요. Claude 구독이 연결되어 있는 동안 보여요.
+- **Exa Free**는 계정 없이 쓰는 Exa의 무료 공개 검색이에요. Exa가 받은 검색어를 보관할 수 있어요. 항상 마지막에 있어요.
+
+모든 소스는 처음에 허용되어 있어요.
+선원은 자기 요금제의 검색이 허용되어 있으면 그것으로, 아니면 목록에서 처음 허용된 소스로 검색해요.
+다른 컴퓨터에서 일하는 선원은 그 컴퓨터에서, 거기 연결된 구독으로 검색하고, 그 컴퓨터에 없는 요금제는 건너뛰어요.
+검색하는 단어만 보내고, 프로젝트는 절대 보내지 않아요.
+Exa Free가 바쁘면 선원은 지금은 제한되어 있다는 말을 듣고, 나중에 다시 시도하거나 이미 아는 주소를 써요.
+모든 소스를 끄면 선원들에게 검색 도구가 없어요.
+Tab으로 각 스위치에 닿고, Space로 켜거나 꺼요.
 
 ## 긴 대화 {#long-conversations}
 

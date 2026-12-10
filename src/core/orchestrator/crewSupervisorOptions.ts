@@ -370,13 +370,22 @@ export type CrewSupervisorOptions = {
   bind: (accountId: string | undefined, providerId?: string) => Promise<SessionBinding>;
   /** The home's opt-in; a computer that runs work reads the home's set it keeps. */
   personalResourcesEnabled?: () => boolean;
+  /**
+   * A task's administrator policy, by its id: the strictest of the home's
+   * and its computer's (`taskPolicy`, docs/managed-policy.md), read at each
+   * crewmate's open. Absent, nothing is turned off. A personal workspace
+   * keeps its seeded skills under `disableRepositorySkills`: they are the app's.
+   */
+  policyOf?: (taskId: string) => import("@shared/managedPolicy").EffectivePolicy;
   /** Where long conversations summarize (Settings → Intelligence), read as each prompt goes. */
   summaryPoint?: () => import("@shared/summaryPoint").SummaryPoint;
+  /** The app's routed web search, from the Web search list (docs/web-search.md). */
+  webSearch?: import("../search/webSearchService").HomeWebSearch;
   /**
    * The version of the home's personal set a conversation on this Mac reads
    * (docs/personal-resources.md): its timeline names it, and the Info tab.
    */
-  personalVersion?: () => Promise<import("@shared/personalSet").PersonalVersion>;
+  personalVersion?: (plugins?: boolean) => Promise<import("@shared/personalSet").PersonalVersion>;
   source?: import("../selfSource/resolve").SelfSourceReader;
   runbooks?: Runbooks;
   /**
@@ -819,43 +828,60 @@ export type CrewSupervisorOptions = {
    * has no browser. Its fact names the browser a card's browser button
    * opens ("From a card").
    */
-  browsers?: {
-    forTask: (taskId: string) => CrewmateBrowser;
-    fact: (taskId: string) => TaskBrowserFact | undefined;
-    /** The task's browser is in the captain's hands: the idle ladder reads it as his turn. */
-    withCaptain: (taskId: string) => boolean;
-    /** A crewmate's card asks the captain to take over (docs/task-browser.md, "Asking for help"). */
-    requestHelp: (
-      taskId: string,
-      request: TaskBrowserRequest & { site: string },
-    ) => Promise<{ ok: true; handle: TaskBrowserHandle } | { ok: false; text: string }>;
-    /** The captain's click on a request card's open-browser action. */
-    takeControl: (taskId: string, handle?: TaskBrowserHandle) => Promise<TaskBrowserCommandResult>;
-    /**
-     * The saved sign-in a request card on this site may offer
-     * (docs/task-browser.md, "Signed-in sites"); absent where none.
-     */
-    savedSignInFor?: (taskId: string, site: string) => OfferedSignIn | undefined;
-    /**
-     * The crewmate's request card says the saved sign-in its browser was
-     * given did not sign the page in: that save keeps the mark. False when
-     * the browser uses none for the site.
-     */
-    markSavedSignInFailed?: (taskId: string, site: string) => boolean;
-    /**
-     * A turn of the task's crewmate began or ended (docs/task-browser.md,
-     * "Starting a page again"): a build the host started lives through it.
-     */
-    turn?: (taskId: string, running: boolean) => void;
-    /** The task's browser shows a page this computer serves with no saved start for it. */
-    unstarted?: (taskId: string) => boolean;
-    /** The captain's click on a request card's saved sign-in. */
-    grantSavedSignIn?: (
-      taskId: string,
-      handle: TaskBrowserHandle,
-    ) => Promise<TaskBrowserCommandResult>;
-  };
+  browsers?:
+    | {
+        forTask: (taskId: string) => CrewmateBrowser;
+        fact: (taskId: string) => TaskBrowserFact | undefined;
+        /** The task's browser is in the captain's hands: the idle ladder reads it as his turn. */
+        withCaptain: (taskId: string) => boolean;
+        /** A crewmate's card asks the captain to take over (docs/task-browser.md, "Asking for help"). */
+        requestHelp: (
+          taskId: string,
+          request: TaskBrowserRequest & { site: string },
+        ) => Promise<{ ok: true; handle: TaskBrowserHandle } | { ok: false; text: string }>;
+        /** The captain's click on a request card's open-browser action. */
+        takeControl: (
+          taskId: string,
+          handle?: TaskBrowserHandle,
+        ) => Promise<TaskBrowserCommandResult>;
+        /**
+         * The saved sign-in a request card on this site may offer
+         * (docs/task-browser.md, "Signed-in sites"); absent where none.
+         */
+        savedSignInFor?: (taskId: string, site: string) => OfferedSignIn | undefined;
+        /**
+         * The crewmate's request card says the saved sign-in its browser was
+         * given did not sign the page in: that save keeps the mark. False when
+         * the browser uses none for the site.
+         */
+        markSavedSignInFailed?: (taskId: string, site: string) => boolean;
+        /**
+         * A turn of the task's crewmate began or ended (docs/task-browser.md,
+         * "Starting a page again"): a build the host started lives through it.
+         */
+        turn?: (taskId: string, running: boolean) => void;
+        /** The task's browser shows a page this computer serves with no saved start for it. */
+        unstarted?: (taskId: string) => boolean;
+        /** The captain's click on a request card's saved sign-in. */
+        grantSavedSignIn?: (
+          taskId: string,
+          handle: TaskBrowserHandle,
+        ) => Promise<TaskBrowserCommandResult>;
+      }
+    | undefined;
+  browserDisabled?: (taskId: string) => boolean;
   broadcastEvent: (event: FmEvent) => void;
+  /**
+   * Asks for the work presentation's pass, which reads every live row's
+   * posture and announces the crew counts from those readings
+   * (`WorkPresentation`). With it, a crew change asks for that pass instead
+   * of reading every active row's posture where it happens: a crewmate's
+   * turn end changes the crew as it ends and again as the next turn begins,
+   * reading the counts at each costs most of its main-thread time, and the
+   * pass after it reads them all again. Without it, the counts are read and
+   * broadcast at once.
+   */
+  crewCountsPass?: () => void;
   broadcastCards: (cards: Card[]) => void;
   /** A card was placed or released onto the stack (`CardService`). */
   onCardPlaced?: (card: Card) => void;

@@ -213,20 +213,6 @@
       <string>%1$ld 分钟</string>
     </dict>
   </dict>
-  <key>batchesPanelMore</key>
-  <dict>
-    <key>NSStringLocalizedFormatKey</key>
-    <string>%1$#@count@</string>
-    <key>count</key>
-    <dict>
-      <key>NSStringFormatSpecTypeKey</key>
-      <string>NSStringPluralRuleType</string>
-      <key>NSStringFormatValueTypeKey</key>
-      <string>ld</string>
-      <key>other</key>
-      <string>+%1$ld 个</string>
-    </dict>
-  </dict>
   <key>batchesPanelNewBatchTitle</key>
   <dict>
     <key>NSStringLocalizedFormatKey</key>
@@ -267,6 +253,20 @@
       <string>ld</string>
       <key>other</key>
       <string>%1$ld 项重建中</string>
+    </dict>
+  </dict>
+  <key>batchesPanelPracticeUnchecked</key>
+  <dict>
+    <key>NSStringLocalizedFormatKey</key>
+    <string>%1$#@count@</string>
+    <key>count</key>
+    <dict>
+      <key>NSStringFormatSpecTypeKey</key>
+      <string>NSStringPluralRuleType</string>
+      <key>NSStringFormatValueTypeKey</key>
+      <string>ld</string>
+      <key>other</key>
+      <string>%1$ld 项尚未检查</string>
     </dict>
   </dict>
   <key>batchesPanelPracticeWaitingRepair</key>
@@ -575,6 +575,20 @@
       <string>ld</string>
       <key>other</key>
       <string>另外 %1$ld 个文件</string>
+    </dict>
+  </dict>
+  <key>cardHeadMoreProjectsLabel</key>
+  <dict>
+    <key>NSStringLocalizedFormatKey</key>
+    <string>%1$#@count@</string>
+    <key>count</key>
+    <dict>
+      <key>NSStringFormatSpecTypeKey</key>
+      <string>NSStringPluralRuleType</string>
+      <key>NSStringFormatValueTypeKey</key>
+      <string>ld</string>
+      <key>other</key>
+      <string>另外 %1$ld 个项目</string>
     </dict>
   </dict>
   <key>cardLastPartDone</key>
@@ -2047,6 +2061,34 @@
       <string>还有 %1$ld 项</string>
     </dict>
   </dict>
+  <key>recordHandoffCard</key>
+  <dict>
+    <key>NSStringLocalizedFormatKey</key>
+    <string>%1$#@count@</string>
+    <key>count</key>
+    <dict>
+      <key>NSStringFormatSpecTypeKey</key>
+      <string>NSStringPluralRuleType</string>
+      <key>NSStringFormatValueTypeKey</key>
+      <string>ld</string>
+      <key>other</key>
+      <string>第 %3$@ 轮审查（%2$@）发现 %1$ld 个要问你的问题，应用已把它们发给审查者，由它在卡片上询问。</string>
+    </dict>
+  </dict>
+  <key>recordHandoffFix</key>
+  <dict>
+    <key>NSStringLocalizedFormatKey</key>
+    <string>%1$#@count@</string>
+    <key>count</key>
+    <dict>
+      <key>NSStringFormatSpecTypeKey</key>
+      <string>NSStringPluralRuleType</string>
+      <key>NSStringFormatValueTypeKey</key>
+      <string>ld</string>
+      <key>other</key>
+      <string>第 %3$@ 轮审查（%2$@）发现 %1$ld 处需要修正，应用已把它们发给船员。</string>
+    </dict>
+  </dict>
   <key>recordMoreKnowledge</key>
   <dict>
     <key>NSStringLocalizedFormatKey</key>
@@ -2297,6 +2339,62 @@
       <string>ld</string>
       <key>other</key>
       <string>添加 %1$ld 个机密？</string>
+    </dict>
+  </dict>
+  <key>secretsRowsConfirmAlways</key>
+  <dict>
+    <key>NSStringLocalizedFormatKey</key>
+    <string>%1$#@count@</string>
+    <key>count</key>
+    <dict>
+      <key>NSStringFormatSpecTypeKey</key>
+      <string>NSStringPluralRuleType</string>
+      <key>NSStringFormatValueTypeKey</key>
+      <string>ld</string>
+      <key>other</key>
+      <string>现在以及每次再次请求时，都允许 Infinitary 中显示的这 %1$ld 次机密使用。</string>
+    </dict>
+  </dict>
+  <key>secretsRowsConfirmOnce</key>
+  <dict>
+    <key>NSStringLocalizedFormatKey</key>
+    <string>%1$#@count@</string>
+    <key>count</key>
+    <dict>
+      <key>NSStringFormatSpecTypeKey</key>
+      <string>NSStringPluralRuleType</string>
+      <key>NSStringFormatValueTypeKey</key>
+      <string>ld</string>
+      <key>other</key>
+      <string>允许一次 Infinitary 中显示的这 %1$ld 次机密使用。</string>
+    </dict>
+  </dict>
+  <key>secretsRowsConfirmTask</key>
+  <dict>
+    <key>NSStringLocalizedFormatKey</key>
+    <string>%1$#@count@</string>
+    <key>count</key>
+    <dict>
+      <key>NSStringFormatSpecTypeKey</key>
+      <string>NSStringPluralRuleType</string>
+      <key>NSStringFormatValueTypeKey</key>
+      <string>ld</string>
+      <key>other</key>
+      <string>允许 Infinitary 中显示的 %1$ld 个程序在各自任务的剩余时间里使用其机密。</string>
+    </dict>
+  </dict>
+  <key>secretsRowsTitle</key>
+  <dict>
+    <key>NSStringLocalizedFormatKey</key>
+    <string>%1$#@count@</string>
+    <key>count</key>
+    <dict>
+      <key>NSStringFormatSpecTypeKey</key>
+      <string>NSStringPluralRuleType</string>
+      <key>NSStringFormatValueTypeKey</key>
+      <string>ld</string>
+      <key>other</key>
+      <string>将机密交给 %1$ld 个程序？</string>
     </dict>
   </dict>
   <key>settingsAccountsCount</key>

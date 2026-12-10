@@ -9,17 +9,23 @@ source:
   "#more-than-one-github-account":
     "3f9297c4526407c6"
   "#google-gmail-calendar-drive-docs-and-sheets":
-    "fc0d3e6655c274bc"
+    "c18e5e1e9d926033"
   "#mcp-servers":
     "c0484ebbf4f55513"
+  "#on-a-computer-your-organization-manages":
+    "f9ae5a5fa215678d"
   "#a-server-that-asks-you-to-sign-in":
-    "a93aa6151a947df2"
+    "1a7eba7bde140bc3"
+  "#slack":
+    "ac4e0d07820e5b76"
+  "#a-server-that-needs-an-app-of-your-own":
+    "6c3a81ca5eb21447"
   "#what-each-action-may-do-without-asking-you":
-    "158db82d08ae59c4"
+    "505f8c1832278ac2"
   "#a-crewmate-that-reads-words-anyone-can-write":
     "0e9db82c221cf93e"
   "#what-an-integration-can-tell":
-    "58b5aace04982033"
+    "f9bc5aa28ccae671"
   "#the-infinitary-command":
     "00ddff5c32438108"
   "#private-sites":
@@ -149,13 +155,17 @@ Ninguna acción elimina un evento del calendario.
 En Drive pueden buscar tus archivos, leer un archivo como texto y guardar un archivo en la carpeta de una tarea, con un documento, una hoja de cálculo o una presentación de Google exportados como PDF o como archivo de Office.
 En Documentos pueden crear un documento a partir de texto con títulos, listas, negrita y enlaces, agregar texto al final de un documento y reemplazar palabras en él.
 En Hojas de cálculo pueden leer las pestañas o las celdas de una hoja, crear una hoja con sus pestañas y primeras filas, establecer celdas y agregar filas después de la última con datos.
-Cada uno de esos cambios espera tu aprobación, y **Permitir para esta tarea** abarca un documento o una hoja.
 Ninguna acción elimina, mueve ni comparte un archivo.
 
-Google puede detener una llamada para preguntarte primero, incluso una que permitiste.
-Entonces Infinitary muestra la pregunta en una tarjeta que nombra a Gmail, Calendar, Drive, Documentos u Hojas de cálculo como quien pregunta, con cada opción de Google como un botón propio, en las palabras de Google.
+Google te pregunta por su cuenta antes de que tu primer oficial o tu tripulación lean o cambien lo que otros poseen o ven, como un correo de un remitente externo, un documento compartido o un evento con invitados.
+Por eso las lecturas y los cambios de Google empiezan en **Pregunta Google**: Infinitary no pregunta, y la pregunta de Google es la única.
+Las etiquetas, los borradores y los cambios en tus propios eventos, documentos y hojas se hacen entonces sin preguntar.
+Enviar un mensaje sigue empezando en **Te pregunta**, así que Infinitary pregunta antes de cada envío.
+Pon cualquier acción en **Te pregunta** para que Infinitary también pregunte antes; entonces **Permitir para esta tarea** abarca un documento o una hoja.
+
+Cuando Google pregunta, Infinitary muestra la pregunta en una tarjeta que nombra a Gmail, Calendar, Drive, Documentos u Hojas de cálculo como quien pregunta, con el motivo que dio tu primer oficial o tu tripulante, y con cada opción de Google como un botón propio, en las palabras de Google.
 No se ejecuta nada hasta que presionas uno, y lo que elijas responde solo a esa llamada.
-Una opción de permitir siempre la guarda Google, no Infinitary.
+Una opción de permitir siempre la guarda Google, no Infinitary: después de ella, nada pregunta antes de una acción en **Pregunta Google**.
 
 Lo que leen tu primer oficial y tu tripulación se queda en sus conversaciones guardadas durante 30 días.
 Luego una nota ocupa su lugar.
@@ -197,6 +207,14 @@ También puedes pedirle a tu primer oficial que lo cambie; dale el nuevo comando
 Si se interrumpe el guardado, Infinitary solo restaura las aprobaciones anteriores al reiniciarse si puede comprobar que el comando original sigue guardado.
 Si ves los ajustes desde una app enlazada antigua, actualízala antes de elegir **Permitir siempre** para un comando MCP local. Puedes quitar aprobaciones sin actualizarla.
 
+### En una computadora que administra tu organización {#on-a-computer-your-organization-manages}
+
+Tu organización puede limitar los servidores MCP de esta computadora a `localhost` o `127.0.0.1`, con un puerto de 1024 a 65535 escrito en la dirección, como `http://localhost:3000/mcp`.
+**Configuración**, **General** muestra entonces **Servidores MCP en esta computadora** en **Establecido por tu organización**.
+Otra dirección en esta computadora, como `http://[::1]:3000/mcp`, `http://127.0.0.2:3000/mcp` o `http://localhost/mcp`, se rechaza, y el formulario dice por qué.
+Un servidor que agregaste antes en una dirección así sigue en la lista, detenido, hasta que lo quites o tu organización levante el límite.
+El mismo límite se aplica a una página de inicio de sesión en esta computadora.
+
 ### Un servidor que te pide iniciar sesión {#a-server-that-asks-you-to-sign-in}
 
 Algunos servidores en una dirección piden un inicio de sesión, no una clave.
@@ -213,7 +231,41 @@ Infinitary guarda el inicio de sesión en [Secretos](/es/secrets/) y lo renueva 
 Cuando el servicio le pone fin, la fila dice **necesita volver a iniciar sesión**, con **Volver a iniciar sesión** en la fila y en su menú.
 Volver a iniciar sesión conserva el interruptor de cada acción, y devuelve todas las acciones a **Te pregunta**.
 Quitar el servidor olvida el inicio de sesión, y le pone fin en el servicio cuando el servicio lo permite.
-Un servidor que necesita tu propia app todavía no se puede conectar, y el formulario lo dice.
+
+#### Slack {#slack}
+
+**Slack**, junto a **Servidor MCP**, conecta Slack a través de una app que tu equipo crea en su propio espacio de trabajo, porque Slack no deja entrar a una app como Infinitary de otra forma.
+
+1. Pulsa **Slack**, que abre **Conectar Slack con la app propia de tu equipo**.
+2. Pulsa **Abrir la página de Slack**, elige tu espacio de trabajo y pulsa **Create**.
+   Infinitary rellena la app: su nombre, lo que puede hacer y la dirección de retorno `http://localhost:47613/callback`.
+3. Si tu espacio de trabajo necesita que un administrador apruebe las apps nuevas, espera su aprobación.
+4. En la página **Basic Information** de la app, copia su **Client ID** y su **Client Secret** en la configuración.
+5. Pulsa **Conectar**, inicia sesión en Slack en tu navegador y pulsa **Allow**.
+
+Infinitary guarda el Client Secret en [Secretos](/es/secrets/), y tu primer oficial y tu tripulación nunca lo ven.
+Las acciones de Slack actúan en Slack como tú.
+Buscar y leer leen, enviar o programar un mensaje y compartir un archivo envían, y todo lo demás, como una reacción o un canvas, cambia.
+**Permitir para esta tarea** y **Permitir siempre aquí** en un mensaje o un archivo compartido cubren una conversación, así que enviar a otra conversación te vuelve a preguntar.
+Cuando Slack pide a Infinitary que vaya más despacio, esa acción espera lo que Slack diga antes de volver a ejecutarse.
+Para conectar un segundo espacio de trabajo, pulsa **Slack** otra vez y dale otro nombre a su fila.
+Tu primer oficial también puede ofrecerte Slack en una tarjeta: su **Abrir Integraciones** abre esta configuración, y nada empieza hasta que pulses **Conectar**.
+
+#### Un servidor que necesita una app propia {#a-server-that-needs-an-app-of-your-own}
+
+Algunos servicios, como Slack, Asana, HubSpot y GitHub, no dejan que Infinitary se registre por sí mismo para iniciar sesión.
+Para estos, registra una app propia en el sitio para desarrolladores del servicio y luego conéctate con ella:
+
+1. En el formulario de servidor MCP, escribe la dirección https del servidor en **Ejecuta**.
+2. Presiona **Usar una app propia**.
+3. En el sitio para desarrolladores del servicio, registra una app cuya dirección de vuelta o de redirección sea la **Dirección de vuelta** que muestra el formulario, `http://localhost:47613/callback`; **Copiar** la copia.
+4. Escribe el **ID de la app** y, si tiene, su **Secreto de la app**.
+5. Presiona **Conectar** e inicia sesión en tu navegador.
+
+Infinitary guarda el secreto de la app en [Secretos](/es/secrets/), y **Volver a iniciar sesión** usa la misma app.
+Quitar el servidor también olvida el secreto.
+Si otro programa usa el puerto 47613 en esta computadora, el formulario lo dice; ciérralo y vuelve a conectar.
+Infinitary usa una app propia solo si la página de inicio de sesión del servicio y la dirección que recibe el código y el secreto de la app están en el mismo sitio; si no, el formulario nombra ambas y no conecta.
 
 Tu primer oficial no puede abrir tu navegador.
 Para un servidor que pide un inicio de sesión, te trae una tarjeta con **Abrir Integraciones**, que abre el formulario ya completo.
@@ -223,8 +275,8 @@ Lo que responde un servidor en una dirección llega a tu primer oficial y a tu t
 ## Lo que cada acción puede hacer sin preguntarte {#what-each-action-may-do-without-asking-you}
 
 Una fila abierta enumera cada acción con lo que hace: **lee**, **cambia** o **envía**.
-Cada acción empieza en **Te pregunta**, incluidas las lecturas.
-Presiona su regla para alternar entre **Te pregunta** y **Siempre permitida**.
+Cada acción empieza en **Te pregunta**, incluidas las lecturas, salvo las lecturas y los cambios de Google, que empiezan en **Pregunta Google**.
+Presiona su regla para alternar entre **Te pregunta** y **Siempre permitida**, que en la fila de Google se lee **Pregunta Google**.
 Solo tú puedes cambiar una regla.
 Bajo una acción, cada lugar para el que elegiste **Permitir siempre aquí** tiene un botón **Quitar**, y las tareas abiertas para las que elegiste **Permitir para esta tarea** aparecen por tarea.
 El interruptor junto a una acción la desactiva, y entonces nadie puede ejecutarla.
@@ -292,6 +344,11 @@ Una fila abierta los enumera marcados como **avisa**.
 - Gmail: **Llega un mensaje**.
 - Calendar: **Cambia un evento del calendario**.
 - Un servidor MCP que lo ofrezca: **Cambió un recurso**.
+- Slack: **Alguien responde en un hilo**, en un hilo que nombras por su enlace; **Se publica un mensaje en una conversación**, en una que nombras por su ID o enlace; y **Alguien te menciona**, en cualquier lugar o en una conversación, y un mensaje directo para ti cuenta como mención.
+
+Una automatización de Slack mira cada dos minutos en un hilo o una conversación y cada cinco en las menciones, y tus propios mensajes nunca la activan, tampoco los que publican tu primer oficial y tu tripulación.
+Para un hilo o una conversación también puedes nombrar a una persona, de modo que solo sus mensajes la activen.
+Se entera de dónde, quién, cuándo y el enlace del mensaje, nunca de sus palabras; leer el mensaje es un paso aparte, que te pregunta antes como cualquier otro.
 
 Una automatización de Gmail sabe qué conversación recibió correo nuevo en unos seis minutos desde que llega, y más tarde cuando varias automatizaciones de Gmail comparten el cupo diario de Google; leer el correo es un paso aparte, sobre el que Google puede preguntarte antes.
 Para que escuche solo parte del correo, dale palabras de búsqueda con el formato de Gmail, como `from:ada@example.com`: solo el correo nuevo que coincida la activa, y Google hace la comparación, así que nada lee tu correo para decidir.

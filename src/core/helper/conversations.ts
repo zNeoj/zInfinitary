@@ -30,7 +30,8 @@ import type { MediaProbe, TypefaceProbe } from "../pi/cardImages";
 import { createPiSessionFactory } from "../pi/sessionFactory";
 import { diskPausesAt } from "../placed/diskPauses";
 import { type AccountPool, AccountSelector } from "../routing/accountRouter";
-import type { SessionBinding } from "../session/session";
+import { exaFreeUrl } from "../search/exaSearch";
+import type { SessionBinding, SessionFactories } from "../session/session";
 import { placedLeftovers } from "../tasks/leftoverPrograms";
 import { sessionCommitName } from "../workspace/commitName";
 import type { ComputerAccounts } from "./accounts";
@@ -259,6 +260,8 @@ export async function startConversations(options: {
   tasks: PlacedTasks;
   /** A disposable policy payload, supplied only by unpackaged work helpers. */
   placedClaudePolicy?: string;
+  /** This computer's own session factories, each failed turn heard (`OrgTelemetry.factories`). */
+  watchFactories?: (factories: Partial<SessionFactories>) => Partial<SessionFactories>;
   load?: import("../placed/loadLine").LoadLine;
   /** What this computer's finished tasks left, which a cleanup look acts on (docs/leftover-programs.md). */
   leftBehind?: import("../tasks/leftBehind").LeftBehindHere;
@@ -267,6 +270,7 @@ export async function startConversations(options: {
   tell?: (channel: WorkInvokeChannel, args: unknown) => Promise<unknown>;
   /** This computer's browser engine and command process; absent, it keeps no task browsers. */
   browser?: ComputerBrowserParts;
+  policy?: ComputerBrowsersOptions["policy"];
   /** This computer's own sign-ins, which a Pi conversation binds to. */
   accounts?: () => Promise<ComputerAccounts>;
   /**
@@ -283,11 +287,15 @@ export async function startConversations(options: {
   homeVersion?: () => string | null;
   /** The contract changes its home listed, while known (`handover-files.md`). */
   homeChanges?: () => readonly string[] | null;
+  /** The last run of the work here ended without its stop (src/core/runNote.ts). */
+  lastRunEndedUnexpectedly?: true;
   /**
    * Whether a crewmate's builds and tests here stay below the UI: on the
    * home's own Mac, whose window draws the character (`separateMac`).
    */
   belowUi: boolean;
+  /** Whether it runs from a packaged app: an unpackaged one may name its own Exa Free (`exaFreeUrl`). */
+  packaged?: boolean;
   log?: (line: string) => void;
 }): Promise<Conversations> {
   // The person's search path for the crewmate's shell and the Claude client.
@@ -339,6 +347,7 @@ export async function startConversations(options: {
       ? await ComputerBrowsers.open({
           ...parts,
           keysDir: join(options.dataDir, "task-channel"),
+          ...(options.policy ? { policy: options.policy } : {}),
           // The signed-in sites this computer keeps for this home (docs/task-browser.md, "Signed-in sites").
           signInsDir: join(options.dataDir, "web-sign-ins"),
           ...(options.load ? { load: options.load } : {}),
@@ -380,7 +389,7 @@ export async function startConversations(options: {
     personal: new PersonalCopy(join(options.dataDir, "personal")),
     ...(options.source ? { source: options.source } : {}),
     ask: options.ask,
-    factories: {
+    factories: (options.watchFactories ?? ((factories) => factories))({
       antigravity: {
         backend: "antigravity",
         controlProfile: ANTIGRAVITY_CONTROL_PROFILE,
@@ -441,7 +450,7 @@ export async function startConversations(options: {
           : {}),
         ...claudeReportingDeps(),
       }),
-    },
+    }),
     bind: async (binding, model) =>
       bindHere(
         binding,
@@ -450,6 +459,12 @@ export async function startConversations(options: {
       ),
     // Bound to an account of its own, a conversation's sign-ins are loaded.
     accounts: ownAccounts(async () => options.signedIn?.(), log),
+    // A crewmate's routed searches run here, on this computer's own accounts (docs/web-search.md).
+    webSearch: {
+      accounts: async (providerId) => (await options.signedIn?.())?.vault.list(providerId) ?? [],
+      claudeLoginHere: CLAUDE_LOGIN_HERE,
+      exaUrl: exaFreeUrl(options.packaged ?? false),
+    },
     runningJobCount: (task) => jobs.runningJobCount(task),
     oldestRunningJob: (task) => jobs.oldestRunningJob(task),
     killJobs: (task) => jobs.killForOwner(task),
@@ -463,9 +478,12 @@ export async function startConversations(options: {
     ...(options.typefaceProbe ? { typefaceProbe: options.typefaceProbe } : {}),
     ...(options.homeVersion ? { homeVersion: options.homeVersion } : {}),
     ...(options.homeChanges ? { homeChanges: options.homeChanges } : {}),
+    ...(options.policy ? { policy: () => options.policy?.current().effective } : {}),
+    ...(options.lastRunEndedUnexpectedly ? { lastRunEndedUnexpectedly: true as const } : {}),
     ...(browsers
       ? {
           commands: {
+            keepsBrowserEngine: browsers.keepsBrowserEngine(),
             grant: (task, tools) => browsers.grant(task, tools),
             grantAppTools: (task, appTools) => browsers.grantAppTools(task, appTools),
             close: (task) => browsers.close(task),

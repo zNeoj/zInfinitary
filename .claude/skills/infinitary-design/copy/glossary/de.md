@@ -41,9 +41,11 @@ The plural forms are "one" and "other"; menu items that open a dialog end in a s
 | built in place | direkt im Ordner gebaut | Says where the work happened without "in place" jargon. |
 | Calendar, Drive, Docs, Sheets (Google's products) | Kalender, Drive, Docs, Tabellen | Google's own German names; Gmail stays Gmail. |
 | call (one request an integration action sends) | Aufruf | Masculine; "{place} hat den Aufruf gestoppt". |
+| Can run your first mate, Runs your first mate (a computer's switches) | Kann deinen ersten Offizier ausführen; Führt deinen ersten Offizier aus | Same verb as the runner's fixed reason. |
 | captain | Kapitän | The usual word a ship's crew uses; masculine default form, see Register. |
 | card | Karte | |
 | certificate | Zertifikat | "CA-Zertifikat" for an organization certificate. |
+| Chat (card button) | Chat | The established German word (der Chat); pages name it as the button shows. |
 | claim (recorded claim) | Aussage | "Festgehaltene Aussage" |
 | clipboard | Zwischenablage | Where Copy value puts a secret's value. |
 | clone | klonen | "geklont", never "kopiert". |
@@ -141,6 +143,7 @@ The plural forms are "one" and "other"; menu items that open a dialog end in a s
 | PR #N | PR #N | Stays as is, in mono. |
 | Premium / Hard / Normal / Simple (a task's level), Difficulty | Premium / Schwer / Normal / Einfach, Schwierigkeit | How hard the task is, never a reasoning word. |
 | preset (keyboard) | Vorlage | |
+| priority: urgent / high / normal / low (a task's) | Dringend / Hoch / Normal / Niedrig | The record's Priority cell and the priority mark's label; normal is never shown. |
 | project | Projekt | |
 | prompt (an automation's words) | Nachricht | What the first mate gets; plain word over "Prompt". |
 | provider | Anbieter | |
@@ -175,6 +178,7 @@ The plural forms are "one" and "other"; menu items that open a dialog end in a s
 | send back (a change out of a batch) | zurückschicken | "Mit Begründung zurückschicken"; the change "geht zurück" to its crewmate. |
 | Settings | Einstellungen | Plural, so "Die Einstellungen sind offen". |
 | sign-in / sign in | Anmeldung / anmelden | "sich erneut anmelden". |
+| spending budget (a pay-per-use account's own amount per day, week or month) | Ausgabenbudget | "Budget" alone on the button, the row and the task's facts; the crew "teilt ihre Arbeit ein" (paces) to it. |
 | standing reply (your words kept on a task, which pass its holds) | stehende Antwort | |
 | start | starten | |
 | starter | Einstieg | A button that begins a sentence in the message box. |
@@ -206,6 +210,7 @@ The plural forms are "one" and "other"; menu items that open a dialog end in a s
 | version (replaces SHA, hash) | Version | |
 | waiting on others (sub-line under Working) | wartet auf andere | |
 | Waiting on you (board lane) | Wartet auf dich | |
+| web search (Settings > Intelligence list) | Websuche | Exa Free keeps its own name. |
 | where the project lives | wo das Projekt liegt | "dort, wo das Projekt liegt". |
 | working copy | Arbeitskopie | Replaces worktree. |
 | workspace (the personal one) | Arbeitsbereich | Kept apart from "Arbeitskopie". |

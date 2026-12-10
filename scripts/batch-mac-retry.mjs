@@ -7,6 +7,7 @@
  * the cancelled checks they stand for.
  */
 import { BATCH_PULL_CHECKS } from "./batch-pull.mjs";
+import { MAC_NATIVE, MAC_UNIT } from "./check-lanes.mjs";
 import { CODE_CHECKS, cutFailures, failedConfirms } from "./batch-stop.mjs";
 import { neverPlaced } from "./unplaced-jobs.mjs";
 
@@ -19,9 +20,10 @@ const PASSED = new Set(["success", "skipped"]);
 function laneOf(name, sweep) {
   if (!name.startsWith(sweep)) return undefined;
   const label = name.slice(sweep.length);
-  if (label === "Native tests, replay and package (Mac)") return "mac";
-  const parallel = /^Parallel journeys \(Mac; group ([1-4])\/4\)$/.exec(label);
-  return parallel ? `parallel-${parallel[1]}` : undefined;
+  if (label === MAC_NATIVE) return "mac";
+  if (label === MAC_UNIT) return "mac-unit";
+  const group = /^(Parallel|Desktop) journeys \(Mac; group (\d+)\/\d+\)$/.exec(label);
+  return group ? `${group[1].toLowerCase()}-${group[2]}` : undefined;
 }
 
 const attemptJobs = (github, context, attempt) =>

@@ -5,9 +5,9 @@ source:
   "#where-a-task-stands":
     "efaed21c967abc09"
   "#the-mark-beside-each-task":
-    "031faab8fbe2762e"
+    "f0596348a17fd7f0"
   "#the-task-board":
-    "dcf26d19e2edd05a"
+    "3e251e34b174a872"
   "#a-tasks-card":
     "997a51cc0eb237c2"
   "#a-task-split-into-parts":
@@ -19,7 +19,7 @@ source:
   "#rigor":
     "ef3bd6c097ab587b"
   "#when-a-new-review-runs":
-    "808a9743d8084b73"
+    "57a15fb6a33cbfbd"
   "#which-model-reviews":
     "aafa49e9940f1417"
   "#asking-before-merging":
@@ -88,6 +88,10 @@ description: 什么是任务，它如何从待办列表走到完成，在哪里�
 一旦其中一个部分开始，这个任务就会列在“工作中”下，它未完成的部分列在它下面。
 排队中的任务在那里保留排队中的标记；而由各部分做工作的待办列表任务，会显示它最紧迫的未完成部分的标记，比如某个部分的卡片在等待时显示“等你处理”。
 
+任务未开始或进行中时，紧急、高或低优先级会在状态标记旁加一个标记：<svg class="task-mark task-mark-hot" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 8.5 8 4.5 12 8.5 M4 12.5 8 8.5 12 12.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg> **紧急**、<svg class="task-mark" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 10 8 6 12 10" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg> **高**、<svg class="task-mark task-mark-dim" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 6 8 10 12 6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg> **低**。
+普通优先级的任务不显示标记。
+它在看板上的卡片和它的卡片显示同样的标记，它的记录写明优先级，指针停在标记上会显示对应的词。
+
 要用文字读取任务的状态及其原因，请把指针停在它那一行上，或用键盘移到该行。
 
 ## 任务看板 {#the-task-board}
@@ -112,6 +116,11 @@ description: 什么是任务，它如何从待办列表走到完成，在哪里�
 
 会开始工作或放弃工作的移动，会先询问一次。
 看板从不合并任何东西：只有在任务的合并卡片上才会发生合并。
+
+当项目的说明、某项检查或你的话要求在审查继续之前暂停时，船员可以停止自己的任务。
+任务会回到待办列表，它的状态会写明是谁停止了它以及原因。
+在你点击“**开始**”，或你的大副根据你的话或在它等待的事情解决后开始它之前，不会有任何内容回到审查。
+它的“**动态**”会写明是谁根据什么重新开始了它。
 
 ## 任务的卡片 {#a-tasks-card}
 
@@ -195,6 +204,8 @@ description: 什么是任务，它如何从待办列表走到完成，在哪里�
 让任务跟上主分支的推送，只要改动本身读起来相同，代码审查就会保留，证明是否仍然有效由审查者判断。
 把改动重新建立在将与它一起合并的其他已批准改动之上的推送，也同样保留代码审查：只计算这次改动自己的行，项目标记为生成的文件不计入。
 改动了文件的推送会对改动部分进行审查，船员会重新运行这次改动涉及的检查。
+审查与船员之间的每一步，都会在任务的 **动态** 中显示为一行，例如“第 2 轮审查（7551832）发现 8 处需要修正，应用已把它们发给船员。”；发给船员的原话保留在 **船员** 标签页中。
+审查轮次的那一行还会说明改动在该版本时有多大，例如“7551832 处的改动共 +4,621 −0 行。”；项目标为生成文件的文件会单独计数，这样你能看到改动在各轮之间如何增长。
 
 ### 由哪个模型审查 {#which-model-reviews}
 

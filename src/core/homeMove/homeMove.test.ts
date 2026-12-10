@@ -10,6 +10,7 @@ import {
   HOME_MOVE_MANIFEST_LINES,
   HOME_MOVE_ORDERS_IN_FLIGHT,
   HOME_PACK_ORDER,
+  HOME_REACH_ORDER,
   type HomeMoveOrderChannel,
   type RecordFile,
 } from "@shared/homeMove";
@@ -34,6 +35,7 @@ import type { CoreEventSink } from "../events";
 import { openDatabase } from "../storage/db";
 import { TaskService } from "../tasks/taskService";
 import { HOME_ARRIVING_DIR } from "./arriving";
+import { leaveBehind } from "./leaveBehind";
 import { movePending, START_HERE_OFFER_MS } from "./outgoing";
 import { PACK_BYTES, packBytes, readLines, readManifest } from "./packs";
 import { MOVED_AWAY_DIR, restoreAside, setAsideRecord } from "./record";
@@ -62,8 +64,13 @@ describe("moving the first mate to a computer that runs work", () => {
     const to = destination();
     const { outgoing, progress, handOvers, held } = move(old, to);
 
-    // Nothing signed in here crosses: the only line says the captain signs in again there.
+    // Nothing signed in here crosses: beside where the devices go first, the only line says the captain signs in again there.
     expect((await outgoing.ready("mini")).gaps).toEqual([
+      {
+        id: "reached",
+        level: "notes",
+        text: HOME_MOVE_WORDS.reached("Mac mini", "192.168.1.30:47213"),
+      },
       { id: "sign-ins", level: "notes", text: HOME_MOVE_WORDS.signInAgain("Mac mini", ["Claude"]) },
     ]);
     expect(await outgoing.start("mini")).toEqual({
@@ -138,6 +145,66 @@ describe("moving the first mate to a computer that runs work", () => {
     expect(arrived.list().map((device) => device.id)).toEqual(movedHomes);
     expect(existsSync(join(devices, "returning.json"))).toBe(false);
     arrived.dispose();
+  });
+
+  // #341, part 3: "The computer the first mate left keeps Can run on", and
+  // turning Can control off on the computer that runs it moves it with that switch off.
+  it.each([
+    { leave: { control: true, run: true }, copy: true, control: true },
+    { leave: { control: false, run: true }, copy: true, control: false },
+    { leave: { control: true, run: false }, copy: false, control: true },
+  ])(
+    "leaves the old home with Can run $copy and Can control $control for $leave",
+    async ({ leave, copy, control }) => {
+      const old = oldHome();
+      rmSync(join(old.userData, "devices", "devices.json"));
+      const pairingAt = (dir: string) =>
+        new DevicePairing({ dir, onProblem: () => {}, interfaces: () => ({}), ownUid: 501 });
+      const pairing = pairingAt(join(old.userData, "devices"));
+      const to = destination();
+      let movedHome = "";
+      const logged: string[] = [];
+      const { outgoing, progress } = move(old, to, {
+        addMovedHome: (name, destinationId) => {
+          const made = pairing.addMovedHome(name, destinationId);
+          movedHome = made.deviceId;
+          return made;
+        },
+        removeMovedHome: (deviceId) => pairing.removeMovedHome(deviceId),
+        leaveBehind: (deviceId, kept) =>
+          leaveBehind(old.userData, pairing, deviceId, kept, (line) => logged.push(line)),
+      });
+      expect((await outgoing.start("mini", leave)).ok).toBe(true);
+      expect(await finished(progress)).toMatchObject({ stage: "moved" });
+      pairing.dispose();
+
+      const list = join(to.homeData, "devices", "standbys.json");
+      const named = existsSync(list)
+        ? (JSON.parse(readFileSync(list, "utf8")) as { standbys: { deviceId: string }[] }).standbys
+        : [];
+      expect(named.some((each) => each.deviceId === movedHome)).toBe(copy);
+      const arrived = pairingAt(join(to.homeData, "devices"));
+      expect(arrived.list().find((device) => device.id === movedHome)?.abilities).toMatchObject({
+        control: { on: control },
+        work: { on: true },
+      });
+      arrived.dispose();
+      expect(logged).toEqual([]);
+    },
+  );
+
+  // Review of #341 part 3: a refused Can control off is heard, not dropped.
+  it("logs a refused Can control off for the computer the move left", () => {
+    const old = oldHome();
+    const logged: string[] = [];
+    leaveBehind(
+      old.userData,
+      { setAbility: () => ({ ok: false, refused: "unreadable" }) },
+      "left",
+      { control: false, run: false },
+      (line) => logged.push(line),
+    );
+    expect(logged).toEqual(["Can control stayed on for the computer the move left: unreadable"]);
   });
 
   it("asks the commit again when the connection goes mid-arrive, and the destination answers the arrive it is running, starting one first mate", async () => {
@@ -221,6 +288,7 @@ describe("moving the first mate to a computer that runs work", () => {
     ownRecord(to);
     const { outgoing, progress } = move(old, to);
     expect((await outgoing.ready("mini")).gaps.map((gap) => gap.id)).toEqual([
+      "reached",
       "own-record",
       "sign-ins",
     ]);
@@ -261,6 +329,7 @@ describe("moving the first mate to a computer that runs work", () => {
     expect(ready.gaps.map((gap) => [gap.id, gap.level])).toEqual([
       ["version", "blocks"],
       ["task-task-1", "blocks"],
+      ["reached", "notes"],
       ["sign-ins", "notes"],
       ["ssh-studio", "notes"],
       ["secrets", "notes"],
@@ -287,7 +356,10 @@ describe("moving the first mate to a computer that runs work", () => {
       ok: false,
       text: HOME_MOVE_WORDS.version("Mac mini", VERSION, "0.8.0-alpha.599"),
     });
-    expect(orders.filter((order) => order !== "inf:home:ready")).toEqual([]);
+    // It only read that computer: what it says of itself, and whether its addresses answer.
+    expect(
+      orders.filter((order) => order !== "inf:home:ready" && order !== HOME_REACH_ORDER),
+    ).toEqual([]);
   });
 
   it("names a host's own sign-in once: GitHub's integration row is not signed in here only as well", async () => {

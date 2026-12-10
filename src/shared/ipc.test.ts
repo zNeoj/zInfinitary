@@ -35,6 +35,8 @@ const pairedSecretsChannels = [
   "inf:secrets:bring",
   "inf:secrets:decide",
   "inf:secrets:enroll",
+  // A controlling computer's program confirms an approver's setup on a home that cannot confirm (#372).
+  "inf:secrets:enroll-confirm",
   "inf:secrets:entry",
   "inf:secrets:history",
   "inf:secrets:keep",
@@ -385,6 +387,8 @@ describe("ipc contract", () => {
       // no window to take them (docs/card-overlay.md, "The message box").
       "inf:composer:lent",
       "inf:composer:take-kept",
+      // Control it from here, once a home turned this computer's control back on: the window follows that grant, switching only itself (docs/view.md, "A computer that cannot control").
+      "inf:devices:control-from-here",
       // The approved plan for several first mates on a desktop: the list this computer
       // keeps and the switch between them (docs/view.md, "Several first mates").
       "inf:devices:first-mates",
@@ -401,6 +405,8 @@ describe("ipc contract", () => {
       // Sharing settings and what this computer reads of itself for Set up from your first
       // mate's computer (docs/view.md, "Set up from your first mate's computer").
       "inf:devices:open-sharing",
+      // Try it under the Controlling row while out of reach (docs/view.md, "Out of reach: another address").
+      "inf:devices:reach-at",
       "inf:devices:set-up-here",
       // Try again on a Mac whose work could not be set up (docs/view.md, "A Mac that runs work").
       "inf:devices:set-up-work",
@@ -512,6 +518,7 @@ describe("ipc contract", () => {
       "inf:accounts:add",
       "inf:accounts:allowance-reader",
       "inf:accounts:allowance-reader-check",
+      "inf:accounts:budget",
       "inf:accounts:custom:address",
       "inf:accounts:custom:cancel",
       "inf:accounts:custom:check",
@@ -595,6 +602,7 @@ describe("ipc contract", () => {
       "inf:cards:show-past",
       "inf:cards:thread",
       "inf:cards:typeface",
+      "inf:claude-policy:get",
       "inf:computers:presence",
       "inf:computers:resources",
       "inf:conversation:last-turn",
@@ -607,6 +615,8 @@ describe("ipc contract", () => {
       "inf:decisions:key:set",
       "inf:decisions:use:set",
       "inf:devices:add",
+      "inf:devices:added-address:add",
+      "inf:devices:added-address:remove",
       "inf:devices:address:set",
       "inf:devices:addresses",
       "inf:devices:app-follow",
@@ -634,11 +644,13 @@ describe("ipc contract", () => {
       "inf:devices:list",
       "inf:devices:nearby",
       "inf:devices:own-name",
+      "inf:devices:phone-tailscale",
       "inf:devices:push",
       "inf:devices:remove",
       "inf:devices:rename",
       "inf:devices:restart",
       "inf:devices:runs-on",
+      "inf:devices:set-ability",
       "inf:devices:shown",
       "inf:devices:sign-in",
       "inf:devices:sign-in:answer",
@@ -733,6 +745,7 @@ describe("ipc contract", () => {
       "inf:plugins:remove",
       "inf:plugins:retry",
       "inf:plugins:update",
+      "inf:policy:get",
       "inf:projects:list",
       "inf:projects:rename",
       "inf:projects:suggest-tags",
@@ -801,6 +814,8 @@ describe("ipc contract", () => {
       "inf:settings:usage-connection:get",
       "inf:settings:usage-connection:remove",
       "inf:settings:usage-connection:save",
+      "inf:settings:web-search:get",
+      "inf:settings:web-search:set",
       "inf:shell:preferences",
       "inf:sql:query",
       "inf:standby:keep-home",
@@ -879,6 +894,7 @@ describe("ipc contract", () => {
       "inf:work:media",
       "inf:work:open-change",
       "inf:work:picture",
+      "inf:work:policy",
       "inf:work:prepare-change",
       "inf:work:private-sites",
       "inf:work:progress",
@@ -903,6 +919,8 @@ describe("ipc contract", () => {
       "inf:work:tasks",
       "inf:work:typeface",
       "inf:work:use-integration",
+      "inf:work:web-search-choice",
+      "inf:work:web-search-usage",
     ]);
     for (const channel of WORK_INVOKE_CHANNELS)
       expect(VIEW_INVOKE_CHANNELS as readonly string[]).not.toContain(channel);

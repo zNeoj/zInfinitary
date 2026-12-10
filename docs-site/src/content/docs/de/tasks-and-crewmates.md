@@ -5,9 +5,9 @@ source:
   "#where-a-task-stands":
     "efaed21c967abc09"
   "#the-mark-beside-each-task":
-    "031faab8fbe2762e"
+    "f0596348a17fd7f0"
   "#the-task-board":
-    "dcf26d19e2edd05a"
+    "3e251e34b174a872"
   "#a-tasks-card":
     "997a51cc0eb237c2"
   "#a-task-split-into-parts":
@@ -19,7 +19,7 @@ source:
   "#rigor":
     "ef3bd6c097ab587b"
   "#when-a-new-review-runs":
-    "808a9743d8084b73"
+    "57a15fb6a33cbfbd"
   "#which-model-reviews":
     "aafa49e9940f1417"
   "#asking-before-merging":
@@ -88,6 +88,10 @@ Eine in Teile aufgeteilte Aufgabe listet ihre Teile unter sich auf.
 Sobald einer ihrer Teile startet, steht die Aufgabe unter Arbeitet, mit ihren offenen Teilen darunter.
 Eine eingereihte Aufgabe behält dort das Zeichen für Eingereiht, eine Backlog-Aufgabe, deren Teile die Arbeit erledigen, zeigt dagegen das Zeichen ihres dringendsten offenen Teils, etwa Wartet auf dich, während die Karte eines Teils wartet.
 
+Solange eine Aufgabe offen ist oder bearbeitet wird, setzt eine dringende, hohe oder niedrige Priorität ein Zeichen neben ihr Statuszeichen: <svg class="task-mark task-mark-hot" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 8.5 8 4.5 12 8.5 M4 12.5 8 8.5 12 12.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg> **Dringend**, <svg class="task-mark" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 10 8 6 12 10" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg> **Hoch**, <svg class="task-mark task-mark-dim" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 6 8 10 12 6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg> **Niedrig**.
+Eine Aufgabe mit normaler Priorität zeigt keines.
+Ihre Kachel auf dem Board und ihre Karten zeigen dasselbe Zeichen, ihr Verlauf nennt ihre Priorität, und hältst du den Zeiger über das Zeichen, zeigt es sein Wort.
+
 Um den Status einer Aufgabe und seinen Grund in Worten zu lesen, halte den Zeiger über ihre Zeile oder geh mit der Tastatur zur Zeile.
 
 ## Das Aufgabenboard {#the-task-board}
@@ -112,6 +116,11 @@ Um eine Aufgabe zu verschieben, zieh ihre Kachel in eine andere Spalte oder nutz
 
 Bei einem Verschieben, das Arbeit starten oder aufgeben würde, wird vorher einmal nachgefragt.
 Das Board führt nie etwas zusammen: Ein Zusammenführen geschieht nur auf der Karte zum Zusammenführen der Aufgabe.
+
+Ein Crewmitglied kann seine Aufgabe selbst stoppen, wenn die Anweisungen des Projekts, eine Prüfung oder deine Worte sagen, vor dem weiteren Review anzuhalten.
+Die Aufgabe geht zurück ins Backlog, und ihr Status nennt, wer sie gestoppt hat und warum.
+Nichts geht zurück ins Review, bis du **Starten** drückst oder dein erster Offizier sie auf deine Worte hin startet oder sobald erledigt ist, worauf sie gewartet hat.
+Ihre **Aktivität** zeigt, wer sie wieder gestartet hat und worauf hin.
 
 ## Die Karte einer Aufgabe {#a-tasks-card}
 
@@ -195,6 +204,8 @@ Die Angabe **Review** der Aufgabe lautet dann „gleiche Dateien wie diese Versi
 Ein Push, der die Aufgabe auf den Stand ihres Hauptzweigs bringt, behält das Code-Review, wenn sich die Änderung selbst gleich liest, und der Prüfer beurteilt, ob der Nachweis noch gilt.
 Ein Push, der die Änderung auf anderen freigegebenen Änderungen neu aufbaut, die mit ihr zusammengeführt werden, behält das Code-Review genauso: Es zählen nur die eigenen Zeilen der Änderung, und Dateien, die das Projekt als generiert markiert, bleiben außen vor.
 Ein Push, der Dateien ändert, bekommt ein Review der Änderung, und das Crewmitglied führt die Prüfungen, die diese Änderung berührt, erneut aus.
+Jeder Schritt zwischen dem Review und dem Crewmitglied steht in der **Aktivität** der Aufgabe als eine Zeile, etwa „Review-Runde 2 bei 7551832 fand 8 Punkte zum Beheben; die App hat sie an das Crewmitglied geschickt.“, und die Worte, die das Crewmitglied bekam, bleiben im Tab **Crewmitglied**.
+Eine Zeile aus einer Review-Runde nennt auch, wie groß die Änderung bei dieser Version war, etwa „Die Änderung bei 7551832 umfasst +4.621 −0 Zeilen.“, wobei Dateien, die das Projekt als generiert markiert, getrennt gezählt werden; so siehst du, wie eine Änderung von Runde zu Runde wächst.
 
 ### Welches Modell das Review macht {#which-model-reviews}
 

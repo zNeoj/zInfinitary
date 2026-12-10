@@ -15,11 +15,13 @@ export const CONTRACT_FIELDS = [
 export const PROGRAM_FIELDS = [
   "program",
   "program_part",
+  "merge_from",
 ] as const satisfies readonly (keyof WorkShape)[];
 export const WORKSPACE_FIELDS = [
   "in_place",
   "branch",
   "built_on",
+  "into",
 ] as const satisfies readonly (keyof WorkShape)[];
 export const PLACEMENT_FIELDS = [
   "runs_on_ask",

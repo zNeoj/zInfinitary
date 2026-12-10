@@ -9,7 +9,7 @@ source:
   "#more-than-one-claude-subscription":
     "4d8701f23ec98b6f"
   "#your-google-ai-plan-through-antigravity":
-    "552d473a0cd328bf"
+    "28abd3412a9a3a92"
   "#read-your-plans-allowance":
     "1ec09ec4907e7315"
   "#claude-code-access-through-a-hub":
@@ -34,12 +34,16 @@ source:
     "84555c2cd7666ab4"
   "#a-custom-apis-allowance":
     "cb66cde74bd78cbc"
+  "#a-spending-budget":
+    "36b179f2be217c30"
   "#connections-from-a-file":
     "db93c0184ee2b71b"
   "#on-your-other-computers":
     "4687a2d45ad0cb59"
   "#usage":
     "b5ee4ecde9b11381"
+  "#web-search":
+    "394c8fbe864b2016"
   "#long-conversations":
     "929a6d93f00adcc5"
 title: Gói đăng ký và hạn mức
@@ -107,11 +111,15 @@ Mỗi tài khoản Claude phải là gói đăng ký của chính bạn.
 
 ## Gói Google AI của bạn qua Antigravity {#your-google-ai-plan-through-antigravity}
 
-Nếu Antigravity của Google đã được cài trên máy tính của bạn, **Thêm tài khoản** cũng có **Antigravity**, để các thủy thủ có thể làm việc trên các mô hình Gemini trong gói Google AI của bạn.
+Nếu Antigravity CLI (`agy`) của Google đã được cài trên máy tính của bạn, **Thêm tài khoản** cũng có **Antigravity**, để các thủy thủ có thể làm việc trên các mô hình Gemini trong gói Google AI của bạn.
+Infinitary chạy Antigravity CLI, thứ Google cài riêng với ứng dụng và IDE Antigravity.
+Nếu chưa có, nút **Antigravity** sẽ mờ đi với **hãy cài đặt Antigravity CLI trước**, và liên kết **Cài đặt Antigravity CLI** bên cạnh mở [trang cài đặt của Google](https://antigravity.google/docs/getting-started/?tab=cli).
+Trên máy Mac có ứng dụng hoặc IDE Antigravity nhưng chưa có Antigravity CLI, nút sẽ nói rõ điều đó khi bạn dừng con trỏ trên nó.
 
 Một máy tính đã ghép nối chạy công việc cũng có thể dùng bản cài Antigravity và đăng nhập Google của chính nó.
 Chọn **Antigravity** dưới các nút **Thêm tài khoản** của máy tính đó sau khi cập nhật cả hai máy tính.
 Mở liên kết Google trên máy tính chính và dán mã trở lại trong Cài đặt để đăng nhập tài khoản đó vào thư mục riêng của nó trên máy tính làm việc.
+Để đổi tài khoản Google của máy tính làm việc, hãy chọn **Đăng nhập bằng tài khoản Google khác** trong menu của tài khoản đó ở đó; thao tác này đăng nhập vào thư mục riêng của tài khoản đó và giữ nguyên Antigravity trong terminal của máy tính đó.
 Thuyền phó của bạn cũng có thể chạy trên đó: chọn một mô hình Gemini dưới **Mô hình của thuyền phó**.
 Trong lúc chạy trên Antigravity, thuyền phó không tự đọc Gmail, Lịch hay nội dung Google khác, vì Antigravity giữ bản sao cuộc trò chuyện của riêng nó, mà **Xóa nội dung Google** không thể chạm tới; các thủy thủ vẫn đọc nội dung đó.
 Trước khi bạn đăng nhập, Infinitary cho thấy điều khoản của Google nói gì: điều khoản cho phép một ứng dụng khác chạy Antigravity mà không sửa đổi, và nếu Google cho rằng một cách sử dụng vi phạm điều khoản, Google có thể tạm ngưng quyền truy cập Antigravity của bạn, và bạn có thể khiếu nại.
@@ -300,6 +308,20 @@ Khi đó thủy thủ đoàn cân nhắc các mô hình của kết nối đó t
 Khi máy chủ từ chối công việc vì quá nhiều yêu cầu, Infinitary chạy trình đọc ngay lập tức, và một hạn mức đọc được ở mức 0% sẽ tạm dừng kết nối cho đến khi hạn mức đó được đặt lại.
 Không có trình đọc, hạn mức của kết nối vẫn chưa biết.
 
+### Ngân sách chi tiêu {#a-spending-budget}
+
+OpenRouter, Amazon Bedrock và một API tùy chỉnh không có trình đọc hạn mức có thể dùng ngân sách chi tiêu thay thế: một số tiền bằng đô la Mỹ mỗi ngày, mỗi tuần hoặc mỗi tháng.
+Đặt ngân sách từ menu của tài khoản bằng **Ngân sách chi tiêu**, từ nút **Ngân sách** hoặc **Sửa** của một API tùy chỉnh, hoặc bằng **Đặt ngân sách chi tiêu** trong tìm kiếm lệnh.
+Một ngày bắt đầu lúc nửa đêm, một tuần vào thứ Hai và một tháng vào ngày 1, theo giờ của máy tính này.
+Infinitary tính số tiền tài khoản đã tiêu trong khoảng thời gian đó từ giá của từng mô hình, trên bất kỳ máy tính nào của bạn, và thủy thủ đoàn cân nhắc tài khoản đó giống như cân nhắc hạn mức của một gói đăng ký.
+Khi mức chi tiêu còn chậm hơn nhịp đều đến cuối kỳ, thủy thủ đoàn dùng tài khoản đó nhiều hơn; khi đã vượt nhịp, thủy thủ đoàn dùng các tài khoản khác trước.
+Khi ngân sách đã tiêu hết, tài khoản tạm dừng cho đến khi ngày, tuần hoặc tháng tiếp theo bắt đầu.
+Nếu có từ hai tài khoản OpenRouter hoặc Amazon Bedrock trở lên, hãy đặt ngân sách cho từng tài khoản: cho đến khi tài khoản nào cũng có ngân sách, tất cả đều được cân nhắc như khi không có ngân sách.
+Một API tùy chỉnh trước hết cần có giá hoặc **Miễn phí** trên mọi mô hình, và một API tùy chỉnh có toàn bộ mô hình **Miễn phí** thì không có gì để tính.
+Khi có câu trả lời không có giá hoặc không có số token, hàng sẽ ghi rằng số tiền ít nhất là con số đang hiển thị; khi chưa có câu trả lời nào có giá, tài khoản được cân nhắc như khi không có ngân sách.
+Nếu có trình đọc hạn mức, trình đọc hạn mức được ưu tiên hơn ngân sách.
+Mục **Vì sao chọn mô hình này** và thẻ báo hết hạn mức đều nêu tên ngân sách.
+
 ### Kết nối từ một tệp {#connections-from-a-file}
 
 Nếu bạn đã lưu các kết nối của mình trong một tệp theo định dạng `models.json` của Pi, Infinitary có thể đọc chúng từ tệp đó.
@@ -348,6 +370,22 @@ Wrapped ghi nhớ các lựa chọn của bạn cho lần sau.
 
 Dưới **Trí tuệ**, **Hỏi trước khi tác vụ chi nhiều hơn** đặt một số tiền.
 Một tác vụ vượt quá số tiền đó sẽ dừng ở một điểm an toàn và hỏi bạn trên một thẻ trước khi chi thêm.
+
+## Tìm kiếm trên web {#web-search}
+
+Dưới **Trí tuệ**, sau **Mô hình**, **Tìm kiếm trên web** liệt kê những gì thủy thủ đoàn của bạn có thể dùng để tìm kiếm trên web, mỗi mục có một công tắc.
+
+- **Codex** tìm kiếm bằng gói Codex của bạn và tính vào hạn mức của gói; truy vấn của thủy thủ đoàn được gửi tới OpenAI. Mục này hiện khi có một gói đăng ký Codex được kết nối.
+- **Claude** tìm kiếm bằng gói Claude của bạn và tính vào hạn mức của gói; truy vấn được gửi tới Anthropic. Mục này hiện khi có một gói đăng ký Claude được kết nối.
+- **Exa Free** là tìm kiếm công khai miễn phí của Exa, không cần tài khoản; Exa có thể lưu các truy vấn nhận được. Mục này luôn có, ở cuối.
+
+Mọi nguồn đều bắt đầu ở trạng thái được cho phép.
+Thủy thủ tìm kiếm bằng tìm kiếm của gói riêng khi nguồn đó được cho phép, nếu không thì bằng nguồn được cho phép đầu tiên trong danh sách.
+Thủy thủ làm việc trên một máy tính khác của bạn sẽ tìm kiếm từ máy đó, bằng các gói đăng ký được kết nối ở đó, và bỏ qua gói mà máy đó không có.
+Chỉ những từ thủy thủ tìm kiếm được gửi đi, không bao giờ là dự án của bạn.
+Khi Exa Free đang bận, thủy thủ được báo rằng nguồn này tạm thời bị giới hạn và thử lại sau hoặc dùng những địa chỉ đã biết.
+Tắt mọi nguồn thì thủy thủ đoàn của bạn không có công cụ tìm kiếm.
+Phím Tab đi tới từng công tắc, và Space bật hoặc tắt công tắc đó.
 
 ## Cuộc trò chuyện dài {#long-conversations}
 

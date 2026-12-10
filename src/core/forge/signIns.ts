@@ -1531,7 +1531,7 @@ export class ForgeSignIns {
       this.write(
         `${isoOf(at)} ${account} sign-in renewed${lifetime.expiresAt ? `, short-lived until ${isoOf(lifetime.expiresAt)}` : ""}`,
       );
-      this.options.onRenewed?.(host, login ?? null);
+      this.options.onRenewed?.(host, this.namedAccount(host, login));
       return { outcome: "renewed" };
     }
     if (answer.outcome === "refused") {
@@ -1575,6 +1575,15 @@ export class ForgeSignIns {
     }
   }
 
+  /**
+   * The login a card, a gate or a resumed task names an account by: the
+   * default account answers under its host alone, as every earlier build did,
+   * so only another account names its login.
+   */
+  private namedAccount(host: string, login: string | null | undefined): string | null {
+    return login && !this.options.store.isDefault(host, login) ? login : null;
+  }
+
   private changed(
     host: string,
     login: string | null | undefined,
@@ -1606,7 +1615,8 @@ export class ForgeSignIns {
     from: ForgeSignInState | "none",
     to: ForgeSignInState | "none",
   ): void {
-    if (from === "ok" && to === "ok") this.options.onRenewed?.(host, login ?? null);
+    if (from === "ok" && to === "ok")
+      this.options.onRenewed?.(host, this.namedAccount(host, login));
     else this.changed(host, login, from, to);
   }
 

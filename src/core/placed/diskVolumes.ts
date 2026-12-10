@@ -2,7 +2,7 @@ import { clearTimeout, setTimeout } from "node:timers";
 import { Worker } from "node:worker_threads";
 import type { DiskLocation } from "@shared/diskResources";
 import { hostEnv } from "../hostEnv";
-import { READ_VOLUME } from "./diskVolumeProbe";
+import { READ_VOLUME, READ_VOLUMES } from "./diskVolumeProbe";
 
 export type VolumeSpace = {
   device: bigint;
@@ -23,9 +23,15 @@ export type PathReading = Omit<VolumeSpace, "location"> | null | undefined;
  * `DISCOVERY_TIME_LIMIT_MS`; a path left out of the answer went unanswered. `undefined` means
  * no probe ran, so no path was tried.
  */
-export type DiskDiscovery = (
+export type DiskDiscovery = ((
   paths: readonly string[],
-) => Promise<ReadonlyMap<string, PathReading> | undefined>;
+) => Promise<ReadonlyMap<string, PathReading> | undefined>) & {
+  /**
+   * How folders that each answered before are read again every `DISK_RECHECK_MS`; without it the
+   * discovery itself reads them, so a discovery that never reads the disk keeps rechecks off it too.
+   */
+  readonly recheck?: DiskDiscovery;
+};
 
 /** The discovery process's last message, after every path it could answer. */
 export const DISCOVERY_DONE = "done";
@@ -114,8 +120,11 @@ export class DiscoveryProbes {
   };
 }
 
-/** Without Electron, a worker reads the list; one blocked in a read cannot be stopped. */
-function workerProbes(): DiskDiscovery {
+/**
+ * The thread seam: a worker reads the list, and one blocked in a read cannot be stopped. It is the
+ * default discovery without Electron, and the app's process discovery rechecks with it.
+ */
+export function threadDiscovery(): DiskDiscovery {
   return new DiscoveryProbes((paths, message, exited) => {
     const worker = new Worker(READ_VOLUME, { eval: true, workerData: paths, env: hostEnv() });
     worker.unref();
@@ -125,6 +134,79 @@ function workerProbes(): DiskDiscovery {
   }).discover;
 }
 
+type VolumeRequest = { path: string; resolve: (reading: PathReading) => void };
+type VolumeSlot = {
+  thread: Worker;
+  held: (VolumeRequest & { at: number; budget: ReturnType<typeof setTimeout> }) | null;
+};
+
+/**
+ * One thread kept between rounds, reading known paths one at a time, so a
+ * round at rest starts no thread: starting one costs tens of milliseconds of
+ * processor time, and the disk is read every five seconds while the app
+ * rests. A read that has not answered within a round's budget, as on a
+ * mount that stopped answering, keeps its thread, and the reads after it go
+ * to a fresh thread; a kept thread that answers late hands that answer on and
+ * ends.
+ */
+class VolumeThread {
+  private slot: VolumeSlot | null = null;
+  private readonly queue: VolumeRequest[] = [];
+
+  read(path: string): Promise<PathReading> {
+    return new Promise((resolve) => {
+      this.queue.push({ path, resolve });
+      this.next();
+    });
+  }
+
+  private next(): void {
+    const held = this.slot?.held;
+    if (held) {
+      if (performance.now() - held.at <= DISK_READ_BUDGET_MS) return;
+      this.slot = null;
+    }
+    const request = this.queue.shift();
+    if (!request) return;
+    const slot = this.slot ?? this.start();
+    const budget = setTimeout(() => this.next(), DISK_READ_BUDGET_MS + 1);
+    budget.unref();
+    slot.held = { ...request, at: performance.now(), budget };
+    slot.thread.postMessage(request.path);
+  }
+
+  private start(): VolumeSlot {
+    const slot: VolumeSlot = {
+      thread: new Worker(READ_VOLUMES, { eval: true, env: hostEnv() }),
+      held: null,
+    };
+    slot.thread.unref();
+    const answer = (reading: PathReading) => {
+      const held = slot.held;
+      slot.held = null;
+      if (held) {
+        clearTimeout(held.budget);
+        held.resolve(reading);
+      }
+      if (this.slot !== slot) void slot.thread.terminate();
+      this.next();
+    };
+    slot.thread.on("message", answer);
+    const gone = () => {
+      if (this.slot === slot) this.slot = null;
+      answer(undefined);
+    };
+    slot.thread.once("error", gone);
+    slot.thread.once("exit", gone);
+    this.slot = slot;
+    return slot;
+  }
+}
+
+// Every reader in the process shares one kept thread, so a second reader adds
+// no second idle thread of about ten megabytes.
+const volumeThread = new VolumeThread();
+
 type Placed = { device: bigint; mountIdentity: string };
 
 /**
@@ -132,7 +214,10 @@ type Placed = { device: bigint; mountIdentity: string };
  * that volume's reading; only one folder per volume, its first in the listed order, is read on a
  * thread each round. A folder not yet placed goes through the discovery seam, which the app gives
  * a killable process, in one batch at a time. A missing folder is remembered as missing; it and
- * every folder that is not read itself go through discovery again every `DISK_RECHECK_MS`.
+ * every folder that is not read itself are read again every `DISK_RECHECK_MS`: by the discovery's
+ * own `recheck` when each already answered, which the app's process discovery gives a thread,
+ * since a recheck every 30 seconds would otherwise start a process at rest; a folder that never
+ * answered, or blocked discovery, goes to discovery.
  */
 export class DiskVolumeReader {
   /** Each listed folder's volume, as its own last reading gave it. */
@@ -157,7 +242,11 @@ export class DiskVolumeReader {
   private checkedAt = Number.NEGATIVE_INFINITY;
   private round?: { key: string; promise: Promise<VolumeRead> };
 
-  constructor(private readonly discover: DiskDiscovery = workerProbes()) {}
+  private readonly recheck: DiskDiscovery;
+
+  constructor(private readonly discover: DiskDiscovery = threadDiscovery()) {
+    this.recheck = discover.recheck ?? discover;
+  }
 
   /** One folder read now on a thread of its own, unanswered past the round budget. */
   async readFresh(entry: DiskPath): Promise<VolumeSpace | undefined> {
@@ -209,7 +298,8 @@ export class DiskVolumeReader {
 
   private readOwn(path: string, expected: Placed): Promise<void> {
     this.reading.add(path);
-    return readPath(path)
+    return volumeThread
+      .read(path)
       .catch(() => undefined)
       .then((result) => {
         this.reading.delete(path);
@@ -220,10 +310,13 @@ export class DiskVolumeReader {
       });
   }
 
-  private runDiscovery(paths: readonly string[]): Promise<void> {
+  private runDiscovery(
+    paths: readonly string[],
+    discover: DiskDiscovery = this.discover,
+  ): Promise<void> {
     this.discovering = true;
     for (const path of paths) this.tried.add(path);
-    return this.discover(paths)
+    return discover(paths)
       .catch(() => undefined)
       .then((answers) => {
         if (!answers) {
@@ -283,7 +376,13 @@ export class DiskVolumeReader {
             : !this.placed.has(path) && !this.missing.has(path) && !this.tried.has(path),
         );
       lookup.sort((a, b) => Number(this.blocked.has(a)) - Number(this.blocked.has(b)));
-      if (lookup.length) started.push(this.runDiscovery(lookup));
+      // A folder that answered before is on a volume that answered, so a thread may read it
+      // again; one that never answered, or blocked, still needs a process the watch can end.
+      const answered = (path: string) =>
+        (this.placed.has(path) || this.missing.has(path)) && !this.blocked.has(path);
+      if (lookup.length && lookup.every(answered))
+        started.push(this.runDiscovery(lookup, this.recheck));
+      else if (lookup.length) started.push(this.runDiscovery(lookup));
     }
     if (started.length) {
       let timer: ReturnType<typeof setTimeout> | undefined;

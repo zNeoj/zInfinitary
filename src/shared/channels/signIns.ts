@@ -7,6 +7,7 @@ import {
   allowanceReaderOfferStateSchema,
   allowanceReaderOffersSchema,
 } from "../allowanceReader";
+import { accountBudgetSchema } from "../budget";
 import {
   customApiAddressSchema,
   customApiConnectInputSchema,
@@ -47,9 +48,11 @@ import {
   integrationSignInConsentSchema,
   integrationsViewSchema,
 } from "../integrations";
+import { slotSchema } from "../modelSlots";
 import { providerViewSchema } from "../providers";
 import { savedResetResultSchema, useSavedResetOptionsSchema } from "../savedResets";
 import { signInIdSchema } from "../signIns";
+import { spentStartChoiceSchema, spentStartsViewSchema } from "../spentStartAnswer";
 import { type ChannelDeclaration, okSchema } from "./common";
 
 /** Sign-ins: subscriptions and their accounts, custom API connections, where projects live, and integrations. */
@@ -287,6 +290,16 @@ export const signInChannels = {
     request: z.tuple([z.string(), allowanceReaderCommandSchema.nullable(), DEVICE]),
     response: okSchema,
   },
+  // An account's spending budget (docs/quota.md, "A spending budget"): US
+  // dollars per day, week or month on one of the first mate's computer's
+  // own pay-per-use accounts, or null for Remove.
+  "inf:accounts:budget": {
+    effect: "change",
+    surface: "core",
+    reach: "views",
+    request: z.tuple([z.string().min(1).max(256), accountBudgetSchema.nullable()]),
+    response: okSchema,
+  },
   // Check now in the reader's sheet: runs the command once on the computer
   // the account is on and answers what it read. It saves nothing.
   "inf:accounts:allowance-reader-check": {
@@ -322,6 +335,23 @@ export const signInChannels = {
     surface: "core",
     reach: "home",
     request: z.tuple([z.string().min(1).max(256), allowanceReaderOfferStateSchema]),
+    response: okSchema,
+  },
+  // The app's spent-start cards that are up, and the first mate's answer on
+  // one from the captain's words (docs/routing.md, "A start a spent
+  // allowance stops"): kept in the home's memory until the reset.
+  "inf:spent-starts": {
+    effect: "read",
+    surface: "core",
+    reach: "home",
+    request: z.tuple([]),
+    response: spentStartsViewSchema,
+  },
+  "inf:spent-starts:answer": {
+    effect: "change",
+    surface: "core",
+    reach: "home",
+    request: z.tuple([z.string().min(1).max(64), slotSchema, spentStartChoiceSchema]),
     response: okSchema,
   },
   // Uses one of a Codex account's saved resets through the Codex CLI the

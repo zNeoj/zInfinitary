@@ -5,7 +5,7 @@ import { basename, join, resolve } from "node:path";
 import type { Card, CardAnswer } from "@shared/cards";
 import { FIRSTMATE_CARD_META } from "@shared/cards";
 import { COMPUTER, HERE } from "@shared/deviceNames";
-import { type DeviceView, deviceRunsWork } from "@shared/devices";
+import { type DeviceView, deviceTakesWork } from "@shared/devices";
 import type { FmEvent } from "@shared/events";
 import { cardWordsMark, englishOf, type Said, said, saidMark, saidPart } from "@shared/i18n/said";
 import { AUTOMATIC_COMPUTER, AUTOMATIC_WORD } from "@shared/placement";
@@ -43,7 +43,7 @@ import {
 import { type Rigor, rigorSchema } from "@shared/rigor";
 import { signInPlace } from "@shared/signIns";
 import { AUTONOMY_WORDS, PROJECT_DELIVERY_WORDS, RIGOR_WORDS } from "@shared/vocabulary";
-import { resolveWorkComputer } from "@shared/workComputer";
+import { resolveTakingWork } from "@shared/workComputer";
 import type { CoreDispatch } from "../dispatcher";
 import { renderSignInRefusal, SignInRequiredError } from "../forge";
 import { escapeCardText } from "../orchestrator/cardText";
@@ -281,7 +281,7 @@ export class ProjectSetups {
       ...(proposal.work ? { work: proposal.work } : {}),
     };
     const cardId = batchSetupCardId(offer.items.map((item) => item.setup));
-    const allComputers = this.options.devices().filter((device) => deviceRunsWork(device.kind));
+    const allComputers = this.options.devices().filter(deviceTakesWork);
     this.options.raiseCard(
       batchSetupCard(
         cardId,
@@ -333,14 +333,15 @@ export class ProjectSetups {
       throw new Error(BATCH_HOST_REFUSAL);
     if (delivery === "queue-pr" && !this.options.repos.batchesOffered())
       throw new Error(BATCHES_OFF_REFUSAL);
-    const computers = runsHereOnly({ kind: "project", origin: checked.origin })
+    const listed = runsHereOnly({ kind: "project", origin: checked.origin })
       ? []
-      : this.options.devices().filter((device) => deviceRunsWork(device.kind));
+      : this.options.devices();
+    const computers = listed.filter(deviceTakesWork);
     if (runsOnAsk && !checked.origin)
       throw new Error(
         `${checked.name} would be kept on ${HERE.this} only, so its tasks run there. Pass runsOn null.`,
       );
-    const resolved = runsOnAsk ? resolveWorkComputer(runsOnAsk, computers) : runsOnAsk;
+    const resolved = runsOnAsk ? resolveTakingWork(runsOnAsk, listed) : runsOnAsk;
     const runsOn = resolved === RUNS_ON_THIS_MAC ? null : resolved;
     const item: ProjectSetupBatchItemOffer = {
       token: setupRowToken(spec),
@@ -805,10 +806,10 @@ function leading(words: string): string {
 
 /**
  * One setting as a row, the way its row in Settings -> Projects reads: the
- * question on the left, its control on the right, a hairline above.
+ * question at the start of the line, its control at the end, a hairline above.
  */
 function row(legend: string, control: string, optionsOnly = true): string {
-  return `<fieldset${optionsOnly ? " data-inf-options-only" : ""} style="display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); flex-wrap: wrap; margin: 0; padding: var(--space-2) 0; border: none; border-top: 1px solid var(--line-1); border-radius: 0"><legend style="float: left; padding: 0">${escapeCardText(legend)}</legend>${control}</fieldset>`;
+  return `<fieldset${optionsOnly ? " data-inf-options-only" : ""} style="display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); flex-wrap: wrap; margin: 0; padding: var(--space-2) 0; border: none; border-top: 1px solid var(--line-1); border-radius: 0"><legend style="float: inline-start; padding: 0">${escapeCardText(legend)}</legend>${control}</fieldset>`;
 }
 
 function radios(

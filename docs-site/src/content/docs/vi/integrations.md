@@ -9,17 +9,23 @@ source:
   "#more-than-one-github-account":
     "3f9297c4526407c6"
   "#google-gmail-calendar-drive-docs-and-sheets":
-    "fc0d3e6655c274bc"
+    "c18e5e1e9d926033"
   "#mcp-servers":
     "c0484ebbf4f55513"
+  "#on-a-computer-your-organization-manages":
+    "f9ae5a5fa215678d"
   "#a-server-that-asks-you-to-sign-in":
-    "a93aa6151a947df2"
+    "1a7eba7bde140bc3"
+  "#slack":
+    "ac4e0d07820e5b76"
+  "#a-server-that-needs-an-app-of-your-own":
+    "6c3a81ca5eb21447"
   "#what-each-action-may-do-without-asking-you":
-    "158db82d08ae59c4"
+    "505f8c1832278ac2"
   "#a-crewmate-that-reads-words-anyone-can-write":
     "0e9db82c221cf93e"
   "#what-an-integration-can-tell":
-    "58b5aace04982033"
+    "f9bc5aa28ccae671"
   "#the-infinitary-command":
     "00ddff5c32438108"
   "#private-sites":
@@ -149,13 +155,17 @@ Không thao tác nào xóa sự kiện lịch.
 Trong Drive, họ có thể tìm kiếm tệp của bạn, đọc một tệp dưới dạng văn bản, và lưu một tệp vào thư mục của một tác vụ, kể cả một tài liệu, trang tính hoặc bản trình bày Google được xuất thành PDF hoặc tệp Office.
 Trong Tài liệu, họ có thể tạo một tài liệu từ văn bản có tiêu đề, danh sách, chữ đậm và liên kết, thêm văn bản vào cuối tài liệu, và thay thế từ ngữ trong đó.
 Trong Trang tính, họ có thể đọc các thẻ mục hoặc ô của một trang tính, tạo một trang tính với các thẻ mục và các hàng đầu tiên, đặt giá trị ô, và thêm hàng sau hàng cuối cùng đã có dữ liệu.
-Mỗi thay đổi đó đều chờ bạn phê duyệt, và **Cho phép trong tác vụ này** áp dụng cho một tài liệu hoặc một trang tính.
 Không thao tác nào xóa, di chuyển hoặc chia sẻ tệp.
 
-Google có thể dừng một lệnh gọi để hỏi bạn trước, kể cả lệnh gọi bạn đã cho phép.
-Khi đó Infinitary hiển thị câu hỏi trên một thẻ ghi Gmail, Lịch, Drive, Tài liệu hoặc Trang tính là bên đang hỏi, mỗi lựa chọn của Google là một nút riêng, bằng lời của Google.
+Google tự hỏi bạn trước khi thuyền phó hoặc thủy thủ đoàn của bạn đọc hoặc thay đổi những gì người khác sở hữu hoặc nhìn thấy, chẳng hạn thư từ người gửi bên ngoài, một tài liệu được chia sẻ, hoặc một sự kiện có khách mời.
+Vì vậy các thao tác đọc và thay đổi của Google bắt đầu ở **Google hỏi**: Infinitary không hỏi, và câu hỏi của Google là câu hỏi duy nhất.
+Khi đó, nhãn, thư nháp và thay đổi trên sự kiện, tài liệu và trang tính của riêng bạn được thực hiện mà không hỏi.
+Gửi thư vẫn bắt đầu ở **Hỏi bạn**, nên Infinitary hỏi trước mỗi lần gửi.
+Đặt bất kỳ thao tác nào về **Hỏi bạn** để Infinitary cũng hỏi trước; khi đó **Cho phép trong tác vụ này** áp dụng cho một tài liệu hoặc một trang tính.
+
+Khi Google hỏi, Infinitary hiển thị câu hỏi trên một thẻ ghi Gmail, Lịch, Drive, Tài liệu hoặc Trang tính là bên đang hỏi, kèm lý do thuyền phó hoặc thủy thủ của bạn đưa ra, mỗi lựa chọn của Google là một nút riêng, bằng lời của Google.
 Không gì chạy cho đến khi bạn nhấn một nút, và lựa chọn của bạn chỉ trả lời cho lệnh gọi đó.
-Google, chứ không phải Infinitary, giữ lựa chọn luôn cho phép.
+Google, chứ không phải Infinitary, giữ lựa chọn luôn cho phép: sau đó, không gì hỏi trước một thao tác ở **Google hỏi** nữa.
 
 Những gì thuyền phó và thủy thủ đoàn đọc được giữ trong các cuộc trò chuyện đã lưu của họ trong 30 ngày.
 Sau đó một ghi chú sẽ thay vào chỗ đó.
@@ -197,6 +207,14 @@ Bạn cũng có thể nhờ thuyền phó thực hiện thay đổi; hãy đưa 
 Nếu việc lưu bị gián đoạn, Infinitary chỉ khôi phục các phê duyệt trước đó khi khởi động lại nếu xác minh được lệnh gốc vẫn còn được lưu.
 Nếu bạn dùng một ứng dụng đã ghép nối phiên bản cũ hơn để xem Cài đặt, hãy cập nhật ứng dụng đó trước khi cấp **Luôn cho phép** cho một lệnh MCP cục bộ. Bạn vẫn có thể gỡ bỏ phê duyệt mà không cần cập nhật.
 
+### Trên máy tính do tổ chức của bạn quản lý {#on-a-computer-your-organization-manages}
+
+Tổ chức của bạn có thể giới hạn máy chủ MCP trên máy tính này ở `localhost` hoặc `127.0.0.1`, với cổng từ 1024 đến 65535 được ghi trong địa chỉ, chẳng hạn `http://localhost:3000/mcp`.
+Khi đó **Cài đặt**, **Chung** liệt kê **Máy chủ MCP trên máy tính này** dưới **Do tổ chức của bạn đặt**.
+Một địa chỉ khác trên máy tính này, chẳng hạn `http://[::1]:3000/mcp`, `http://127.0.0.2:3000/mcp` hoặc `http://localhost/mcp`, bị từ chối, và biểu mẫu cho biết lý do.
+Máy chủ bạn đã thêm trước đó ở địa chỉ như vậy vẫn nằm trong danh sách, bị tạm giữ, cho đến khi bạn gỡ nó hoặc tổ chức của bạn bỏ giới hạn.
+Giới hạn này cũng áp dụng cho trang đăng nhập trên máy tính này.
+
 ### Máy chủ yêu cầu bạn đăng nhập {#a-server-that-asks-you-to-sign-in}
 
 Một số máy chủ tại một địa chỉ yêu cầu đăng nhập, không phải khóa.
@@ -213,7 +231,41 @@ Infinitary giữ đăng nhập trong [Bí mật](/vi/secrets/) và tự gia hạ
 Khi dịch vụ kết thúc đăng nhập, hàng hiển thị **cần đăng nhập lại**, kèm **Đăng nhập lại** trên hàng và trong menu của nó.
 Đăng nhập lại giữ nguyên công tắc của từng thao tác, và đặt mọi thao tác về lại **Hỏi bạn**.
 Gỡ bỏ máy chủ sẽ quên đăng nhập, và kết thúc nó tại dịch vụ nếu dịch vụ cho phép.
-Máy chủ cần một ứng dụng của riêng bạn thì chưa thể kết nối, và biểu mẫu sẽ cho biết như vậy.
+
+#### Slack {#slack}
+
+**Slack**, cạnh **Máy chủ MCP**, kết nối Slack qua một ứng dụng nhóm bạn tạo trong workspace của chính mình, vì Slack không cho một ứng dụng như Infinitary vào bằng cách nào khác.
+
+1. Nhấn **Slack**, mục **Kết nối Slack qua ứng dụng riêng của nhóm bạn** sẽ mở ra.
+2. Nhấn **Mở trang của Slack**, chọn workspace của bạn rồi nhấn **Create**.
+   Infinitary điền sẵn ứng dụng: tên, những gì nó được làm, và địa chỉ quay về `http://localhost:47613/callback`.
+3. Nếu workspace của bạn cần quản trị viên duyệt ứng dụng mới, hãy chờ họ duyệt.
+4. Trên trang **Basic Information** của ứng dụng, sao chép **Client ID** và **Client Secret** của nó vào phần thiết lập.
+5. Nhấn **Kết nối**, đăng nhập Slack trong trình duyệt rồi nhấn **Allow**.
+
+Infinitary giữ Client Secret trong [Bí mật](/vi/secrets/), và thuyền phó cùng thủy thủ đoàn của bạn không bao giờ thấy được.
+Các thao tác của Slack hành động trong Slack với tư cách là bạn.
+Tìm kiếm và đọc là đọc, gửi hoặc hẹn giờ một tin nhắn và chia sẻ một tệp là gửi, còn mọi thứ khác, như một biểu cảm hay một canvas, là thay đổi.
+**Cho phép trong tác vụ này** và **Luôn cho phép tại đây** cho một tin nhắn hoặc một tệp được chia sẻ chỉ áp dụng cho một cuộc trò chuyện, nên gửi tới cuộc trò chuyện khác vẫn hỏi bạn.
+Khi Slack yêu cầu Infinitary chậm lại, thao tác đó chờ đúng khoảng Slack nói rồi mới chạy lại.
+Để kết nối workspace thứ hai, nhấn **Slack** lần nữa và đặt cho hàng của nó một tên khác.
+Thuyền phó cũng có thể đề xuất Slack trên một thẻ: nút **Mở Tích hợp** trên thẻ mở phần thiết lập này, và không gì bắt đầu cho đến khi bạn nhấn **Kết nối**.
+
+#### Máy chủ cần một ứng dụng của riêng bạn {#a-server-that-needs-an-app-of-your-own}
+
+Một số dịch vụ, như Slack, Asana, HubSpot và GitHub, không cho Infinitary tự đăng ký để đăng nhập.
+Với những dịch vụ này, hãy đăng ký một ứng dụng của riêng bạn trên trang dành cho nhà phát triển của dịch vụ, rồi kết nối bằng ứng dụng đó:
+
+1. Trong biểu mẫu máy chủ MCP, nhập địa chỉ https của máy chủ trong **Chạy**.
+2. Nhấn **Dùng ứng dụng của riêng bạn**.
+3. Trên trang dành cho nhà phát triển của dịch vụ, đăng ký một ứng dụng có địa chỉ quay lại hoặc địa chỉ chuyển hướng là **Địa chỉ quay lại** mà biểu mẫu hiển thị, `http://localhost:47613/callback`; **Sao chép** sẽ sao chép địa chỉ này.
+4. Nhập **ID ứng dụng**, và **Mã bí mật của ứng dụng** nếu có.
+5. Nhấn **Kết nối**, rồi đăng nhập trong trình duyệt của bạn.
+
+Infinitary giữ mã bí mật của ứng dụng trong [Bí mật](/vi/secrets/), và **Đăng nhập lại** dùng cùng ứng dụng đó.
+Gỡ bỏ máy chủ cũng sẽ quên mã bí mật.
+Nếu một chương trình khác đang dùng cổng 47613 trên máy tính này, biểu mẫu sẽ cho biết; hãy đóng chương trình đó rồi kết nối lại.
+Infinitary chỉ dùng ứng dụng của riêng bạn khi trang đăng nhập của dịch vụ và địa chỉ nhận mã cùng bí mật của ứng dụng nằm trên cùng một trang; nếu không, biểu mẫu sẽ nêu cả hai và không kết nối.
 
 Thuyền phó không thể mở trình duyệt của bạn.
 Với máy chủ yêu cầu đăng nhập, thuyền phó mang đến cho bạn một thẻ có **Mở Tích hợp**, nút này mở biểu mẫu đã điền sẵn.
@@ -223,8 +275,8 @@ Những gì một máy chủ tại một địa chỉ trả lời sẽ đến th
 ## Mỗi thao tác được làm gì mà không cần hỏi bạn {#what-each-action-may-do-without-asking-you}
 
 Một hàng đang mở liệt kê từng thao tác cùng việc nó làm: **đọc**, **thay đổi** hoặc **gửi**.
-Mọi thao tác đều bắt đầu ở **Hỏi bạn**, kể cả thao tác đọc.
-Nhấn vào quy tắc của nó để chuyển giữa **Hỏi bạn** và **Luôn cho phép**.
+Mọi thao tác đều bắt đầu ở **Hỏi bạn**, kể cả thao tác đọc, trừ các thao tác đọc và thay đổi của Google, vốn bắt đầu ở **Google hỏi**.
+Nhấn vào quy tắc của nó để chuyển giữa **Hỏi bạn** và **Luôn cho phép**, mà trên hàng Google hiển thị là **Google hỏi**.
 Chỉ bạn mới có thể thay đổi một quy tắc.
 Dưới một thao tác, mỗi nơi bạn đã chọn **Luôn cho phép tại đây** có một nút **Gỡ bỏ**, và các tác vụ đang mở mà bạn đã chọn **Cho phép trong tác vụ này** được liệt kê theo tác vụ.
 Công tắc bên cạnh một thao tác sẽ tắt thao tác đó, và khi đó không ai chạy được nó.
@@ -292,6 +344,11 @@ Một hàng đang mở liệt kê những mục này, được đánh dấu **b�
 - Gmail: **Có thư mới**.
 - Lịch: **Một sự kiện lịch thay đổi**.
 - Máy chủ MCP có hỗ trợ: **Một tài nguyên đã thay đổi**.
+- Slack: **Có người trả lời trong một chuỗi**, trong chuỗi bạn chỉ ra bằng liên kết; **Có tin nhắn được đăng trong một cuộc trò chuyện**, trong cuộc bạn chỉ ra bằng ID hoặc liên kết; và **Có người nhắc đến bạn**, ở bất cứ đâu hoặc trong một cuộc trò chuyện, tin nhắn trực tiếp gửi bạn cũng tính là nhắc đến.
+
+Một tự động hóa Slack xem mỗi hai phút với một chuỗi hay cuộc trò chuyện và mỗi năm phút với lượt nhắc đến, và tin nhắn của chính bạn không bao giờ kích hoạt nó, kể cả bài đăng của thuyền phó và thủy thủ đoàn.
+Với một chuỗi hay cuộc trò chuyện, bạn cũng có thể chỉ ra một người để chỉ tin nhắn của người đó kích hoạt nó.
+Nó biết ở đâu, ai, khi nào và liên kết của tin nhắn, không bao giờ biết nội dung; đọc tin nhắn là một bước riêng, hỏi bạn trước như mọi bước khác.
 
 Một tự động hóa Gmail biết cuộc trò chuyện nào có thư mới trong vòng khoảng sáu phút sau khi thư đến, và muộn hơn khi nhiều tự động hóa Gmail dùng chung hạn mức hằng ngày của Google; việc đọc thư là một bước riêng, mà Google có thể hỏi bạn trước.
 Để chỉ nhận một số thư, hãy cho nó từ khóa tìm kiếm theo cú pháp riêng của Gmail, chẳng hạn `from:ada@example.com`: chỉ thư mới khớp mới kích hoạt nó, và Google thực hiện việc so khớp, nên không có gì đọc thư của bạn để quyết định.

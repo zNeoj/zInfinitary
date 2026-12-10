@@ -21,7 +21,7 @@ import type { TaskReferenceKind } from "../storage/taskReferenceStore";
 import { refuseApartFromParent } from "./projectMove";
 import { repositoryName } from "./repositoryMove";
 import { TaskGraphRefusal } from "./taskGraph";
-import { referenceRefusal } from "./taskRelationships";
+import { MERGE_FROM_BESIDE_BRANCH_FROM, referenceRefusal } from "./taskRelationships";
 import type { TaskService, UpdateTaskPatch } from "./taskService";
 import { keyOrId, type TaskWriter, withShapeKey } from "./taskWriter";
 
@@ -57,6 +57,15 @@ export function startAtApprovalNotABlocker(named: string): string {
 // i18n-exempt: served to the first mate, never shown to a person
 export const SIDE_EFFECT_START_AT_APPROVAL =
   "A side-effect task starts only once all its work merged, so it takes no start_at_approval: clear one or the other.";
+
+/**
+ * The refusal when a task that combines others names a wait whose approval
+ * starts it (docs/task-graph.md, "A part that starts at approval"): it
+ * starts only once each listed task has closed.
+ */
+// i18n-exempt: served to the first mate, never shown to a person
+export const MERGE_FROM_START_AT_APPROVAL =
+  "A task that combines others starts only once each has closed, so it takes no start_at_approval: clear one or the other.";
 
 /**
  * The refusal when a moment is named on work that is not a side-effect task
@@ -158,6 +167,12 @@ export function updateTaskFields(
       record = writer.mustGet(id);
     }
     const unmoved = record;
+    // into is checked against the repository the task is in when the call is made (`checkTaskInto`).
+    if (patch.into?.trim() && (patch.project !== undefined || patch.repository !== undefined))
+      // i18n-exempt: a tool answer served to the first mate, not shown to a person
+      throw new TaskGraphRefusal(
+        "into is checked in the repository the task is in, so it cannot be set in the same update as a move; move the task first, then set into.",
+      );
     const project =
       patch.project !== undefined
         ? (projects.byKey(patch.project) ?? projects.get(patch.project))
@@ -204,6 +219,28 @@ export function updateTaskFields(
       throw new TaskGraphRefusal(
         "A result shape, branch_from or branch can only change on open work that has not started.",
       );
+    }
+    if (patch.mergeFrom !== undefined && !unstarted) {
+      // i18n-exempt: served to the first mate's tool, never shown to a person
+      throw new TaskGraphRefusal("merge_from can only change on open work that has not started.");
+    }
+    // A task that combines others starts at the branch work goes into, so it
+    // never also branches from one (`handOffShape` checks a single call).
+    const branchesFrom = patch.branchFrom ?? record.shape?.branch_from ?? "";
+    const combines = patch.mergeFrom ?? record.shape?.merge_from ?? [];
+    const naming = patch.branchFrom !== undefined || patch.mergeFrom !== undefined;
+    if (naming && branchesFrom.trim() && combines.length > 0)
+      throw new TaskGraphRefusal(MERGE_FROM_BESIDE_BRANCH_FROM);
+    const startMark =
+      patch.startAtApproval !== undefined
+        ? patch.startAtApproval.trim()
+        : (record.shape?.start_at_approval ?? "");
+    const marking = patch.mergeFrom !== undefined || patch.startAtApproval !== undefined;
+    if (marking && startMark && combines.some((ref) => ref.trim()))
+      throw new TaskGraphRefusal(MERGE_FROM_START_AT_APPROVAL);
+    if (patch.into !== undefined && !unstarted) {
+      // i18n-exempt: served to the first mate's tool, never shown to a person
+      throw new TaskGraphRefusal("into can only change on open work that has not started.");
     }
     if (patch.startAtApproval !== undefined && !unstarted) {
       throw new TaskGraphRefusal(
@@ -326,6 +363,19 @@ export function updateTaskFields(
         changes.push(branchFrom ? `branches from ${branchFrom}` : "branch_from cleared");
       }
     }
+    if (patch.mergeFrom !== undefined) {
+      const keys = patch.mergeFrom.map((ref) => ref.trim()).filter(Boolean);
+      const before = record.shape?.merge_from ?? [];
+      if (keys.join("\n") !== before.join("\n")) {
+        update.shape = withShapeKey(
+          update.shape ?? record.shape,
+          "merge_from",
+          keys.length ? keys : undefined,
+        );
+        // i18n-exempt: the update's answer served to the first mate, never shown to a person
+        changes.push(keys.length ? `combines ${keys.join(", ")}` : "merge_from cleared");
+      }
+    }
     if (patch.startAtApproval !== undefined) {
       const named = patch.startAtApproval.trim();
       const prerequisite = named ? service.resolve(named) : undefined;
@@ -408,6 +458,12 @@ export function updateTaskFields(
     if (patch.branch !== undefined && branch !== record.shape?.branch) {
       update.shape = withShapeKey(update.shape ?? record.shape, "branch", branch);
       changes.push(branch ? `branch ${branch}` : "branch name cleared");
+    }
+    const into = patch.into?.trim() || undefined;
+    if (patch.into !== undefined && into !== record.shape?.into) {
+      update.shape = withShapeKey(update.shape ?? record.shape, "into", into);
+      // i18n-exempt: served to the first mate's tool, never shown to a person
+      changes.push(into ? `goes into ${into}` : "into cleared");
     }
     if (patch.programBound !== undefined) {
       const current = update.shape ?? record.shape;

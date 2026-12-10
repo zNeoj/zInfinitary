@@ -253,6 +253,15 @@ export function topLine(
   freshness: Freshness;
 } {
   const freshness = freshnessOf(mac, catchUp);
+  if (freshness === "out-of-reach" && mac.controlOff)
+    return {
+      tone: "warn",
+      lead: "",
+      name: mac.name,
+      tail: m.viewLineControlOff(),
+      when: null,
+      freshness,
+    };
   if (freshness === "out-of-reach")
     return {
       tone: "warn",
@@ -287,6 +296,8 @@ export function topLine(
 
 /** The one line under the top bar that says why changes are off, or null while they are on. */
 export function pillWords(mac: ViewMac): string | null {
+  // Refused because its Can control your first mate is off (docs/devices.md, "What a computer can do").
+  if (mac.controlOff) return m.viewPillControlOff({ name: mac.name });
   if (mac.contact === "lost")
     return `Changes are off until ${mac.name} is back. It may be asleep, or on another network.`;
   if (mac.contact === "closed")
@@ -321,8 +332,8 @@ export const JOIN_CONFIRM_WORDS = {
   orPrivate: ", or on your private network",
 };
 
-/** The confirm question's line for a link that adds a Mac that also runs work. */
-export const JOIN_RUNS_WORK = "It can also run work you give it, with sign-ins of its own.";
+/** The confirm question's line for a link that adds a Mac that also takes work. */
+export const JOIN_RUNS_WORK = "It can also take work you give it, with sign-ins of its own.";
 
 export function joinRefusalWords(
   refused: Exclude<JoinOutcome, { ok: true }>["refused"],

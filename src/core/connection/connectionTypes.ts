@@ -92,6 +92,14 @@ export type PairedDevices = {
   admit(request: IncomingMessage): PairedDevice | null | Promise<PairedDevice | null>;
   /** Whether a device admitted earlier is still paired. */
   holds(deviceId: string): boolean;
+  /**
+   * Whether a paired device may control this first mate now: its Can control
+   * your first mate is on (docs/devices.md, "What a computer can do"). Asked
+   * at each window's welcome and each of its requests.
+   */
+  controls(deviceId: string): boolean;
+  /** Whether the first mate may give a paired device new work: its Can take work is on. */
+  takesWork(deviceId: string): boolean;
   /** A device uses its link: the parsed JSON body of `POST /pair`, and the request it came on. */
   claim(body: unknown, request: IncomingMessage): PairOutcome | Promise<PairOutcome>;
   /**
@@ -228,10 +236,11 @@ export type ConnectionOptions = {
    */
   pieceBytes?: number;
   /**
-   * On a faster link, how much of the rate a device's answers measure the
-   * home sends ahead of its answer. Defaults to two seconds' worth.
+   * How many of the link's shortest round trips, at the rate a device's
+   * answers measure, the home sends ahead of its answer. Defaults to two;
+   * zero keeps it to one piece.
    */
-  aheadMs?: number;
+  aheadTrips?: number;
   /** A device with more than this waiting to be sent is cut, and catches up when it returns. */
   maxBufferedBytes?: number;
   /** Where the connection says it could not listen. */

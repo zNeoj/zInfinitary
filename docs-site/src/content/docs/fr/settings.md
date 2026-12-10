@@ -7,11 +7,11 @@ source:
   "#general":
     "dc60d6e31ea377f5"
   "#appearance":
-    "ab2db7813aa64607"
+    "026a5639e1a08b73"
   "#fonts":
     "1aabbfb466bd221d"
   "#language":
-    "7af8f07f49c88f79"
+    "525df963d359e5a4"
   "#sound":
     "ce8c318fad843683"
   "#runbooks":
@@ -91,6 +91,7 @@ Quand **Vos panneaux** est désactivé, la liste apparaît sous l’interrupteur
 - **Taille des cartes par défaut** choisit comment les cartes s’ouvrent : **Habituelle**, **Large**, **Pleine** ou **Agrandie**.
   Vous pouvez toujours redimensionner chaque carte.
 - **Garder les cartes agrandies** garde chaque carte agrandie après que vous en avez agrandi une, jusqu’à ce que vous en restauriez une.
+- **Afficher les vues côte à côte dans les fenêtres larges** est activé par défaut et affiche la liste des cartes, la carte et la conversation en colonnes dans une fenêtre large.
 - **Noms des modèles de l’équipage** affiche le nom des modèles tant que vos équipiers n’utilisent qu’une seule orbite.
 - **Grouper l’animation de l’équipage par projet** réunit les équipiers de chaque projet dans l’animation de l’équipage, quel que soit l’ordinateur qui les exécute.
   Il est désactivé par défaut et apparaît tant que vous avez au moins deux projets.
@@ -118,7 +119,7 @@ Chacune propose la police d’Infinitary, **Police de cet ordinateur**, ou l’u
 
 **Langue** règle les mots qu’affiche Infinitary, et la langue dans laquelle votre second et votre équipage vous écrivent.
 L’anglais est la langue par défaut.
-Les autres sont le chinois simplifié, le chinois traditionnel, le japonais, le coréen, l’espagnol, le français, l’allemand, le portugais tel qu’il s’écrit au Brésil, le vietnamien et l’arabe, chacune nommée dans sa propre langue.
+Les autres sont le chinois simplifié, le chinois traditionnel, le japonais, le coréen, l’espagnol, le français, l’allemand, le portugais tel qu’il s’écrit au Brésil, le vietnamien, l’arabe et le russe, chacune nommée dans sa propre langue.
 Certaines parties d’Infinitary s’affichent encore en anglais.
 
 ### Son {#sound}

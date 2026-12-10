@@ -642,7 +642,7 @@ function inTurn(
 }
 
 export function asChange(member: BatchMember): BatchChange {
-  const { commit: _commit, appliedParent: _parent, ...change } = member;
+  const { commit: _commit, appliedParent: _parent, generatedKept: _kept, ...change } = member;
   return change;
 }
 
@@ -682,7 +682,13 @@ export function withBases(record: BatchRecord, result: Combined): BatchRecord {
 export function combined(
   record: BatchRecord,
   result: Combined,
-  batch: { branch: string; at: number; origin?: string | null },
+  batch: {
+    branch: string;
+    at: number;
+    /** When the push ended; `at` stands in where it is not given. */
+    pushed?: number;
+    origin?: string | null;
+  },
 ): BatchRecord {
   const carriedIds = new Set([
     ...result.members.map((member) => member.taskId),
@@ -704,6 +710,7 @@ export function combined(
         ...(previous?.repair !== undefined ? { repair: previous.repair } : {}),
         members: cleanMembers,
         since: previous?.since ?? batch.at,
+        pushed: batch.pushed ?? batch.at,
       }
     : undefined;
   // A new batch from the line starts the project's gap; the open batch combined again does not.
@@ -882,6 +889,7 @@ export function promoted(record: BatchRecord, approved: BatchChange): BatchRecor
       head: trial.head,
       base: trial.base,
       ...(trial.generated ? { generated: trial.generated } : {}),
+      pushed: trial.pushed ?? trial.at,
       members: nextMembers,
     },
   };
@@ -1159,7 +1167,8 @@ export function sameBatch(told: BatchRebuild, open: OpenBatch): boolean {
 /**
  * Whether `change` was told, at this version, to bring it up to date with the
  * default branch (a practice tell carrying no changes, as `wakeStanding`
- * sends once a batch merged before its rebuild arrived): that tell stays its
+ * sends once a batch merged before its rebuild arrived and no approval
+ * covers the version): that tell stays its
  * one instruction for this version, so a batch formed meanwhile never sends
  * it a second, contradicting target.
  */
@@ -1303,17 +1312,23 @@ export function standingRebuild(
   };
 }
 
-/** The open or previously told versions an ordinary change may have rebuilt on. */
-export function rebuildVersions(record: BatchRecord, taskId: string): string[] {
+function recordedRebuildVersions(
+  record: BatchRecord,
+  taskId: string,
+  include: (entry: Pick<BatchRebuild, "members">) => boolean = () => true,
+): string[] {
   const told = record.rebuilds?.find((entry) => entry.taskId === taskId);
   const open = record.open?.members.length && !record.open.hold ? record.open.head : undefined;
-  return [
-    ...new Set(
-      [told?.on, ...(told?.earlier ?? []).map((entry) => entry.on), open].filter(
-        (version) => version !== undefined,
-      ),
-    ),
-  ];
+  const versions = (told ? [told, ...(told.earlier ?? [])] : [])
+    .filter(include)
+    .map((entry) => entry.on);
+  if (open) versions.push(open);
+  return [...new Set(versions)];
+}
+
+/** A tell with no carried changes is an instruction to update from default, not a batch mark. */
+export function rebuildVersions(record: BatchRecord, taskId: string): string[] {
+  return recordedRebuildVersions(record, taskId, (entry) => entry.members.length > 0);
 }
 
 /**
@@ -1364,7 +1379,7 @@ export function changeLineBatchBases(
     return held ? [held] : heldVersions(record);
   }
   if (kept?.onBatch) return [kept.onBatch.head];
-  return rebuildVersions(record, taskId);
+  return recordedRebuildVersions(record, taskId);
 }
 
 /**
@@ -1384,7 +1399,7 @@ export function readingBatchBases(record: BatchRecord, taskId: string): string[]
   const fix = declaredFix ? (declaredFix.boundCommit ?? "") : undefined;
   return [
     ...new Set([
-      ...rebuildVersions(record, taskId),
+      ...recordedRebuildVersions(record, taskId),
       ...[...heads, ...(fix === undefined ? [] : [fix])].flatMap((head) =>
         changeLineBatchBases(record, taskId, head),
       ),
@@ -1494,12 +1509,29 @@ export function repaired(record: BatchRecord, taskId: string): BatchRecord {
  * batch (`OpenBatch.repair`). A held batch that waited
  * for a repair whose task closed stays held with no owner of the wait
  * (`repairSet.awaits` empty), until another repair's fix is approved or Try again.
+ * A merged receipt a live task's rebuild instruction or rebuilt version still
+ * names stays: it is how that instruction reads as standing once the batch
+ * ahead merged (`practiceStands`), so dropping it would tell the crewmate
+ * again while it rebuilds.
  */
 export function pruned(record: BatchRecord, live: (taskId: string) => boolean): BatchRecord {
-  const receipts = record.receipts.filter((entry) => live(entry.taskId));
+  const rebuilds = record.rebuilds?.filter((entry) => live(entry.taskId));
+  const named = new Set(
+    [
+      ...(rebuilds ?? []).flatMap((told) => [
+        ...told.members,
+        ...(told.earlier ?? []).flatMap((entry) => entry.members),
+      ]),
+      ...[...record.line, ...(record.open?.members ?? [])]
+        .filter((entry) => live(entry.taskId))
+        .flatMap((entry) => entry.onBatch?.members ?? []),
+    ].map((member) => `${member.taskId}:${member.head}`),
+  );
+  const receipts = record.receipts.filter(
+    (entry) => live(entry.taskId) || named.has(`${entry.taskId}:${entry.head}`),
+  );
   const leftOut = record.leftOut.filter((entry) => live(entry.taskId));
   const sentBack = record.sentBack?.filter((entry) => live(entry.taskId));
-  const rebuilds = record.rebuilds?.filter((entry) => live(entry.taskId));
   const open = record.open;
   const rs = record.repairSet;
   const fixes = rs?.fixes.filter(

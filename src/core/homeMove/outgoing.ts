@@ -12,6 +12,7 @@ import {
 import { copyFile, open, readFile, stat } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import type { DeviceGrant, SteppedDown } from "@shared/devices";
+import { KEEP_BOTH, type MoveLeave } from "@shared/firstMateRoles";
 import {
   FILES_PER_ORDER,
   HOME_ABANDON_ORDER,
@@ -22,6 +23,7 @@ import {
   HOME_MOVE_MANIFEST_LINES,
   HOME_MOVE_ORDERS_IN_FLIGHT,
   HOME_PACK_ORDER,
+  HOME_REACH_ORDER,
   HOME_READY_ORDER,
   type HomeMoved,
   type HomeMoveFacts,
@@ -31,6 +33,8 @@ import {
   type HomeMoveReady,
   homeMoveFactsSchema,
   homeMoveOrders,
+  homeMoveText,
+  homeReachAnswerSchema,
   type MovedProject,
   type RecordFile,
 } from "@shared/homeMove";
@@ -42,6 +46,14 @@ import { DATABASES } from "../folderMove/rewrite";
 import { isHalfKey, isLockKey } from "../standby/sealedSecrets";
 import { git } from "../workspace/git";
 import { Inflight, type ListedFile, MoveList, PACK_BYTES, packBytes, sha256Of } from "./packs";
+import {
+  answeredFirst,
+  dialReach,
+  mayBeHeldHere,
+  REACH_DIAL_MS,
+  type ReachDial,
+  type ReachResult,
+} from "./reach";
 import { COPY_ONLY_ROOTS, hashFile, toRecordPath, walkRecordInTurns } from "./record";
 import { type FreeBytes, freeAt, type MoveSize, spaceShort } from "./space";
 import { HOME_MOVE_WORDS } from "./words";
@@ -100,6 +112,8 @@ const pendingMoveSchema = z.object({
   homeNumber: z.number().int().min(2),
   manifestSha256: z.string(),
   movedHome: z.object({ deviceId: z.string(), key: z.string(), cert: z.string() }),
+  /** The destination's addresses that answered its reach check before the stop, which go first. */
+  reached: z.array(z.string()).optional(),
 });
 type PendingMove = z.infer<typeof pendingMoveSchema>;
 
@@ -150,6 +164,20 @@ export type OutgoingHost = {
    */
   speaksResume?: (deviceId: string) => boolean;
   inReach: (deviceId: string) => boolean;
+  /** The pin of the key this home keeps for that computer, which its reach answer must show; undefined when none. */
+  pinOf: (deviceId: string) => string | undefined;
+  /** Dials an address pinned to a key (`probeHome`), for the reach check before Move now and before the stop. */
+  dial: ReachDial;
+  /**
+   * The same pinned dial through this computer's built-in Tailscale while it
+   * runs (`pinnedReachThrough`), null while it is off; absent where it has none.
+   */
+  dialTailscale?: () => ReachDial | null;
+  /**
+   * Whether macOS keeps this app off the local network (`localNetworkRefused`
+   * in `../devices/nearby.ts`); absent on a computer that cannot tell.
+   */
+  localNetworkRefused?: () => Promise<boolean>;
   homeNumber: () => number;
   /** Takes a higher home number, which every device follows and every lower home is refused by. */
   raiseHomeNumber: (homeNumber: number) => void;
@@ -163,6 +191,13 @@ export type OutgoingHost = {
     destinationId: string,
   ) => { deviceId: string; key: string; cert: string };
   removeMovedHome: (deviceId: string) => void;
+  /**
+   * What the window `addMovedHome` added keeps on once the first mate runs
+   * at the destination (`MoveLeave`, `src/shared/firstMateRoles.ts`): named
+   * to keep a copy when `run`, and its Can control off when not `control`.
+   * Written at the stop, before the record's last files cross.
+   */
+  leaveBehind?: (deviceId: string, leave: MoveLeave) => void;
   /** The started tasks on this computer, each read against moving to `to`. */
   localTasks: (to: string) => Promise<LocalTask[]>;
   moveTask: (taskId: string, to: string) => Promise<{ ok: boolean; text: string }>;
@@ -204,7 +239,8 @@ export type OutgoingHost = {
       lock: { device: string; key: string; pq?: string },
       name: string,
     ) => Promise<"confirmed" | "refused" | "unavailable">;
-    seal: (move: string, self: { label: string; paired: string }) => Promise<boolean>;
+    /** `self` absent: this computer is not named among the approving devices. */
+    seal: (move: string, self?: { label: string; paired: string }) => Promise<boolean>;
     drop: (move: string, deviceId: string) => void;
   };
   /**
@@ -253,6 +289,8 @@ type Crossed = { size: number; sha256: string };
 type Running = {
   move: string;
   to: string;
+  /** What this computer keeps on once the first mate runs at `to`. */
+  leave: MoveLeave;
   name: string;
   cancelled: boolean;
   frozen: boolean;
@@ -273,6 +311,8 @@ type Running = {
   reuse?: boolean;
   /** It speaks `home-move-resume`: a move that fails before the stop leaves what arrived for the next one. */
   resumes?: boolean;
+  /** The destination's addresses that answered the reach check before the stop, in its own order. */
+  reached?: string[];
   /** The destination went out of reach before the stop: the copy waits for it to be back. */
   away?: Promise<void>;
   /** Where the copy stood at its last step, which the step that waits for the destination repeats. */
@@ -323,14 +363,15 @@ export class OutgoingHomeMove {
   }
 
   /** The Ready list for `deviceId`: each gap the captain should know before moving there. */
-  async ready(deviceId: string): Promise<HomeMoveReady> {
-    return (await this.check(deviceId)).ready;
+  async ready(deviceId: string, leave: MoveLeave = KEEP_BOTH): Promise<HomeMoveReady> {
+    return (await this.check(deviceId, leave)).ready;
   }
 
   private async check(
     deviceId: string,
+    leave: MoveLeave,
   ): Promise<{ ready: HomeMoveReady; secrets: SecretsRoute; stay?: StayReason; left: number }> {
-    const { left, ...ready } = await this.readyList(deviceId);
+    const { left, ...ready } = await this.readyList(deviceId, leave);
     return {
       ready: { ...ready, gaps: ready.gaps.slice(0, 64) },
       secrets: ready.secrets,
@@ -341,6 +382,7 @@ export class OutgoingHomeMove {
 
   private async readyList(
     deviceId: string,
+    leave: MoveLeave,
   ): Promise<HomeMoveReady & { secrets: SecretsRoute; stay?: StayReason; left?: number }> {
     let secrets: SecretsRoute = "stay";
     let stay: StayReason | undefined;
@@ -376,6 +418,21 @@ export class OutgoingHomeMove {
       gaps.push({ id: "background", level: "blocks", text: words.noBackground(name) });
     if (facts.addresses.length === 0)
       gaps.push({ id: "addresses", level: "blocks", text: words.noAddresses(name) });
+    let reached: string | undefined;
+    if (facts.addresses.length) {
+      // Only an address that answers with that computer's own key keeps the devices with the first mate after the move.
+      let reach: ReachResult;
+      try {
+        reach = await this.reach(deviceId, (channel, args) =>
+          this.host.ask(deviceId, channel, args),
+        );
+      } catch {
+        gaps.push({ id: "out-of-reach", level: "blocks", text: words.outOfReach(name) });
+        return { deviceId, name, gaps, secrets };
+      }
+      [reached] = reach.answered;
+      if (!reached) gaps.push({ id: "reach", level: "blocks", ...words.reachNone(name, reach) });
+    }
     const size = await this.moveSize();
     const short = spaceShort(size, facts);
     const offer = (freeBytes: number, needBytes: number) =>
@@ -410,6 +467,8 @@ export class OutgoingHomeMove {
           level: "blocks",
           text: words.taskStays(task.refusal ?? task.id),
         });
+    // Where the devices go first is the first note, after every line that blocks.
+    if (reached) gaps.push({ id: "reached", level: "notes", text: words.reached(name, reached) });
     const moving = tasks.filter((task) => task.movable);
     if (moving.length)
       gaps.push({ id: "tasks", level: "notes", text: words.tasksMoveFirst(moving.length, name) });
@@ -451,7 +510,7 @@ export class OutgoingHomeMove {
               ? words.secretsMove(
                   name,
                   facts.secrets?.own === true,
-                  this.host.moveSecrets?.approvers ?? "devices",
+                  leave.control ? (this.host.moveSecrets?.approvers ?? "devices") : "devices",
                 )
               : stay
                 ? words.secretsStay(name, stay)
@@ -482,6 +541,28 @@ export class OutgoingHomeMove {
     if (this.host.dictationOn())
       gaps.push({ id: "dictation", level: "notes", text: words.dictation(name) });
     return { deviceId, name, gaps, secrets, ...(stay ? { stay } : {}), left: facts.leftBytes ?? 0 };
+  }
+
+  /**
+   * The destination's reach check (`home-move-reach`): it listens at each
+   * address it would offer, and every one is dialed at once, pinned to the
+   * key this home keeps for it.
+   */
+  private async reach(
+    deviceId: string,
+    ask: (channel: string, args: unknown) => Promise<unknown>,
+  ): Promise<ReachResult> {
+    const answer = homeReachAnswerSchema.parse(await ask(HOME_REACH_ORDER, []));
+    const reach = await dialReach(
+      answer,
+      this.host.pinOf(deviceId),
+      this.host.dial,
+      REACH_DIAL_MS,
+      this.host.dialTailscale?.(),
+    );
+    const refused = this.host.localNetworkRefused;
+    if (!refused || !mayBeHeldHere(reach) || !(await refused())) return reach;
+    return { ...reach, localNetworkRefused: true };
   }
 
   /**
@@ -520,7 +601,10 @@ export class OutgoingHomeMove {
    * Ready list blocks it, and answers at once; the move says where it stands
    * in progress pushes, the first before this answers.
    */
-  async start(deviceId: string): Promise<{ ok: boolean; text: string }> {
+  async start(
+    deviceId: string,
+    leave: MoveLeave = KEEP_BOTH,
+  ): Promise<{ ok: boolean; text: string }> {
     if (this.running || this.starting) return { ok: false, text: HOME_MOVE_WORDS.alreadyMoving };
     this.starting = true;
     const move = randomUUID();
@@ -528,7 +612,7 @@ export class OutgoingHomeMove {
     let secrets: Running["secrets"];
     let left = 0;
     try {
-      const checked = await this.check(deviceId);
+      const checked = await this.check(deviceId, leave);
       ready = checked.ready;
       left = checked.left;
       const blocking = ready.gaps.find((gap) => gap.level === "blocks");
@@ -548,6 +632,7 @@ export class OutgoingHomeMove {
     const running: Running = {
       move,
       to: deviceId,
+      leave,
       name: ready.name,
       cancelled: false,
       frozen: false,
@@ -651,7 +736,8 @@ export class OutgoingHomeMove {
       deviceId: running.to,
       name: running.name,
       stage,
-      text,
+      // A refusal's reason or every address tried can run past what a window reads; its preload drops a longer one.
+      text: homeMoveText(text),
       ...(startHere ? { startHere } : {}),
       ...(done !== undefined ? { done } : {}),
       ...(total !== undefined ? { total } : {}),
@@ -681,6 +767,12 @@ export class OutgoingHomeMove {
       if (facts.firstMateRunning) throw new Error(words.firstMateThere(running.name));
       if (facts.appVersion !== this.host.appVersion)
         throw new Error(words.version(running.name, facts.appVersion, this.host.appVersion));
+      // So is the reach check: an address may have gone while the copy crossed.
+      const reach = await this.reach(running.to, (channel, args) =>
+        this.ask(running, channel, args),
+      );
+      if (!reach.answered.length) throw new Error(words.reachNoneSaid(running.name, reach));
+      running.reached = reach.answered;
       if (running.cancelled) throw new Cancelled();
       // The stop: nothing the first mate does changes the record from here.
       running.frozen = true;
@@ -689,12 +781,16 @@ export class OutgoingHomeMove {
       await this.host.quiesce();
       const ownName = await this.host.ownName();
       movedHome = this.host.addMovedHome(ownName, running.to);
+      this.host.leaveBehind?.(movedHome.deviceId, running.leave);
       if (typeof running.secrets === "object")
         running.secrets.sealed = await (
-          this.host.moveSecrets?.seal(running.move, {
-            label: ownName.slice(0, 160),
-            paired: movedHome.deviceId,
-          }) ?? Promise.resolve(false)
+          this.host.moveSecrets?.seal(
+            running.move,
+            // A computer left without Can control answers no approval (`MoveLeave`).
+            running.leave.control
+              ? { label: ownName.slice(0, 160), paired: movedHome.deviceId }
+              : undefined,
+          ) ?? Promise.resolve(false)
         ).catch(() => false);
       await this.sendRecord(running, list, true);
       const head: HomeMoveManifestHead = {
@@ -721,6 +817,7 @@ export class OutgoingHomeMove {
         homeNumber: this.host.homeNumber() + 1,
         manifestSha256,
         movedHome,
+        reached: running.reached,
       };
       writePendingMove(this.host.stagingDir, pending);
     } catch (caught) {
@@ -768,6 +865,8 @@ export class OutgoingHomeMove {
       move: pending.move,
       to: pending.to,
       name: pending.name,
+      // The record it sent already says what this computer keeps (`leaveBehind` runs before the mark is written).
+      leave: KEEP_BOTH,
       cancelled: false,
       frozen: true,
     };
@@ -839,11 +938,13 @@ export class OutgoingHomeMove {
     // The first mate runs on the destination now: nothing here starts it
     // again, and the mark stays until this computer starts again as a Mac of it.
     rmSync(join(this.host.stagingDir, running.move), { recursive: true, force: true });
-    const [at, ...also] = arrived.addresses as [string, ...string[]];
+    // The addresses that answered before the stop go first, so every device dials one that answered.
+    const addresses = answeredFirst(arrived.addresses, pending.reached ?? []);
+    const [at, ...also] = addresses as [string, ...string[]];
     try {
       await this.host.tellMoved({
         homeNumber: pending.homeNumber,
-        addresses: arrived.addresses,
+        addresses,
         to: running.to,
         name: running.name,
       });

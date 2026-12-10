@@ -217,8 +217,9 @@ export const computerSignInsSchema = z.object({
   custom: z.array(customApiViewSchema).max(32).optional(),
   /**
    * The models each account there can serve, as that computer read them.
-   * A provider this Mac's catalog does not list (OpenRouter, a custom
-   * connection) is routed from this list. Absent from a computer older
+   * A model this Mac's catalog does not list (OpenRouter's, a custom
+   * connection's, one a paused account here no longer adds) is routed
+   * from this list. Absent from a computer older
    * than `CUSTOM_API_SIGN_INS_SINCE`.
    */
   served: z.array(computerServedAccountSchema).max(64).optional(),
@@ -262,7 +263,9 @@ export const signInOrders = {
     response: computerSignInsSchema,
   },
   /**
-   * Starts a sign-in there: a new account, or `accountId` again. It answers
+   * Starts a sign-in there: a new account, or `accountId` again, with
+   * `another` with another account of its provider's
+   * (`computer-sign-in-another.md`). It answers
    * once it has started; its steps and its end come as `inf:work:sign-in`.
    */
   "inf:sign-ins:start": {
@@ -274,6 +277,7 @@ export const signInOrders = {
         type: z.enum(["oauth", "api_key"]),
         accountId: z.string().min(1).max(256).optional(),
         enterpriseHost: z.string().min(1).max(253).optional(),
+        another: z.literal(true).optional(),
       }),
     ]),
     response: okSchema,

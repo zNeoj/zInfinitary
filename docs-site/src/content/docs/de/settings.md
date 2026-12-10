@@ -7,11 +7,11 @@ source:
   "#general":
     "dc60d6e31ea377f5"
   "#appearance":
-    "ab2db7813aa64607"
+    "026a5639e1a08b73"
   "#fonts":
     "1aabbfb466bd221d"
   "#language":
-    "7af8f07f49c88f79"
+    "525df963d359e5a4"
   "#sound":
     "ce8c318fad843683"
   "#runbooks":
@@ -91,6 +91,7 @@ Wenn **Deine Panels** ausgeschaltet ist, steht die Liste unter dem Schalter in *
 - **Standardgröße der Karten** legt fest, wie Karten sich öffnen: **Normal**, **Breit**, **Voll** oder **Maximiert**.
   Du kannst jede Karte trotzdem in der Größe ändern.
 - **Karten maximiert lassen** hält jede Karte maximiert, nachdem du eine maximiert hast, bis du eine wiederherstellst.
+- **Ansichten in breiten Fenstern nebeneinander zeigen** ist standardmäßig an und zeigt in einem breiten Fenster die Kartenliste, die Karte und die Unterhaltung als Spalten.
 - **Modellnamen der Crew** zeigt Modellnamen, während deine Crewmitglieder nur eine Umlaufbahn nutzen.
 - **Crew-Animation nach Projekt gruppieren** setzt die Crew jedes Projekts in der Crew-Animation zusammen, egal auf welchem Computer sie läuft.
   Es ist standardmäßig aus und erscheint, solange du zwei oder mehr Projekte hast.
@@ -118,7 +119,7 @@ Jede bietet die eigene Schrift von Infinitary, **Schrift dieses Computers** oder
 
 **Sprache** legt fest, in welchen Worten Infinitary erscheint und in welcher Sprache dein erster Offizier und deine Crew dir schreiben.
 Englisch ist die Standardsprache.
-Die anderen sind Vereinfachtes Chinesisch, Traditionelles Chinesisch, Japanisch, Koreanisch, Spanisch, Französisch, Deutsch, Portugiesisch, wie es in Brasilien geschrieben wird, Vietnamesisch und Arabisch, jeweils in der eigenen Sprache benannt.
+Die anderen sind Vereinfachtes Chinesisch, Traditionelles Chinesisch, Japanisch, Koreanisch, Spanisch, Französisch, Deutsch, Portugiesisch, wie es in Brasilien geschrieben wird, Vietnamesisch, Arabisch und Russisch, jeweils in der eigenen Sprache benannt.
 Einige Teile von Infinitary zeigen noch Englisch.
 
 ### Ton {#sound}

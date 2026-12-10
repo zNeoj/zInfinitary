@@ -307,7 +307,7 @@ export const validationPermissionSchema = z.object({
     .optional(),
   answer: z.object({ at: z.number(), action: z.string(), label: z.string() }).optional(),
   outcome: words.optional(),
-  /** Source of the approval, once granted: a kept card, standing override, or project direction. */
+  /** Source of the approval, once granted: a kept card, standing override, or a direction the task's crew is served. */
   yes: z.string().min(1).max(200).optional(),
   /** The named source as of the request, never rebound to later words under the same id. */
   allowanceSnapshot: z
@@ -657,7 +657,7 @@ function reviewGap(
 ): { missing: string; by: ValidationSupplier } {
   if (!review)
     return {
-      missing: `No independent review of run ${run.revision} at this version is recorded; the reviewer supplies it, through the first mate.`,
+      missing: `No independent review of run ${run.revision} at this version is recorded; the reviewer supplies it once your report of the run reaches it: the host returns that report to your open review, and the first mate starts a review when none is open.`,
       by: "reviewer",
     };
   if (review.code !== "clear")
@@ -678,8 +678,8 @@ function reviewGap(
 
 /**
  * Who supplies the part of acceptance that is missing (INF-3717 piece 2):
- * the crewmate's own run or fix, or the independent reviewer reached
- * through the first mate.
+ * the crewmate's own run or fix, or the independent reviewer, which the
+ * host returns the crewmate's report to.
  */
 export type ValidationSupplier = "crewmate" | "reviewer";
 /**

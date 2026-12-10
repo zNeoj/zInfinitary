@@ -15,7 +15,7 @@ import type { AppUpdateWait, TaskActivity, TaskRecord } from "../storage/taskRec
 import { conversationOf, type TaskSession } from "../storage/taskSessionStore";
 import { promptDigest } from "./crewTranscript";
 import { eventStartWait } from "./queueWait";
-import type { WholeAsks } from "./reportEntry";
+import { declaredWorkWait, type WholeAsks } from "./reportEntry";
 import type { RelayedWords } from "./taskOrigin";
 import type { TaskService } from "./taskService";
 import type { TaskWriter } from "./taskWriter";
@@ -89,6 +89,14 @@ export type ReportDeclaration = {
    * from it, a recorded wait that holds its start and merge (`TaskService.graph.linkWaits`).
    */
   waitsOn?: string[];
+  /**
+   * A stop its crewmate declares (INF-10347's plan, part crew-stop): the
+   * project's instructions, a check asking for a person or the captain's
+   * words said to pause or ask, named in `why`, with what it waits until.
+   * The task - for a review, the change it reads - goes to the backlog
+   * until a recorded start (`HostOps.crewStop`).
+   */
+  stop?: { why: string; until: string };
 };
 
 /**
@@ -184,6 +192,14 @@ export class TaskTurns {
     private readonly writer: TaskWriter,
     private readonly tasks: TaskService,
   ) {}
+
+  /** When the newest report was given and the work wait it declared, without its words. */
+  newestReportWait(id: string): { at: number; workWait?: WorkWait } | undefined {
+    const row = this.writer.events.newestReportWait(id);
+    if (!row) return undefined;
+    const workWait = row.workWait === null ? undefined : declaredWorkWait(JSON.parse(row.workWait));
+    return { at: row.at, ...(workWait ? { workWait } : {}) };
+  }
 
   /**
    * When the task's turn first ended at or after a moment, such as a
@@ -761,6 +777,7 @@ export class TaskTurns {
           ? { pictures: input.pictures }
           : {}),
         ...(head !== undefined ? { filesAt: head.length } : {}),
+        ...(input.handoff ? { handoff: input.handoff } : {}),
         ...(typeof input.inboxId === "number" ? { prompts: [] } : {}),
         ...(input.actor === "captain" && input.files?.length
           ? {

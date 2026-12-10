@@ -30,17 +30,31 @@ Point at the project part, or move to it with Tab, to see the project's name, ho
 Point at the number to see the task's summary.
 Clicking either part, or pressing Enter on it, opens the task.
 A task key in a card's words, in its thread or in the Activity panel splits the same way, and its parts work the same.
+A card your first mate writes names no task in its top line. It names the projects of the tasks it acts on or mentions instead, such as `APP · WEB · first mate`, and a count such as `+1` for any projects past the first two.
+Point at a project, or move to it with Tab, to see its summary; clicking it opens the task from that project.
 
 ## The list
 
-To see every waiting card at once, press **List** to the left of the card numbers, or ⇧⌘U (Ctrl+Shift+U on Linux and Windows).
+To see every waiting card at once, press **List** in the switch to the left of the card numbers, or ⇧⌘U (Ctrl+Shift+U on Linux and Windows).
+The switch has three parts, **List**, **Stack** and **Conversation**, and lights the view you see; ⌥⌘← and ⌥⌘→ show the view on its left or right.
+At rest it shows only the view you are on; the other two appear when the pointer or the keyboard reaches it.
 Each card becomes one row, in the same order as the stack, with its kind, its task key, its title and when it arrived; a blue dot marks a card you have not read, and an orange dot marks one whose crewmate is working now (replacing the blue dot while its title stays bright and bold).
 Press a row, or move to it with ↑ and ↓ and press Enter, to open its card.
-Once you answer or put the card aside, the list comes back with the next card selected; Esc or **Back to list** returns without answering.
+Once you answer or put the card aside, the list comes back with the next card selected; Esc or **List** in the switch returns without answering.
 Under the pointer, a row offers **Put aside**, and a note also offers its own check, so you can handle it without opening it.
 The minus at the top right of the list's title bar puts every card aside at once, as ⌥⇧⌘M (Ctrl+Alt+Shift+M on Linux and Windows) does, to clear the middle of the window.
 Cards you put aside are folded at the foot of the list.
 Press **Stack** to go back to one card at a time; the app remembers your choice.
+
+## Side by side on a wide window
+
+On a wide window the list, the card and the conversation show side by side as columns, wherever the middle of the window would otherwise sit empty beside a card.
+With room for two, the list stands beside the card, and opening the conversation shows it in the list's place; with room for three, all three stand.
+One column at a time takes ↑, ↓ and Enter, and its part of the switch is underlined: ⌥⌘← and ⌥⌘→ move between the columns, and ⇧⌘U (Ctrl+Shift+U on Linux and Windows) moves between the list and the card.
+In the list, ↑ and ↓ show each card beside it as you go, and Enter moves to the card.
+Esc goes back to the column you came from; with two columns, Esc in the conversation closes it and brings the list back.
+A maximized card still fills the window, and Esc brings the columns back.
+To keep one view at a time, turn off **Show views side by side on wide windows** in Settings, Appearance.
 
 ## Notes and decisions
 
@@ -220,7 +234,7 @@ Its card lists it under "Steps only you can do", and once you approve the plan, 
 A plan split into parts shows "When each part and step starts" as a chart after its own words and questions, with these steps right after it; any other plan lists its steps at the top.
 In the chart, each part and step is a bar where it starts, such as when you approve the plan or once an earlier part merges, with a dashed line from each thing it waits for.
 Every bar is the same length: the app knows the order parts start in, not how long each takes.
-A key under the chart names each mark it draws, and a part's careful review tick sits in that part's row.
+A key under the chart names each mark it draws, and a part that ships a change has its careful review tick in its row; a part that only finds an answer says it changes nothing and has no tick.
 When every part and step starts as soon as you approve the plan, the card lists them without the chart, each with its start, its condition and its careful review tick.
 A step's card comes only once the crew has finished the work the step needs.
 
@@ -228,6 +242,7 @@ The offer and the step’s own card explain why the crew cannot do the step for 
 After you merge the change or approve the plan, each of these comes back as a card of its own.
 Do what it says, then press its button to confirm.
 If it did not work, paste what you saw into its field and choose **It failed**, and your first mate arranges a fix.
+A step done on a website can also offer **Do it in the crew's browser**: your first mate starts a task that does the step in the crew's browser, and you only sign in, enter a code, pay or choose there.
 **Not now** leaves it under Waiting on you in Tasks.
 **Decline** says you will not do it: the card closes, the step is dropped, and your first mate hears your no with anything you typed.
 

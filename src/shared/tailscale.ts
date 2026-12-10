@@ -44,11 +44,42 @@ export const DEFAULT_TAILSCALE_STATUS: TailscaleStatus = {
   ips: [],
 };
 
+/**
+ * What a connected computer says of its own network beside its built-in
+ * Tailscale status (`computer-private-network`): whether it holds a
+ * private-network address of its own, as the Tailscale app gives it, so
+ * Settings -> Devices counts it on Tailscale with built-in Tailscale off.
+ */
+export const computerNetworkSchema = z.strictObject({
+  privateNetwork: z.boolean(),
+});
+export type ComputerNetwork = z.infer<typeof computerNetworkSchema>;
+
+/** Contract change name for a computer's own private-network report. */
+export const COMPUTER_PRIVATE_NETWORK_CHANGE = "computer-private-network";
+
+/**
+ * What a paired phone says of its own Tailscale (`phone-tailscale`): whether
+ * Tailscale in its app runs, and whether it holds a private-network address
+ * of its own, as the Tailscale app gives it, so Settings -> Devices can say
+ * whether it reaches the first mate's computer from another network.
+ */
+export const phoneTailscaleSchema = z.strictObject({
+  inApp: z.boolean(),
+  privateNetwork: z.boolean(),
+});
+export type PhoneTailscale = z.infer<typeof phoneTailscaleSchema>;
+
+/** Contract change name for a phone's own Tailscale report. */
+export const PHONE_TAILSCALE_CHANGE = "phone-tailscale";
+
 /** Built-in Tailscale status reported for one connected desktop computer. */
 export const deviceTailscaleSchema = z.strictObject({
   deviceId: z.string().min(1).max(64),
   status: tailscaleStatusSchema,
   needsUpdate: z.literal(true).optional(),
+  /** It holds a private-network address of its own (`computer-private-network`). */
+  privateNetwork: z.literal(true).optional(),
 });
 export type DeviceTailscale = z.infer<typeof deviceTailscaleSchema>;
 
@@ -115,6 +146,22 @@ export function tailscaleCallerLabel(caller: TailscaleCaller | undefined): strin
   const ip = caller.tailscaleIP?.trim();
   if (ip) return ip;
   return undefined;
+}
+
+/**
+ * A built-in Tailscale device's `host:port` targets at `port`, as links,
+ * welcomes and a move offer them: each IPv4 Tailscale address, then its
+ * MagicDNS name; IPv6 addresses are left out.
+ */
+export function tailscaleTargetsOf(
+  ips: readonly string[],
+  dnsName: string | undefined,
+  port: number,
+): string[] {
+  return [
+    ...ips.filter((ip) => !ip.includes(":")).map((ip) => `${ip}:${port}`),
+    ...(dnsName ? [`${dnsName}:${port}`] : []),
+  ];
 }
 
 /** True when a `host:port` target looks like a Tailscale IPv4 (`100.64.0.0/10`) or MagicDNS name (`*.ts.net`). */

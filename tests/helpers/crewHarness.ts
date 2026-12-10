@@ -5,7 +5,7 @@
  * Each test file that drives a supervisor imports what it needs from here.
  */
 import { readFileSync } from "node:fs";
-import { dirname, join } from "node:path";
+import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import type { KnowledgeService } from "@core/knowledge/knowledgeService";
 import { CardDrafts } from "@core/orchestrator/cardDrafts";
@@ -63,6 +63,7 @@ import type { RiskDeclaration } from "@shared/risk";
 import type { WorkShape } from "@shared/routingPolicy";
 import type { ServedWakeOrigin } from "@shared/servedFrame";
 import { signInPlace } from "@shared/signIns";
+import { branchWorkGoesInto } from "@shared/workingBranch";
 import { afterEach, beforeEach, type Mock, vi } from "vitest";
 import { completionCardBody } from "./completionCard";
 import { freshDatabase as openInMemoryDatabase } from "./database";
@@ -312,6 +313,8 @@ export type SetupExtras = {
   hasRunningJobs?: (taskId: string) => boolean;
   /** The task's run waiting in its computer's heavy-run line; absent, none. */
   lineRun?: CrewSupervisorOptions["lineRun"];
+  /** A task's administrator policy (docs/managed-policy.md); absent, nothing is turned off. */
+  policyOf?: CrewSupervisorOptions["policyOf"];
   moveChangedLine?: CrewSupervisorOptions["moveChangedLine"];
   /** The computers whose followed update is a restart (`Computers.restartingOf`); absent, none. */
   restartingOf?: CrewSupervisorOptions["restartingOf"];
@@ -452,6 +455,7 @@ export function catalogLessRouter(
         note: "no slotted or starter-map model is available; using every listed model",
       }),
       slotsOf: (model: { provider: string; id: string }) => slotsFor(model),
+      listedAmong: (served: { provider: string; id: string }[]) => new Set(served.map(offeringKey)),
       // As `ModelSlots.namedOfferings` resolves a name: the whole key, else every own id.
       namedOfferings: (named: string) => namedAmong(models, named).map(offeringKey),
       namedSlots: (named: string) => namedAmong(models, named).flatMap((model) => slotsFor(model)),
@@ -510,12 +514,23 @@ export function setup(crewmate: FakeCrewmate, extras: SetupExtras = {}) {
     branchHead: vi.fn(async () => null as string | null),
     reviewChangedFiles: vi.fn(async () => ["src/meter.ts", "tests/meter.test.ts"]),
     reviewChangeReading: vi.fn(async () => "a".repeat(64)),
+    // A task that follows its project's branch has no own base to measure from.
+    taskReviewBase: vi.fn(async () => undefined as string | undefined),
     filesTree: vi.fn(async () => null as string | null),
     changeLines: vi.fn(
       async () => null as import("@core/workspace/workspaceService").ChangeLineCount | null,
     ),
   } as unknown as WorkspaceService;
-  const realWorkspace = extras.realWorkspace ? new RealWorkspaceService(paths) : undefined;
+  // Wired as the app wires its home workspace (src/core/services.ts): the branch a task's work goes into.
+  const realWorkspace = extras.realWorkspace
+    ? new RealWorkspaceService(paths, {
+        workingBranch: (repoDir, taskId) =>
+          branchWorkGoesInto(
+            taskId ? tasks.get(taskId) : undefined,
+            repos.list().find((repo) => resolve(repo.path) === resolve(repoDir)),
+          ),
+      })
+    : undefined;
   const specs: CrewmateSpec[] = [];
   const sessionSpecs: SessionSpec[] = [];
   const open = vi.fn(async (spec: SessionSpec): Promise<ModelSession> => {
@@ -708,6 +723,7 @@ export function setup(crewmate: FakeCrewmate, extras: SetupExtras = {}) {
     ...(extras.panelAskAnswered ? { panelAskAnswered: extras.panelAskAnswered } : {}),
     ...(extras.checkCi ? { checkCi: extras.checkCi } : {}),
     ...(extras.runbooks ? { runbooks: extras.runbooks } : {}),
+    ...(extras.policyOf ? { policyOf: extras.policyOf } : {}),
     ...(extras.openChange ? { openChange: extras.openChange } : {}),
     ...(extras.completionPresentation
       ? { completionPresentation: extras.completionPresentation }

@@ -273,24 +273,6 @@
       <string>%1$ld min</string>
     </dict>
   </dict>
-  <key>batchesPanelMore</key>
-  <dict>
-    <key>NSStringLocalizedFormatKey</key>
-    <string>%1$#@count@</string>
-    <key>count</key>
-    <dict>
-      <key>NSStringFormatSpecTypeKey</key>
-      <string>NSStringPluralRuleType</string>
-      <key>NSStringFormatValueTypeKey</key>
-      <string>ld</string>
-      <key>one</key>
-      <string>+%1$ld a mais</string>
-      <key>many</key>
-      <string>+%1$ld a mais</string>
-      <key>other</key>
-      <string>+%1$ld a mais</string>
-    </dict>
-  </dict>
   <key>batchesPanelNewBatchTitle</key>
   <dict>
     <key>NSStringLocalizedFormatKey</key>
@@ -343,6 +325,24 @@
       <string>%1$ld reconstruindo</string>
       <key>other</key>
       <string>%1$ld reconstruindo</string>
+    </dict>
+  </dict>
+  <key>batchesPanelPracticeUnchecked</key>
+  <dict>
+    <key>NSStringLocalizedFormatKey</key>
+    <string>%1$#@count@</string>
+    <key>count</key>
+    <dict>
+      <key>NSStringFormatSpecTypeKey</key>
+      <string>NSStringPluralRuleType</string>
+      <key>NSStringFormatValueTypeKey</key>
+      <string>ld</string>
+      <key>one</key>
+      <string>%1$ld ainda não verificada</string>
+      <key>many</key>
+      <string>%1$ld ainda não verificadas</string>
+      <key>other</key>
+      <string>%1$ld ainda não verificadas</string>
     </dict>
   </dict>
   <key>batchesPanelPracticeWaitingRepair</key>
@@ -739,6 +739,24 @@
       <string>Mais %1$ld arquivos</string>
       <key>other</key>
       <string>Mais %1$ld arquivos</string>
+    </dict>
+  </dict>
+  <key>cardHeadMoreProjectsLabel</key>
+  <dict>
+    <key>NSStringLocalizedFormatKey</key>
+    <string>%1$#@count@</string>
+    <key>count</key>
+    <dict>
+      <key>NSStringFormatSpecTypeKey</key>
+      <string>NSStringPluralRuleType</string>
+      <key>NSStringFormatValueTypeKey</key>
+      <string>ld</string>
+      <key>one</key>
+      <string>Mais %1$ld projeto</string>
+      <key>many</key>
+      <string>Mais %1$ld projetos</string>
+      <key>other</key>
+      <string>Mais %1$ld projetos</string>
     </dict>
   </dict>
   <key>cardLastPartDone</key>
@@ -2631,6 +2649,42 @@
       <string>mais %1$ld</string>
     </dict>
   </dict>
+  <key>recordHandoffCard</key>
+  <dict>
+    <key>NSStringLocalizedFormatKey</key>
+    <string>%1$#@count@</string>
+    <key>count</key>
+    <dict>
+      <key>NSStringFormatSpecTypeKey</key>
+      <string>NSStringPluralRuleType</string>
+      <key>NSStringFormatValueTypeKey</key>
+      <string>ld</string>
+      <key>one</key>
+      <string>A rodada de revisão %3$@ em %2$@ encontrou %1$ld pergunta para você; o app a enviou ao revisor para perguntar em um cartão.</string>
+      <key>many</key>
+      <string>A rodada de revisão %3$@ em %2$@ encontrou %1$ld perguntas para você; o app as enviou ao revisor para perguntar em um cartão.</string>
+      <key>other</key>
+      <string>A rodada de revisão %3$@ em %2$@ encontrou %1$ld perguntas para você; o app as enviou ao revisor para perguntar em um cartão.</string>
+    </dict>
+  </dict>
+  <key>recordHandoffFix</key>
+  <dict>
+    <key>NSStringLocalizedFormatKey</key>
+    <string>%1$#@count@</string>
+    <key>count</key>
+    <dict>
+      <key>NSStringFormatSpecTypeKey</key>
+      <string>NSStringPluralRuleType</string>
+      <key>NSStringFormatValueTypeKey</key>
+      <string>ld</string>
+      <key>one</key>
+      <string>A rodada de revisão %3$@ em %2$@ encontrou %1$ld ponto a corrigir; o app o enviou ao tripulante.</string>
+      <key>many</key>
+      <string>A rodada de revisão %3$@ em %2$@ encontrou %1$ld pontos a corrigir; o app os enviou ao tripulante.</string>
+      <key>other</key>
+      <string>A rodada de revisão %3$@ em %2$@ encontrou %1$ld pontos a corrigir; o app os enviou ao tripulante.</string>
+    </dict>
+  </dict>
   <key>recordMoreKnowledge</key>
   <dict>
     <key>NSStringLocalizedFormatKey</key>
@@ -2953,6 +3007,78 @@
       <string>Adicionar %1$ld segredos?</string>
       <key>other</key>
       <string>Adicionar %1$ld segredos?</string>
+    </dict>
+  </dict>
+  <key>secretsRowsConfirmAlways</key>
+  <dict>
+    <key>NSStringLocalizedFormatKey</key>
+    <string>%1$#@count@</string>
+    <key>count</key>
+    <dict>
+      <key>NSStringFormatSpecTypeKey</key>
+      <string>NSStringPluralRuleType</string>
+      <key>NSStringFormatValueTypeKey</key>
+      <string>ld</string>
+      <key>one</key>
+      <string>Permitir o %1$ld uso exato de Segredos mostrado no Infinitary agora e toda vez que for pedido de novo.</string>
+      <key>many</key>
+      <string>Permitir os %1$ld usos exatos de Segredos mostrados no Infinitary agora e toda vez que forem pedidos de novo.</string>
+      <key>other</key>
+      <string>Permitir os %1$ld usos exatos de Segredos mostrados no Infinitary agora e toda vez que forem pedidos de novo.</string>
+    </dict>
+  </dict>
+  <key>secretsRowsConfirmOnce</key>
+  <dict>
+    <key>NSStringLocalizedFormatKey</key>
+    <string>%1$#@count@</string>
+    <key>count</key>
+    <dict>
+      <key>NSStringFormatSpecTypeKey</key>
+      <string>NSStringPluralRuleType</string>
+      <key>NSStringFormatValueTypeKey</key>
+      <string>ld</string>
+      <key>one</key>
+      <string>Permitir uma vez o %1$ld uso exato de Segredos mostrado no Infinitary.</string>
+      <key>many</key>
+      <string>Permitir uma vez os %1$ld usos exatos de Segredos mostrados no Infinitary.</string>
+      <key>other</key>
+      <string>Permitir uma vez os %1$ld usos exatos de Segredos mostrados no Infinitary.</string>
+    </dict>
+  </dict>
+  <key>secretsRowsConfirmTask</key>
+  <dict>
+    <key>NSStringLocalizedFormatKey</key>
+    <string>%1$#@count@</string>
+    <key>count</key>
+    <dict>
+      <key>NSStringFormatSpecTypeKey</key>
+      <string>NSStringPluralRuleType</string>
+      <key>NSStringFormatValueTypeKey</key>
+      <string>ld</string>
+      <key>one</key>
+      <string>Permitir que o %1$ld programa mostrado no Infinitary use seus segredos pelo resto da tarefa.</string>
+      <key>many</key>
+      <string>Permitir que os %1$ld programas mostrados no Infinitary usem seus segredos pelo resto das tarefas.</string>
+      <key>other</key>
+      <string>Permitir que os %1$ld programas mostrados no Infinitary usem seus segredos pelo resto das tarefas.</string>
+    </dict>
+  </dict>
+  <key>secretsRowsTitle</key>
+  <dict>
+    <key>NSStringLocalizedFormatKey</key>
+    <string>%1$#@count@</string>
+    <key>count</key>
+    <dict>
+      <key>NSStringFormatSpecTypeKey</key>
+      <string>NSStringPluralRuleType</string>
+      <key>NSStringFormatValueTypeKey</key>
+      <string>ld</string>
+      <key>one</key>
+      <string>Dar segredos a %1$ld programa?</string>
+      <key>many</key>
+      <string>Dar segredos a %1$ld programas?</string>
+      <key>other</key>
+      <string>Dar segredos a %1$ld programas?</string>
     </dict>
   </dict>
   <key>settingsAccountsCount</key>

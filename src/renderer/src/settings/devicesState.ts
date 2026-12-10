@@ -1,5 +1,9 @@
+import type { AbilityChoice, DeviceAbility } from "@shared/deviceAbilities";
+import { deviceJoinedOnlySaid } from "@shared/deviceJoined";
 import type { DeviceAddresses, DeviceInvite, DeviceRemoveWhen, DeviceView } from "@shared/devices";
 import { deviceJoinedLine, deviceRunsWork } from "@shared/devices";
+import type { FmEvent } from "@shared/events";
+import type { Said } from "@shared/i18n/said";
 import type { NearbyMacsView } from "@shared/nearbyMacs";
 import {
   type RemoteLoginAddAnswer,
@@ -14,6 +18,7 @@ import type { DeviceSignIns } from "@shared/signIns";
 import type { DeviceTailscale, TailscaleStatus } from "@shared/tailscale";
 import { create } from "zustand";
 import type { AddingMac, DevicePanelMake } from "./devicesWords";
+import type { Tailnets } from "./deviceTailnet";
 
 /** The phone panel's two steps: get the app, then join with its code. */
 export type PhoneStep = "app" | "join";
@@ -38,13 +43,15 @@ export type LinkPanel =
   | {
       state: "joined";
       line: string;
+      /** The line as a fact, for a computer that joined with one switch alone, worded where it shows. */
+      said?: Said;
       work: boolean;
       /** The device that joined, so a later sign-in there can clear the note. */
       deviceId?: string;
       /** The line says it has no sign-ins yet: it goes once one arrives. */
       awaitingSignIn?: boolean;
     }
-  | { state: "expired"; make: DevicePanelMake };
+  | { state: "expired"; make: DevicePanelMake; can?: DeviceAbility };
 
 /** Whether the joined note claims no sign-ins, and that device now has one. */
 export function joinedNoticeClears(
@@ -105,6 +112,26 @@ type PanelStore = {
   clear: () => void;
 };
 
+/** What the panel says once a device used its link. */
+export function joinedPanel(
+  event: Extract<FmEvent, { type: "device_joined" }>,
+): Extract<LinkPanel, { state: "joined" }> {
+  // A link whose add form turned Can take work off joins a computer that takes no work.
+  const takesWork = deviceRunsWork(event.kind) && event.can !== "control";
+  return {
+    state: "joined",
+    line: deviceJoinedLine(event),
+    ...(event.can && !event.again
+      ? { said: deviceJoinedOnlySaid({ ...event, can: event.can }) }
+      : {}),
+    // One that found this Mac again keeps the projects it ran.
+    work: takesWork && !event.again,
+    deviceId: event.deviceId,
+    // A first join says it has no sign-ins yet. That note goes once one arrives.
+    awaitingSignIn: takesWork && event.again !== true,
+  };
+}
+
 /**
  * The panel outlives a tab switch, so a link made from a card is still on
  * screen when the captain comes back, and a device that joins while the tab
@@ -120,25 +147,14 @@ export const usePanel = create<PanelStore>((set, get) => ({
       const { panel } = get();
       if (panel?.state !== "open") return;
       get().stopListening?.();
-      // A first join says it has no sign-ins yet. That note goes once one arrives.
-      const awaitingSignIn = deviceRunsWork(event.kind) && event.again !== true;
-      const hearSignIn = awaitingSignIn
+      const joined = joinedPanel(event);
+      const hearSignIn = joined.awaitingSignIn
         ? window.infinitary.events.on((later) => {
             if (later.type === "device_signed_in" && later.deviceId === event.deviceId)
               get().clear();
           })
         : null;
-      set({
-        panel: {
-          state: "joined",
-          line: deviceJoinedLine(event),
-          // One that found this Mac again keeps the projects it ran.
-          work: deviceRunsWork(event.kind) && !event.again,
-          deviceId: event.deviceId,
-          awaitingSignIn,
-        },
-        stopListening: hearSignIn,
-      });
+      set({ panel: joined, stopListening: hearSignIn });
     });
     set({
       panel: { state: "open", invite, make, ...(copied ? { copied: true } : {}) },
@@ -377,6 +393,10 @@ export type DevicesTabViewProps = {
   now: number;
   /** The device whose Remove question is open. */
   removing: string | null;
+  /** A switch a card's button arrived to turn off, whose question opens on its row. */
+  abilityAsk?: { deviceId: string; ability: DeviceAbility } | null;
+  /** The question `abilityAsk` asked for has opened on its row; a later arrival asks again. */
+  onAbilityAsked?: () => void;
   /**
    * The computer whose address question is open: Change address, or Add it
    * by its address for one held on the local network.
@@ -427,6 +447,9 @@ export type DevicesTabViewProps = {
   problem: string | null;
   onAddMac: () => void;
   onCancelAddress: () => void;
+  /** What the add form allows the computer it adds; absent where no add form is drawn. */
+  addAbilities?: AbilityChoice;
+  onAddAbilities?: (choice: AbilityChoice) => void;
   onAddAt: (address: string) => void;
   /** The captain's yes on the check line. */
   onConfirm: (question: RemoteLoginConfirmQuestion) => void;
@@ -439,7 +462,8 @@ export type DevicesTabViewProps = {
   /** The captain's yes: add the Mac, leaving the other Firstmate should it not answer. */
   onLeaveAndAdd: (address: string) => void;
   onCancelLeave: () => void;
-  onMake: (what: DevicePanelMake) => void;
+  /** `abilities` is + A computer's form's choice, which only the form's own buttons pass. */
+  onMake: (what: DevicePanelMake, abilities?: AbilityChoice) => void;
   /** The phone panel's step: getting the app, or joining, which makes the link. */
   onPhoneStep: (step: PhoneStep) => void;
   onStop: () => void;
@@ -495,8 +519,18 @@ export type DevicesTabViewProps = {
   tailscaleBusy?: boolean;
   onToggleTailscale?: (enabled: boolean) => void;
   onLogoutTailscale?: () => void;
-  /** The computer this window runs on, whose peer Tailscale row Settings omits. */
+  /**
+   * The computer this window runs on, set only on a computer that controls
+   * another's first mate: its row shows this computer's own Tailscale from
+   * the local channels in place of the peer row the first mate's computer drives.
+   */
   selfDeviceId?: string;
+  /** True while a controlling computer could not read the first mate's computer's list, so this computer's row stands alone. */
+  thisComputerAlone?: boolean;
+  /** Where every device stands on Tailscale, read from the statuses above by `DevicesTabView`. */
+  tailnets?: Tailnets;
+  /** The first mate's computer as a row's sentence names it: "this computer", or its name on a view. */
+  homePlace?: string;
   /** Built-in Tailscale statuses for connected desktop computers, keyed by deviceId. */
   deviceTailscales?: Record<string, DeviceTailscale>;
   deviceTailscaleBusy?: Record<string, boolean>;

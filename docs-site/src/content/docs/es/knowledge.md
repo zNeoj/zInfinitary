@@ -1,13 +1,13 @@
 ---
 source:
   start:
-    "d1785812f089a99e"
+    "660e0826e0708ebf"
   "#give-a-standing-direction":
-    "433204c10f890393"
+    "2a582127e9b73a95"
   "#who-follows-a-direction":
-    "10975ebbe1544901"
+    "452ad73bf8c2e39a"
   "#see-change-or-retire-a-direction":
-    "b18476d4286ac927"
+    "d371a93804d555ac"
   "#tell-your-first-mate-about-yourself":
     "9bd023e405ba11f3"
   "#save-a-source":
@@ -15,7 +15,7 @@ source:
   "#concepts-and-findings":
     "2ed5abcb78e5f680"
   "#open-knowledge":
-    "fe653d946272e3cf"
+    "cd310fbaec38ff3e"
   "#where-it-is-kept":
     "092b0ef4921aa357"
 title: Conocimiento
@@ -29,8 +29,8 @@ Contiene tres tipos de cosas:
 - Contexto personal: lo que le cuentas a tu primer oficial sobre ti.
 - Fuentes guardadas: artículos y páginas que pediste a tu tripulación que guarde, con lo que dicen.
 
-<img class="picture-dark" src="/pictures/knowledge-dark.webp" alt="La tarjeta de Conocimiento en su pestaña Directions: tres directrices con tus propias palabras, una para todas partes y una para cada uno de los proyectos harbor y website, con la directriz de publicación de Harbor abierta junto a la lista, que muestra su versión, su marca Instruction, el proyecto al que se aplica y de dónde vino." width="896" height="504" />
-<img class="picture-light" src="/pictures/knowledge-light.webp" alt="La tarjeta de Conocimiento en su pestaña Directions: tres directrices con tus propias palabras, una para todas partes y una para cada uno de los proyectos harbor y website, con la directriz de publicación de Harbor abierta junto a la lista, que muestra su versión, su marca Instruction, el proyecto al que se aplica y de dónde vino." width="896" height="504" />
+<img class="picture-dark" src="/pictures/knowledge-dark.webp" alt="La tarjeta de Conocimiento en su pestaña Directions: cuatro directrices con tus propias palabras, una para En todas partes, una solo para tu primer oficial y una para cada uno de los proyectos harbor y website, con la directriz de publicación de Harbor seleccionada." width="1031" height="580" />
+<img class="picture-light" src="/pictures/knowledge-light.webp" alt="La tarjeta de Conocimiento en su pestaña Directions: cuatro directrices con tus propias palabras, una para En todas partes, una solo para tu primer oficial y una para cada uno de los proyectos harbor y website, con la directriz de publicación de Harbor seleccionada." width="1031" height="580" />
 
 ## Dar una directriz permanente {#give-a-standing-direction}
 
@@ -39,7 +39,11 @@ Por ejemplo, «de ahora en adelante, pregúntame antes de fusionar cualquier cos
 Tu primer oficial decide cuándo tus palabras deben perdurar, y las guarda como una directriz.
 También puede guardar una a partir de una elección que haces en una tarjeta, cuando esa elección debe valer para el trabajo posterior.
 
-Una directriz se aplica en todas partes, o a un proyecto.
+Una directriz es para una de estas opciones, que dice quién la lee:
+
+- **En todas partes**: la lee tu primer oficial, y también cada tripulante en cada proyecto, incluidos los proyectos que añadas más adelante.
+- **Solo el primer oficial**: la lee tu primer oficial, y ningún tripulante.
+- Un proyecto: la lee tu primer oficial, y también cada tripulante en las tareas de ese proyecto.
 
 Una regla sobre cómo se escribe, se prueba o se confirma el código propio de un proyecto no se guarda como directriz.
 Tu primer oficial pide a un tripulante que la escriba en los documentos propios del proyecto, para que se quede con el código.
@@ -47,27 +51,29 @@ Tu primer oficial pide a un tripulante que la escriba en los documentos propios 
 ## Quién sigue una directriz {#who-follows-a-direction}
 
 - Tu primer oficial lee cada directriz activa, cada vez que trabaja.
-- Un tripulante lee las directrices del proyecto de su tarea, y ninguna otra.
-- Una directriz para todas partes se queda con tu primer oficial, y ningún tripulante la lee.
-  Conocimiento las llama **En todas partes, solo el primer oficial**.
+- Un tripulante lee las directrices de **En todas partes** y las del proyecto de su tarea.
+- Una directriz de **Solo el primer oficial** se queda con tu primer oficial, y ningún tripulante la lee.
 
 Una directriz con tus propias palabras se marca como **Instrucción**, y tu tripulación la sigue como una instrucción tuya.
 Una guardada desde cualquier otro lugar se marca como **Consejo**, que tu tripulación sopesa.
 Ninguna directriz permite más de lo que dicen sus propias palabras.
 Una directriz permite algo, como un paso que no necesita preguntarte, solo mientras su redacción actual se te haya oído a ti: en tus palabras a tu primer oficial, en una tarjeta o en la pestaña **Tripulante** de una tarea.
 Una que tu primer oficial guardó o reformuló sin tus palabras guía a tu tripulación, pero por sí sola no permite nada.
-Tu primer oficial también puede dejar que una tarea siga sin preguntarte, hasta donde llegue una directriz que dijiste para su proyecto; en cuanto cambies o retires esa directriz, la tarea vuelve a preguntarte.
+Tu primer oficial también puede dejar que una tarea siga sin preguntarte, hasta donde llegue una directriz que dijiste para su proyecto o para **En todas partes**; en cuanto cambies o retires esa directriz, la tarea vuelve a preguntarte.
 Tras actualizar desde una versión que no anotaba esto, tu primer oficial te pregunta una sola vez, en una tarjeta, cuáles de tus directrices dijiste tú, y las que marques cuentan como oídas.
 
 ## Ver, cambiar o retirar una directriz {#see-change-or-retire-a-direction}
 
 El panel **Conocimiento** está debajo de **Tareas**, a la derecha de la ventana, en cuanto hay algo en Conocimiento.
-Enumera hasta cuatro de tus directrices, la más reciente primero, con el nombre del proyecto junto a cada una que es para un proyecto.
+Enumera hasta cuatro de tus directrices, la más reciente primero.
+Junto a cada una indica para quién es la directriz, como el nombre de un proyecto o **Solo el primer oficial**.
+Una directriz de **En todas partes** no lleva ningún nombre al lado, ya que todos la leen.
 Haz clic en una directriz para leerla, o en el enlace que las cuenta, como **Todas las directrices (6)**, para ver todas.
 
 Para cambiar o retirar una directriz, díselo a tu primer oficial, como «deja de preguntarme antes de fusionar en website».
 Conocimiento no tiene ningún botón que cambie una directriz por sí mismo.
 Cuando tu primer oficial se entera de que una directriz quizá ya no se aplica, puede ofrecerte retirarla en una tarjeta, y tú eliges.
+Cuando diste la misma directriz para varios proyectos, te ofrece una vez, en una tarjeta, guardarla en su lugar como una sola directriz de **En todas partes**.
 
 Una directriz retirada deja de guiar a tu primer oficial y a tu tripulación.
 Su redacción anterior se queda en su historial.
@@ -120,7 +126,7 @@ Presiona **Abrir Conocimiento** en el encabezado del panel **Conocimiento**, o b
 Conocimiento se abre en su propia tarjeta, con cuatro pestañas:
 
 - **Directrices**: cada directriz.
-  **Proyecto** filtra la lista a un proyecto, o a **En todas partes, solo el primer oficial**.
+  **Proyecto** filtra la lista a un ámbito, como **En todas partes**, **Solo el primer oficial** o un proyecto.
   **Todos los proyectos** vuelve a mostrarlas todas.
 - **Grafo**: tus conceptos, dibujados en tres dimensiones.
   Una flecha continua es una afirmación que hace un hallazgo de una idea a otra, y una línea discontinua une dos ideas que vale la pena leer juntas.

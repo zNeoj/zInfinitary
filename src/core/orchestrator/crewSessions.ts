@@ -5,9 +5,9 @@ import { tmpdir } from "node:os";
 import { basename, isAbsolute, join } from "node:path";
 import { fileSizeWords } from "@shared/attachments";
 import { isCustomApiProvider } from "@shared/customApi";
-import { COMPUTER, HERE, HOME } from "@shared/deviceNames";
+import { COMPUTER, HOME } from "@shared/deviceNames";
+import { NO_POLICY } from "@shared/managedPolicy";
 import { parseOfferingKey } from "@shared/modelSlots";
-import { PERSONAL_READ_FIELD, type PersonalRead, personalReadOf } from "@shared/personalSet";
 import type { InterruptEventData } from "@shared/provenance";
 import { isRetiredProvider } from "@shared/providers";
 import { isFolderRepair } from "@shared/routingPolicy";
@@ -60,8 +60,11 @@ import {
 } from "./crewSession";
 import type { ResumeAccount } from "./crewSupervisorOptions";
 import { CrewTurn } from "./crewTurn";
+import { crewWebSearch } from "./crewWebSearch";
+import { notePersonalRead } from "./personalRead";
 import { premiumWaitAt } from "./premiumHold";
 import { reopenedOn } from "./reopenedOn";
+import { restBuilder } from "./restingBuilder";
 import { describeStatus } from "./settleService";
 import { ModelWaitError, NotAcceptedError, OpenedNothingError } from "./taskMoves";
 import { conversationRestartWake } from "./turnWakes";
@@ -69,6 +72,9 @@ import { accountLeftOut, boundLeftOutWait, sayLeftOutOnce } from "./useOnHold";
 
 /** A story's card sections (`story-sections.md`). */
 const STORY_SECTIONS = contractChange("story-sections");
+
+/** A Codex crewmate's `web_search`, added by the Pi factory of the computer it runs on (`codex-web-search.md`). */
+const CODEX_WEB_SEARCH = contractChange("codex-web-search");
 
 /**
  * A crewmate's session and its conversation (docs/architecture.md section 2):
@@ -188,12 +194,21 @@ export class CrewSessions {
       ...this.core.placement.computersFor(crewmate.machineId),
       // Its app reads here are answerable by the quiet check; there, that computer keeps its own.
       ...(crewmate.machineId === LOCAL_MACHINE_ID ? { openReads: task.openReads } : {}),
+      ...(crewmate.machineId === LOCAL_MACHINE_ID ||
+      this.core.options.machines?.listsChange?.(crewmate.machineId, CODEX_WEB_SEARCH)
+        ? {}
+        : { noAppSearch: true as const }),
+      ...crewWebSearch(this.core.options, task.id, crewmate, binding),
     };
+    const policy = this.core.options.policyOf?.(task.id) ?? NO_POLICY;
+    if (policy.disableRepositorySkills && !this.core.facts.isPersonalTask(task.id))
+      Object.assign(briefed, { noRepositorySkills: true as const });
     task.backend = binding.backend;
     let runbookSkills: SessionSpec["runbookSkills"];
     if (this.core.options.runbooks) {
       const served = this.core.options.runbooks.crew(
         this.core.briefs.runbookFacts(task.id, briefed.procedure, binding.backend),
+        { personal: !policy.disablePersonalResources },
       );
       Object.assign(briefed, {
         runbookText: crewRunbookText(served),
@@ -238,8 +253,9 @@ export class CrewSessions {
     }
     // A fenced session's reads stop at its working copy, so skills staged
     // outside it would be offered and then refused.
-    spec.personalResources =
-      !spec.fenced && this.core.options.personalResourcesEnabled?.() === true;
+    const optedIn = this.core.options.personalResourcesEnabled?.() === true;
+    spec.personalResources = !spec.fenced && !policy.disablePersonalResources && optedIn;
+    if (policy.disableClaudePluginSkills) spec.noClaudePluginSkills = true;
     const summaryPoint = this.core.options.summaryPoint;
     if (summaryPoint) spec.compaction = () => summaryCompaction(summaryPoint());
     if (runbookSkills && !spec.fenced) spec.runbookSkills = runbookSkills;
@@ -251,7 +267,8 @@ export class CrewSessions {
     if (this.core.disposed()) throw new Error("This computer is stopping.");
     beforeOpen?.(spec.model);
     const session = await factory.open(spec);
-    if (spec.personalResources) await this.notePersonal(task.id, crewmate.machineId);
+    if (spec.personalResources)
+      await notePersonalRead(this.core, task.id, crewmate.machineId, !spec.noClaudePluginSkills);
     // Unopenable: the backend could not take the recorded conversation, or
     // it was asked to and opened another one instead - a Claude client with
     // no transcript for it, an Antigravity program that could not reopen it.
@@ -276,31 +293,6 @@ export class CrewSessions {
     if (crewmate.resumeToken) this.carries.set(session, carry);
     else carry();
     return session;
-  }
-
-  /**
-   * Names on the timeline the version of the home's personal instructions
-   * and skills a conversation read as it opened, and where, once each time
-   * it moves: the record's Info tab shows the newest (docs/personal-resources.md).
-   */
-  private async notePersonal(taskId: string, machine: string): Promise<void> {
-    const local = machine === LOCAL_MACHINE_ID;
-    const version = local
-      ? await this.core.options.personalVersion?.()
-      : this.core.options.machines?.personalOf?.(taskId);
-    if (!version) return;
-    const computer = local
-      ? undefined
-      : (this.core.options.machines?.nameOf(machine) ?? `another ${COMPUTER.one}`);
-    const last = personalReadOf(this.core.options.tasks.timeline(taskId));
-    const where = last && ("home" in last ? undefined : last.computer);
-    if (last?.version === version.version && where === computer) return;
-    const read: PersonalRead = computer ? { ...version, computer } : { ...version, home: true };
-    this.core.options.tasks.note(
-      taskId,
-      `Read the personal instructions and skills, version ${version.version.slice(0, 12)}, on ${computer ?? HERE.this}.`,
-      { news: false, data: { [PERSONAL_READ_FIELD]: read } },
-    );
   }
 
   /** One association writer for starts, replacements, moves and completed turns. */
@@ -554,7 +546,9 @@ export class CrewSessions {
       if (facts?.kind !== "conversation-restart") continue;
       const restart = facts.restart;
       if (
-        (restart.changed === "context" || restart.changed === "refused") &&
+        (restart.changed === "context" ||
+          restart.changed === "refused" ||
+          restart.changed === "crashed") &&
         restart.from === record.sessionFile
       )
         return restart;
@@ -1311,7 +1305,9 @@ export class CrewSessions {
       if (TaskService.isResumable(record)) {
         if (mode === "cancel") {
           note("cancelled-record");
-          this.core.settling.closing.closeRecord(record.id, "cancelled", undefined, source.actor);
+          // A crewmate never cancels: its one interrupt is a review's stop.
+          const actor = source.actor === "crewmate" ? "host" : source.actor;
+          this.core.settling.closing.closeRecord(record.id, "cancelled", undefined, actor);
           this.core.options.broadcastEvent({
             type: "task_finished",
             taskId,
@@ -1671,6 +1667,11 @@ export class CrewSessions {
     this.core.tasks.delete(taskId);
     await runtime.session?.closed().catch(() => {});
     return true;
+  }
+
+  /** An approved change's builder rests while its approval waits (`restBuilder`, restingBuilder.ts). */
+  restBuilder(taskId: string): Promise<boolean> {
+    return restBuilder(this.core, taskId);
   }
 
   /** The computer's own account a task last ran on there, by its id there. */

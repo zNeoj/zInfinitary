@@ -5,9 +5,9 @@ source:
   "#where-a-task-stands":
     "efaed21c967abc09"
   "#the-mark-beside-each-task":
-    "031faab8fbe2762e"
+    "f0596348a17fd7f0"
   "#the-task-board":
-    "dcf26d19e2edd05a"
+    "3e251e34b174a872"
   "#a-tasks-card":
     "997a51cc0eb237c2"
   "#a-task-split-into-parts":
@@ -19,7 +19,7 @@ source:
   "#rigor":
     "ef3bd6c097ab587b"
   "#when-a-new-review-runs":
-    "808a9743d8084b73"
+    "57a15fb6a33cbfbd"
   "#which-model-reviews":
     "aafa49e9940f1417"
   "#asking-before-merging":
@@ -88,6 +88,10 @@ description: 작업이 무엇인지, 백로그에서 완료까지 어떻게 진�
 부분 중 하나가 시작되면 작업은 작업 중 아래에 나타나고, 열린 부분들이 그 아래에 보여요.
 대기 중인 작업은 그곳에서도 대기 중 표시를 유지하고, 부분들이 일을 하는 백로그 작업은 열린 부분 중 가장 급한 부분의 표시를 보여 줘요. 예를 들어 한 부분의 카드가 기다리는 동안에는 선장님을 기다림 표시를 보여요.
 
+작업이 열려 있거나 진행 중인 동안, 우선순위가 긴급, 높음, 낮음이면 상태 표시 옆에 표시가 붙습니다: <svg class="task-mark task-mark-hot" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 8.5 8 4.5 12 8.5 M4 12.5 8 8.5 12 12.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg> **긴급**, <svg class="task-mark" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 10 8 6 12 10" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg> **높음**, <svg class="task-mark task-mark-dim" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 6 8 10 12 6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg> **낮음**.
+우선순위가 보통인 작업에는 붙지 않습니다.
+보드의 타일과 카드에도 같은 표시가 붙고, 기록에는 우선순위가 나오며, 표시 위에 포인터를 올리면 그 말이 보입니다.
+
 작업의 상태와 그 이유를 글로 읽으려면, 그 줄에 포인터를 올리거나 키보드로 그 줄로 이동하세요.
 
 ## 작업 보드 {#the-task-board}
@@ -112,6 +116,11 @@ description: 작업이 무엇인지, 백로그에서 완료까지 어떻게 진�
 
 일을 시작하거나 중단하게 되는 이동은 먼저 한 번 물어봐요.
 보드는 아무것도 병합하지 않아요: 병합은 작업의 병합 카드에서만 일어나요.
+
+프로젝트의 지침, 검사 또는 선장님의 말이 검토를 이어 가기 전에 멈추라고 하면 선원은 자기 작업을 중지할 수 있어요.
+작업은 백로그로 돌아가고, 상태에 누가 왜 중지했는지 표시돼요.
+선장님이 **시작**을 누르거나, 일등항해사가 선장님의 말에 따라 또는 기다리던 일이 해결된 뒤 시작하기 전까지는 아무것도 검토로 돌아가지 않아요.
+**활동**에는 누가 무엇을 근거로 다시 시작했는지 표시돼요.
 
 ## 작업 카드 {#a-tasks-card}
 
@@ -195,6 +204,8 @@ description: 작업이 무엇인지, 백로그에서 완료까지 어떻게 진�
 작업을 메인 브랜치에 맞춰 최신으로 만드는 푸시는 변경 자체가 같으면 코드 검토를 유지하고, 증명이 여전히 유효한지는 검토자가 판단해요.
 함께 병합되는 다른 승인된 변경 위에 변경을 다시 쌓는 푸시도 같은 방식으로 코드 검토를 유지해요. 그 변경 자신의 줄만 세고, 프로젝트가 생성된 파일로 표시한 파일은 빼요.
 파일을 바꾸는 푸시는 바뀐 부분을 검토받고, 승무원은 그 변경이 닿는 확인을 다시 실행해요.
+검토와 선원 사이의 각 단계는 작업의 **활동**에 "7551832에서 검토 2회차가 고칠 점 8개를 찾았고, 앱이 선원에게 보냈어요." 같은 한 줄로 보이고, 선원에게 보낸 말은 **선원** 탭에 남아요.
+검토 회차의 줄은 그 버전에서 변경이 얼마나 컸는지도 "7551832 시점의 변경은 +4,621 −0줄입니다." 처럼 알려 주고, 프로젝트가 생성된 파일로 표시한 파일은 따로 세요. 그래서 변경이 회차마다 커지는 것을 볼 수 있어요.
 
 ### 어떤 모델이 검토하나요 {#which-model-reviews}
 

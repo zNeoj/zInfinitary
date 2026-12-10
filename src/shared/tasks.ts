@@ -32,7 +32,8 @@ import { workPostureSchema } from "./workPosture";
  *
  * Everything a client learns about tasks crosses in these shapes: the
  * board (`inf:tasks` push, `inf:tasks:board` invoke) is the bounded LIVE set
- * rebuilt from SQLite after every commit and pushed whole, coalesced;
+ * rebuilt from SQLite after every commit and pushed, coalesced, as what
+ * changed (`inf:tasks:delta`) after its first push;
  * `inf:tasks:detail` is one record in full; `inf:projects:list` is the
  * project index with counts. Two FmEvents ride beside them
  * (`src/shared/events.ts`): `task_changed` for per-task invalidation and
@@ -395,7 +396,23 @@ export const moveOptionsSchema = z.discriminatedUnion("ok", [
 ]);
 export type MoveOptions = z.infer<typeof moveOptionsSchema>;
 
-export const taskViewSchema = z.object({
+/**
+ * A stop the crew declared (INF-10347's plan, part crew-stop): the task's
+ * own crewmate, or the review of its change (by that review's key), moved
+ * it to the backlog with why it stopped and what it waits until. The host
+ * keeps the words as written and acts on neither: only a recorded start
+ * ends the stop.
+ */
+export const crewStopSchema = z.strictObject({
+  by: z.enum(["crewmate", "review"]),
+  /** The review's key, when the review stopped the change it reads. */
+  review: z.string().optional(),
+  why: z.string(),
+  until: z.string(),
+});
+export type CrewStop = z.infer<typeof crewStopSchema>;
+
+const taskViewShape = {
   id: z.string(),
   /** `<PROJECT_KEY>-<seq>`, the conversational handle (D6). */
   key: z.string(),
@@ -493,7 +510,18 @@ export const taskViewSchema = z.object({
    * as the crewmate's solid.
    */
   tier: slotSchema.nullable(),
-  repo: z.object({ name: z.string(), branch: z.string() }).nullable(),
+  repo: z
+    .object({
+      name: z.string(),
+      branch: z.string(),
+      /**
+       * The branch this task's work goes into when it is not the project's
+       * own (docs/forge.md, "A task's own branch"); absent while the task
+       * follows its project.
+       */
+      into: z.string().optional(),
+    })
+    .nullable(),
   delivery: taskDeliveryViewSchema.nullable(),
   /**
    * The latest report's one-line headline: the summary its crewmate gave,
@@ -568,6 +596,13 @@ export const taskViewSchema = z.object({
    */
   backlogSince: z.number().optional(),
   /**
+   * Who stopped it, when the crew did (INF-10347's plan, part crew-stop):
+   * its crewmate, or the review of its change, with why and what it waits
+   * until, as they wrote them. Absent when the captain or the first mate
+   * moved it, and on an older home.
+   */
+  backlogStop: crewStopSchema.optional(),
+  /**
    * When the captain pinned it to the top of Tasks (INF-3127): it lists in
    * Pinned whatever its state. Absent while it is not pinned, and on an older home.
    */
@@ -581,7 +616,13 @@ export const taskViewSchema = z.object({
   updatedAt: z.number(),
   startedAt: z.number().nullable(),
   closedAt: z.number().nullable(),
-});
+};
+// An interface, unlike a type alias, makes the IPC contracts' inferred types
+// print this shape by name; inlined, they pass the compiler's serialization
+// limit (TS7056).
+type TaskViewFields = typeof taskViewShape;
+export interface TaskViewShape extends TaskViewFields {}
+export const taskViewSchema: z.ZodObject<TaskViewShape> = z.object(taskViewShape);
 export type TaskView = z.infer<typeof taskViewSchema>;
 
 /**
@@ -843,7 +884,7 @@ export const taskCardRowSchema = z.strictObject({
 export type TaskCardRow = z.infer<typeof taskCardRowSchema>;
 
 /** One record in full: the view plus what the board leaves out. */
-export const taskDetailSchema = taskViewSchema.extend({
+const taskDetailObject = taskViewSchema.extend({
   cost: taskCostViewSchema.optional(),
   /**
    * Its parts, each as its Tasks row reads it, in the order they were filed
@@ -984,27 +1025,25 @@ export const taskDetailSchema = taskViewSchema.extend({
    * on another computer.
    */
   browser: taskBrowserFactSchema.optional(),
+  browserDisabled: z.literal(true).optional(),
 });
-export type TaskDetail = z.infer<typeof taskDetailSchema>;
-
 /**
- * The live set above which the core pushes deltas instead of snapshots
- * (design section 9.1: "a snapshot over 256 KB or a live set over 500").
- * Below the trigger the snapshot stays: it is simplest and provably
- * consistent. Above it, one `inf:tasks:delta` per coalescing window carries
- * only what changed since the last push, on the same `seq`.
+ * An interface, so declarations name it instead of writing out the record:
+ * the IPC contract's inferred type would otherwise pass the length
+ * TypeScript will serialize (TS7056).
  */
-export const BOARD_DELTA_TRIGGER = Object.freeze({
-  rows: 500,
-  /** Serialized snapshot size, in bytes of JSON. */
-  bytes: 256 * 1024,
-});
+export interface TaskDetail extends z.infer<typeof taskDetailObject> {}
+export const taskDetailSchema: z.ZodType<TaskDetail> = taskDetailObject;
 
 /**
- * What changed between two boards. `baseSeq` is the seq of the board the
- * delta applies to; a client whose board carries any other seq has missed
- * a push and resyncs from `inf:tasks:board`. `projects` ride whole: the
- * index is one row per managed repo, and its counts move on most writes.
+ * What changed between two boards: every board push after the first, at any
+ * size, rides `inf:tasks:delta`; the first push and the first after rows
+ * vanish ride `inf:tasks` whole. No size keeps a board whole: a whole board
+ * of thirty rows is about 30 KiB, and a view on a slow link that takes it on
+ * every write has its clicks wait behind it (#356). `baseSeq` is the seq of the board
+ * the delta applies to; a client whose board carries any other seq has
+ * missed a push and resyncs from `inf:tasks:board`. `projects` ride whole:
+ * the index is one row per managed repo, and its counts move on most writes.
  */
 export const taskBoardDeltaSchema = z.object({
   /** The seq the client's board must carry for this delta to apply. */

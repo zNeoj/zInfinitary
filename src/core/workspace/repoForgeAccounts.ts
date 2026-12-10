@@ -39,6 +39,15 @@ export function listedForgeAccount(
 }
 
 /**
+ * The account a new project starts with, written after its row's insert so a
+ * record opened before the column existed can still be seeded.
+ */
+export function recordListedAccount(db: AppDatabase, id: string, account: RepoForgeAccount): void {
+  // i18n-exempt: SQL, never shown
+  db.prepare("UPDATE repos SET forge_account = ? WHERE id = ?").run(JSON.stringify(account), id);
+}
+
+/**
  * Record the account the app found for a project from the facts; a person's
  * choice stays, and nothing is written when the row already says it. Answers
  * whether the row changed.

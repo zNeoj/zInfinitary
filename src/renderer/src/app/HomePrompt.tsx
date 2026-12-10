@@ -22,6 +22,7 @@ import { VoiceInput } from "../design";
 import { thisDesktop } from "../design/core/desktop";
 import { useInstalledKeymap } from "../design/core/installedKeys";
 import { ComposerNotice } from "./ComposerNotice";
+import { ControlOffNotice } from "./ControlOffNotice";
 import { scrollShownCard } from "./cardStage";
 import { mainInputHeld, recordingIntoMain } from "./composer";
 import { DiagnosticsNotice } from "./DiagnosticsNotice";
@@ -31,6 +32,7 @@ import { LastTurn, useCardUp } from "./LastTurn";
 import { usePromptFoot } from "./promptFoot";
 import { lastTurnLane, lastTurnRise, promptFoldsRails, promptShellMax } from "./promptGeometry";
 import { foldRails, useShellLayout } from "./shellLayout";
+import { shownEntry } from "./stack";
 import { useShellStore } from "./store";
 import { shownStrip, stripRoundHeight } from "./strip";
 import { useTypingMark } from "./typingMarkState";
@@ -124,9 +126,13 @@ const PromptRoom = memo(function PromptRoom() {
   return null;
 });
 
-/** Prompt, window-centred, painted above the stage so it stays clickable. */
+/**
+ * Prompt, window-centred (under the card's column side by side), painted
+ * above the stage so it stays clickable.
+ */
 export const HomePrompt = memo(function HomePrompt() {
   const [focused, setFocused] = useState(false);
+  const cardShift = useShellStore((s) => s.cardColumnShift);
   const inputText = useShellStore((s) => s.inputText);
   const setInputText = useShellStore((s) => s.setInputText);
   const setInputCaret = useShellStore((s) => s.setInputCaret);
@@ -191,6 +197,17 @@ export const HomePrompt = memo(function HomePrompt() {
     [],
   );
   const fileIntake = useFileIntake(fileDestination);
+  // The window opens with the caret in the main message, in its first drawn
+  // frame and in every preset, so the first letters typed at launch are
+  // words, never a command (docs/keyboard.md, "Where focus lands"). A card in
+  // front, a recording, or a press that already put focus somewhere keeps it.
+  useLayoutEffect(() => {
+    const s = useShellStore.getState();
+    if (s.view !== "home" || s.recording || mainInputHeld(s) || shownEntry(s)) return;
+    const active = document.activeElement;
+    if (active && active !== document.body) return;
+    inputRef.current?.focus({ preventScroll: true });
+  }, []);
   const focusHandled = useRef(0);
   useEffect(() => {
     // Each request is consumed exactly once, at the moment it fires: a
@@ -282,7 +299,8 @@ export const HomePrompt = memo(function HomePrompt() {
         }}
         style={{
           position: "absolute",
-          left: "50%",
+          // Under the card's column side by side (docs/renderer.md, "Side-by-side views").
+          left: `calc(50% + ${cardShift}px)`,
           // Pinned by its bottom: the input grows upward, and the notices
           // below hang in their own container, so neither moves its foot.
           // It is `--space-9` above the floor, less in a short window, and
@@ -350,7 +368,7 @@ export const HomePrompt = memo(function HomePrompt() {
         data-prompt-notices=""
         style={{
           position: "absolute",
-          left: "50%",
+          left: `calc(50% + ${cardShift}px)`,
           top: "calc(100% - var(--prompt-floor))",
           paddingTop: 10,
           transform: "translateX(-50%)",
@@ -365,6 +383,7 @@ export const HomePrompt = memo(function HomePrompt() {
         <VoiceNotice width={PROMPT_WIDTH} />
         <DiagnosticsNotice width={PROMPT_WIDTH} />
         <WorkSetupNotice width={PROMPT_WIDTH} />
+        <ControlOffNotice width={PROMPT_WIDTH} />
       </div>
     </div>
   );

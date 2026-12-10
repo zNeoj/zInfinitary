@@ -122,13 +122,17 @@ No action deletes a calendar event.
 In Drive they can search your files, read a file as text, and save a file into a task's folder, a Google Doc, Sheet or Slides deck exported as PDF or as an Office file.
 In Docs they can create a doc from text with headings, lists, bold and links, add text at a doc's end, and replace words in it.
 In Sheets they can read a sheet's tabs or cells, create a sheet with its tabs and first rows, set cells, and add rows after the last filled one.
-Each of those changes waits for your approval, and **Allow for this task** covers one doc or one sheet.
 No action deletes, moves or shares a file.
 
-Google can stop a call to ask you first, even one you allowed.
-Infinitary then shows the question on a card that names Gmail, Calendar, Drive, Docs or Sheets as asking, with each of Google's choices as its own button, in Google's words.
+Google asks you itself before your first mate or crew reads or changes what others own or see, such as mail from an outside sender, a shared doc, or an event with guests.
+So Google's reads and changes start at **Google asks**: Infinitary does not ask, and Google's question is the only one.
+Labels, drafts and changes to your own events, docs and sheets then go with no question.
+Sending a message still starts at **Asks you**, so Infinitary asks before each send.
+Set any action to **Asks you** to have Infinitary ask before it too; **Allow for this task** then covers one doc or one sheet.
+
+When Google asks, Infinitary shows the question on a card that names Gmail, Calendar, Drive, Docs or Sheets as asking, with the reason your first mate or crewmate gave, and each of Google's choices as its own button, in Google's words.
 Nothing runs until you press one, and your choice answers that one call.
-Google, not Infinitary, keeps a choice to always allow.
+Google, not Infinitary, keeps a choice to always allow: after it, nothing asks before an action at **Google asks**.
 
 What your first mate and crew read stays in their saved conversations for 30 days.
 Then a note takes its place.
@@ -170,6 +174,14 @@ You can also ask your first mate to make the change; give it the new command wit
 If a save is interrupted, Infinitary restores the previous approvals on restart only when it can verify that the original command is still saved.
 If you use an older paired app to view Settings, update that app before granting **Always allow** for a local MCP command. You can still remove approvals without updating.
 
+### On a computer your organization manages
+
+Your organization can limit MCP servers on this computer to `localhost` or `127.0.0.1`, with a port from 1024 to 65535 written in the address, such as `http://localhost:3000/mcp`.
+**Settings**, **General** then lists **MCP servers on this computer** under **Set by your organization**.
+Another address on this computer, such as `http://[::1]:3000/mcp`, `http://127.0.0.2:3000/mcp` or `http://localhost/mcp`, is refused, and the form says why.
+A server you added earlier at such an address stays listed, held, until you remove it or your organization lifts the limit.
+The same limit applies to a sign-in page on this computer.
+
 ### A server that asks you to sign in
 
 Some servers at an address ask for a sign-in, not a key.
@@ -186,7 +198,41 @@ Infinitary keeps the sign-in in [Secrets](/secrets/) and renews it by itself.
 When the service ends it, the row says **needs a sign-in again**, with **Sign in again** on the row and in its menu.
 Signing in again keeps each action's switch, and sets every action back to **Asks you**.
 Removing the server forgets the sign-in, and ends it at the service where the service allows that.
-A server that needs an app of your own cannot be connected yet, and the form says so.
+
+#### Slack
+
+**Slack**, beside **MCP server**, connects Slack through an app your team makes in its own workspace, since Slack lets an app like Infinitary in no other way.
+
+1. Press **Slack**, which opens **Connect Slack through your team's own app**.
+2. Press **Open Slack's page**, choose your workspace and press **Create**.
+   Infinitary fills the app in: its name, what it may do, and the return address `http://localhost:47613/callback`.
+3. If your workspace needs an admin to approve new apps, wait for their approval.
+4. On the app's **Basic Information** page, copy its **Client ID** and **Client Secret** into the setup.
+5. Press **Connect**, sign in to Slack in your browser and press **Allow**.
+
+Infinitary keeps the Client Secret in [Secrets](/secrets/), and your first mate and your crew never see it.
+Slack's actions act in Slack as you.
+Searching and reading read, sending or scheduling a message and sharing a file send, and everything else, such as a reaction or a canvas, changes.
+**Allow for this task** and **Always allow here** on a message or a shared file cover one conversation, so sending to another conversation still asks you.
+When Slack asks Infinitary to slow down, that action waits as long as Slack says before it runs again.
+To connect a second workspace, press **Slack** again and give its row another name.
+Your first mate can offer Slack on a card too: its **Open Integrations** opens this setup, and nothing starts until you press **Connect**.
+
+#### A server that needs an app of your own
+
+Some services, such as Slack, Asana, HubSpot and GitHub, do not let Infinitary register itself to sign in.
+For these, register an app of your own on the service's developer site, then connect with it:
+
+1. In the MCP server form, enter the server's https address under **Runs**.
+2. Press **Use an app of your own**.
+3. On the service's developer site, register an app whose return or redirect address is the **Return address** the form shows, `http://localhost:47613/callback`; **Copy** copies it.
+4. Enter the app's **App ID**, and its **App secret** if it has one.
+5. Press **Connect**, and sign in in your browser.
+
+Infinitary keeps the app's secret in [Secrets](/secrets/), and **Sign in again** uses the same app.
+Removing the server forgets the secret too.
+If another program uses port 47613 on this computer, the form says so; close it and connect again.
+Infinitary uses an app of your own only where the service's sign-in page and the address that receives the app's code and secret are on the same site; otherwise the form names both and does not connect.
 
 Your first mate cannot open your browser.
 For a server that asks for a sign-in, it brings you a card with **Open Integrations**, which opens the form already filled in.
@@ -196,8 +242,8 @@ What a server at an address answers reaches your first mate and crew marked as i
 ## What each action may do without asking you
 
 An open row lists each action with what it does: **reads**, **changes** or **sends**.
-Every action starts at **Asks you**, reads included.
-Press its rule to switch between **Asks you** and **Always allowed**.
+Every action starts at **Asks you**, reads included, except Google's reads and changes, which start at **Google asks**.
+Press its rule to switch between **Asks you** and **Always allowed**, which reads **Google asks** on Google's row.
 Only you can change a rule.
 Under an action, each place you chose **Always allow here** for has a **Remove** button, and the open tasks you chose **Allow for this task** for are listed by task.
 The switch beside an action turns it off, and then nobody can run it.
@@ -265,6 +311,11 @@ An open row lists these marked **tells**.
 - Gmail: **A message arrives**.
 - Calendar: **A calendar event changes**.
 - An MCP server that offers it: **A resource changed**.
+- Slack: **Someone replies in a thread**, in a thread you name by its link; **A message is posted in a conversation**, in one you name by its ID or link; and **Someone mentions you**, anywhere or in one conversation, a direct message to you counting as a mention.
+
+A Slack automation looks every two minutes for a thread or a conversation and every five for mentions, and is never set off by your own messages, which your first mate's and crew's posts are too.
+For a thread or a conversation you can also name one person, so that only their messages set it off.
+It hears where, who, when and the message's link, never the words; reading the message is a step of its own, which asks you first like any other.
 
 A Gmail automation hears which conversation got new mail within about six minutes of its arrival, and later when several Gmail automations share Google's daily allowance; reading the mail is a step of its own, which Google may ask you about first.
 To hear only some mail, give it search words in Gmail's own form, such as `from:ada@example.com`: only new mail that matches sets it off, and Google does the matching, so nothing reads your mail to decide.

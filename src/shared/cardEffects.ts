@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { deviceAbilitySchema } from "./deviceAbilities.ts";
 import { deviceMakeSchema } from "./deviceArrival.ts";
 import { HOST_OPS } from "./hostOps.ts";
 
@@ -159,7 +160,21 @@ export const openEffectSchema = z.object({
   // + A computer's address form, for a computer the captain names there
   // (docs/devices.md, "Asking the first mate").
   addressForm: z.literal(true).optional(),
+  // + A computer's form with only this switch on, for a computer the captain
+  // asked to only take work or only control (docs/devices.md, "Choosing what it
+  // can do"). Its own field, so a view without the change opens Devices and makes nothing.
+  addFormCan: deviceAbilitySchema.optional(),
   update: z.string().min(1).max(64).optional(),
+  // A computer's switch the first mate offered to turn (docs/devices.md, "What
+  // a computer can do"): Devices opens that row, and turning off asks there
+  // first. A view without the `device-abilities` change opens Devices only.
+  ability: z
+    .strictObject({
+      deviceId: z.string().min(1).max(64),
+      ability: deviceAbilitySchema,
+      on: z.boolean(),
+    })
+    .optional(),
   // Update now on the card the host raises when a computer's update by itself
   // was let go at its save's limit (docs/devices.md, "Saving work before an update").
   updateNow: z.string().min(1).max(64).optional(),

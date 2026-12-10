@@ -5,7 +5,7 @@ import { dirname, join } from "node:path";
 import type { MachineLoginOutcome } from "@shared/accounts";
 import type { BuildIdentity } from "@shared/buildIdentity";
 import { CONNECTION_PORT } from "@shared/connection";
-import type { DeviceGrant } from "@shared/devices";
+import { type DeviceGrant, type HomeFirewall, PAIRING_LINK_ALSO_MAX } from "@shared/devices";
 import { isFileOrderChannel } from "@shared/files";
 import { isHomeMoveOrderChannel } from "@shared/homeMove";
 import { formatDateTime } from "@shared/i18n/format";
@@ -15,6 +15,7 @@ import { KEPT_FILES_ORDER } from "@shared/keptFiles";
 import { KEPT_JOB_ORDER } from "@shared/keptJobs";
 import { LEFT_BEHIND_ORDER, leftBehindOrders } from "@shared/leftoverPrograms";
 import { LOAD_ORDER } from "@shared/load";
+import { type ManagedPolicy, UNMANAGED } from "@shared/managedPolicy";
 import { PLACEMENT_FACTS_ORDER } from "@shared/placement";
 import {
   DISK_ORDER,
@@ -41,9 +42,14 @@ import {
   STANDBY_PHONE_TAKE_OVER,
   standbyPhoneOrders,
 } from "@shared/standbyPhone";
-import { isTailscaleOrderChannel, tailscaleOrders } from "@shared/tailscale";
+import {
+  isTailscaleOrderChannel,
+  type TailscaleStatus,
+  tailscaleOrders,
+  tailscaleTargetsOf,
+} from "@shared/tailscale";
 import { placedTaskFolders, worktreesDirOf } from "@shared/work";
-import { isBrowserOrderChannel } from "@shared/workBrowsers";
+import { browserOrders, isBrowserOrderChannel } from "@shared/workBrowsers";
 import {
   downloadOrders,
   packageCopyCheck,
@@ -69,15 +75,18 @@ import {
 import type { WebSocket } from "ws";
 import { defaultClaudeConfigDir } from "../claude/claudeQuota";
 import { offeredAddresses } from "../connection/addresses";
+import { contractChange, listsChange } from "../connection/contractChanges";
 import { computerName } from "../devices/computerName";
 import { dialHome } from "../devices/dial";
+import { ownFirewallLook } from "../devices/firewall";
 import { HomeLink, type HomeLinkOptions, type HomeLinkState } from "../devices/homeLink";
 import { JoinedHome } from "../devices/joinedHome";
 import { FileReach, protectedPlaces } from "../files/fileReach";
 import type { MoveDeps } from "../folderMove/move";
 import { HOME_ARRIVING_DIR, IncomingHomeMove } from "../homeMove/arriving";
+import { ReachListener } from "../homeMove/reach";
 import type { FreeBytes } from "../homeMove/space";
-import type { HostChildSpawner, HostKeychain } from "../host";
+import type { HostCapabilities, HostChildSpawner, HostKeychain } from "../host";
 import { hostEnv } from "../hostEnv";
 import type { MediaProbe, TypefaceProbe } from "../pi/cardImages";
 import { diskPausesAt } from "../placed/diskPauses";
@@ -91,19 +100,32 @@ import {
 } from "../placed/fseventsdRestart";
 import { type LoadLine, workLoadLine } from "../placed/loadLine";
 import { answerPlacementFacts } from "../placed/placementFacts";
-import { readProcesses } from "../placed/processResources";
+import { readProcessPass } from "../placed/processResources";
 import { ResourceSampler } from "../placed/resourceSampler";
+import { createManagedPolicy } from "../policy/managedPolicy";
+import { policyForHome, reportPolicy } from "../policy/reportPolicy";
+import { restClock } from "../restClock";
+import { beginRunNote } from "../runNote";
+import type { SessionFactories } from "../session/session";
 import { CopyAccess } from "../standby/copyAccess";
 import { readStandbyState, StandbyKeeper } from "../standby/keeper";
 import { type StandbyLockHost, StandbyLockKeeper } from "../standby/lock";
 import { readCopyPeers, StandbyPeers } from "../standby/peers";
-import { askTakeOver, phoneOffer, TakeOverHere } from "../standby/takeOver";
+import { askTakeOver, phoneOffer, TakeOverHere, writeHomeReach } from "../standby/takeOver";
 import { readStandIns } from "../standIns";
+import { FIRSTMATE_USAGE_TASK_ID } from "../storage/usageStore";
 import type { ClientTailscaleDialer } from "../tailscale/clientDialer";
+import {
+  followPrivateNetwork,
+  holdsPrivateNetwork,
+  standInPrivateNetwork,
+  tailscaleReport,
+} from "../tailscale/privateNetwork";
 import { runKeptJobHere } from "../tasks/keptRunning";
 import type { LeftBehindHere } from "../tasks/leftBehind";
 import { leftBehindHere } from "../tasks/leftoverPrograms";
 import { keptRoot } from "../tasks/taskStops";
+import type { createOrgTelemetry } from "../usageReport/createOrgTelemetry";
 import type { ComputerAccounts } from "./accounts";
 import {
   type BackgroundContext,
@@ -141,6 +163,8 @@ import {
 } from "./updateTrial";
 import { helperWords, homeLabel } from "./words";
 
+/** A home that reads a computer's administrator policy (`managed-policy.md`). */
+const MANAGED_POLICY = contractChange("managed-policy");
 /**
  * What runs work for a home on another Mac, or as another user on the home's
  * own Mac, entire (docs/helper.md): the composition the app's work mode
@@ -245,6 +269,15 @@ export type StartHelperOptions = {
   system?: HomeLinkOptions["system"];
   /** The version of Firstmate it runs, which its hello tells the home; unsaid when absent. */
   appVersion?: string;
+  /** Hands each process of the app's own that ends to the listener; a test leaves it out. */
+  processesGone?: HostCapabilities["processesGone"];
+  /**
+   * Builds this computer's errors and heartbeat for its administrator's
+   * managed Claude Code setup (`createOrgTelemetry`). A test leaves it out:
+   * reading the managed tier loads the Claude SDK and this computer's own
+   * managed settings.
+   */
+  orgTelemetry?: typeof createOrgTelemetry;
   /** Which build it runs (`buildIdentityOf`, ./sourceBuild.ts), which its hello tells the home; unsaid when absent. */
   build?: BuildIdentity;
   /**
@@ -280,6 +313,12 @@ export type StartHelperOptions = {
   dialTailscale?: (target: string, timeoutMs: number) => Promise<Socket>;
   /** This computer's built-in Tailscale controller, answered remotely when the home toggles or signs it out. */
   tailscale?: ClientTailscaleDialer;
+  /**
+   * Whether this computer holds a private-network address of its own, said
+   * beside its Tailscale status (`computer-private-network`); its own
+   * addresses (`holdsPrivateNetwork`) unless a test stands one in.
+   */
+  privateNetwork?: () => boolean;
   retryMs?: readonly number[];
   /** How long a stop waits for what it holds to let go; `HELPER_LET_GO_MS` when left out. */
   letGoMs?: number;
@@ -292,11 +331,14 @@ export type StartHelperOptions = {
     dataDir: string;
     tasks: PlacedTasks;
     placedClaudePolicy?: string;
+    /** This computer's own session factories, each failed turn heard (`OrgTelemetry.factories`). */
+    watchFactories?: (factories: Partial<SessionFactories>) => Partial<SessionFactories>;
     load?: LoadLine;
     leftBehind?: LeftBehindHere;
     ask: (channel: WorkInvokeChannel, args: unknown, signal?: AbortSignal) => Promise<unknown>;
     tell: (channel: WorkInvokeChannel, args: unknown) => Promise<unknown>;
     browser?: ComputerBrowserParts;
+    policy?: import("../policy/managedPolicy").ManagedPolicyOwner;
     accounts: () => Promise<ComputerAccounts>;
     /** This computer's own sign-ins when it keeps or is making any, never loaded for nothing. */
     signedIn: () => Promise<ComputerAccounts> | undefined;
@@ -307,6 +349,8 @@ export type StartHelperOptions = {
     homeChanges?: () => readonly string[] | null;
     /** Whether its crewmates' builds and tests stay below the UI: on the home's own Mac (`separateMac`). */
     belowUi: boolean;
+    /** Whether it runs from a packaged app: an unpackaged one may name its own Exa Free. */
+    packaged?: boolean;
   }) => Promise<Conversations>;
   /**
    * Loads this computer's own sign-ins (`startSignIns`) unless a test
@@ -396,6 +440,8 @@ export type StartHelperOptions = {
   homeFolder?: string;
   /** Reads a disk's free space for a move here; the disk's own reading unless a test stands in one with known room. */
   homeMoveFree?: FreeBytes;
+  /** Reads this computer's own firewall for a move's reach check; the platform's own reading unless a test stands in one. */
+  homeFirewall?: () => Promise<HomeFirewall | null>;
 };
 
 export type StartHelperOutcome =
@@ -437,6 +483,10 @@ export function startHelper(options: StartHelperOptions): StartHelperOutcome {
     return { ok: false, reason: "not-joined" };
   }
   const log = options.log ?? workLog(dataDir);
+  // Under the lock, so the note has this one writer: whether the last run
+  // here stopped in order, which the conversations tell the home with a turn
+  // that run left running (docs/inbox.md, "A turn the app stops under twice").
+  const runNote = beginRunNote(dataDir, { log });
   const packageKind = (): SystemPackageKind | null =>
     options.packageKind !== undefined
       ? options.packageKind
@@ -488,6 +538,8 @@ export function startHelper(options: StartHelperOptions): StartHelperOutcome {
   const packaged = options.packaged ?? false;
   const {
     placedClaudePolicy,
+    managedClaudeSettings: managedSettings,
+    policyDir,
     isolatedResources,
     fseventsdFixture: fileEventsFixture,
     fseventsdFixturePrompt: fileEventsFixturePrompt,
@@ -497,6 +549,29 @@ export function startHelper(options: StartHelperOptions): StartHelperOutcome {
     fixture: fileEventsFixture,
     fixturePrompt: fileEventsFixturePrompt,
   };
+  // This computer's administrator policy, read whole before the link to the
+  // home starts (below), and said to the home as it reaches it and on each
+  // change (docs/managed-policy.md, "On every computer").
+  const policyOwner = createManagedPolicy({ standIns: { policyDir } });
+  let policyReport: ReturnType<typeof reportPolicy> | undefined;
+  // This computer's own errors and heartbeat go to its own administrator's
+  // managed Claude Code setup once its policy is read, while the home sends
+  // every task's usage (docs/usage-report.md, "Errors, the heartbeat and
+  // kept batches").
+  let heldPolicy: ManagedPolicy = UNMANAGED;
+  const orgTelemetry = options.orgTelemetry?.({
+    dataDir,
+    version: options.appVersion ?? "0.0.0",
+    computer: "work",
+    policy: () => heldPolicy,
+    lastRunEndedUnexpectedly: runNote.endedUnexpectedly,
+    roleOf: (owner) => (owner === FIRSTMATE_USAGE_TASK_ID ? "firstmate" : "crewmate"),
+    // The task's record, its key and its kind of work, is the home's.
+    workKindOf: () => null,
+    taskKeyOf: () => null,
+    managedSettings,
+  }).telemetry;
+  if (orgTelemetry) options.processesGone?.((gone) => orgTelemetry.processGone(gone));
   const { line: loadLine, answer: answerLoad } = workLoadLine({
     stateFile: join(dataDir, "load", "holds.json"),
   });
@@ -521,7 +596,7 @@ export function startHelper(options: StartHelperOptions): StartHelperOutcome {
               options.fseventsdHelper ? readAutoRestart(options.fseventsdHelper) : undefined,
             ),
           ),
-    processes: readProcesses,
+    processes: readProcessPass,
     disk: {
       pauses: diskPausesAt(dataDir),
       discovery: options.diskDiscovery,
@@ -537,6 +612,7 @@ export function startHelper(options: StartHelperOptions): StartHelperOutcome {
           ...placedTaskFolders(placedTasks.tasksDir, task),
         })),
     },
+    repeat: restClock.every,
     observed: (observation, processes, started, window, cpuWindow) =>
       loadLine.observe(observation, processes, started, window, cpuWindow),
   });
@@ -566,6 +642,19 @@ export function startHelper(options: StartHelperOptions): StartHelperOutcome {
   // process up while the home is out of reach.
   const alive = setInterval(() => {}, 1 << 30);
   let stopped = false;
+  const privateNetwork =
+    options.privateNetwork ??
+    standInPrivateNetwork(readStandIns(packaged, process.env)) ??
+    (() => holdsPrivateNetwork(options.interfaces?.()));
+  // Its home hears its own private network beside the status once it lists the change.
+  const sayTailscale = (status: TailscaleStatus) => {
+    void link
+      .invoke(
+        "inf:work:tailscale",
+        tailscaleReport(status, link.state().homeChanges, privateNetwork),
+      )
+      .catch(() => undefined);
+  };
   // A home on this Mac is dialed at loopback from now on, so a change of
   // this Mac's network address never strands it.
   const grant = { ...joined.grant, at: homeDialAddress(joined.grant.at, options.interfaces) };
@@ -678,6 +767,26 @@ export function startHelper(options: StartHelperOptions): StartHelperOutcome {
   peers.start();
   const standbyLock = new StandbyLockKeeper(options.standbyLock, log);
   let takeOver: TakeOverHere | undefined;
+  // A move's reach check listens with the key this computer joined with, whose pin the home keeps.
+  const moveFirewall = options.homeFirewall ?? ownFirewallLook();
+  const moveTailscale = options.tailscale;
+  const moveReach = new ReachListener({
+    own: () => ({ key: joined.grant.key, cert: joined.grant.cert }),
+    addresses: ownAddresses,
+    ...(moveTailscale
+      ? {
+          tailnet: (port, accept) => moveTailscale.listen(port, accept),
+          tailnetTargets: () => {
+            const status = moveTailscale.status();
+            return status.enabled && status.state === "running"
+              ? tailscaleTargetsOf(status.ips, status.dnsName, CONNECTION_PORT)
+              : [];
+          },
+        }
+      : {}),
+    ...(moveFirewall ? { firewall: moveFirewall } : {}),
+    log,
+  });
   // The first mate itself, when its home moves here (docs/devices.md,
   // "Moving the first mate"): its record lands in the app's own data folder,
   // beside this work folder.
@@ -689,7 +798,9 @@ export function startHelper(options: StartHelperOptions): StartHelperOutcome {
       ? join(options.homeFolder, ".claude")
       : defaultClaudeConfigDir(hostEnv()),
     appVersion: options.appVersion ?? null,
-    addresses: ownAddresses,
+    // Its built-in Tailscale addresses go after its own, as the first mate started here offers them.
+    addresses: () => moveReach.offered(),
+    reach: moveReach,
     background: Boolean(options.startHome),
     ...(options.homeMoveFree ? { free: options.homeMoveFree } : {}),
     ...(options.standbyLock ? { lock: options.standbyLock.custody } : {}),
@@ -712,15 +823,19 @@ export function startHelper(options: StartHelperOptions): StartHelperOutcome {
   const holding = (): Promise<Conversations> => {
     // As with the sign-ins: conversations loaded after a stop would never close.
     if (stopped && !conversations) return Promise.reject(new Error("This computer is stopping."));
-    conversations ??= leftSignedOut
-      .then(() =>
+    conversations ??= Promise.all([leftSignedOut, policyOwner])
+      .then(([, policy]) =>
         (
           options.conversations ??
           (async (start) => (await import("./conversations")).startConversations(start))
         )({
           dataDir,
+          policy,
           tasks: placedTasks,
           ...(placedClaudePolicy ? { placedClaudePolicy } : {}),
+          ...(orgTelemetry
+            ? { watchFactories: (factories) => orgTelemetry.factories(factories) }
+            : {}),
           load: loadLine,
           leftBehind,
           ask: (channel, args, signal) => link.ask(channel, args, signal),
@@ -738,7 +853,10 @@ export function startHelper(options: StartHelperOptions): StartHelperOutcome {
           homeVersion: () => link.state().homeVersion,
           // The changes its home listed, which decide whether a report hands files on.
           homeChanges: () => link.state().homeChanges,
+          ...(runNote.endedUnexpectedly ? { lastRunEndedUnexpectedly: true as const } : {}),
           belowUi: !separateMac(dataDir, options.interfaces),
+          // Read off an unpackaged app only, as Exa Free's address (`exaFreeUrl`).
+          packaged,
         }),
       )
       .then((held) => {
@@ -753,15 +871,21 @@ export function startHelper(options: StartHelperOptions): StartHelperOutcome {
   const end = (how: HelperEnded): Promise<void> => {
     if (ending) return ending;
     stopped = true;
+    // A stop asked for: what it cuts is a stop's cut, even past the let-go limit.
+    runNote.end();
     // The home hears this computer leave before anything here lets go: it
     // stops reading it as in reach and placing work on it, and every request
     // still waiting on the home is refused. The conversations hear the stop
     // first, so they read those refusals as the stop's, not the home's.
     conversationsHeld?.host.stopping();
     link.close();
+    policyReport?.stop();
+    void policyOwner.then((owner) => owner.stop()).catch(() => undefined);
+    orgTelemetry?.stop();
     clearInterval(alive);
     resources.dispose();
     takeOver?.dispose();
+    moveReach.close();
     loadLine.dispose();
     peers.stop();
     downloading?.abort();
@@ -1098,14 +1222,19 @@ export function startHelper(options: StartHelperOptions): StartHelperOutcome {
     dial:
       options.dial ??
       ((grant, reached) =>
-        dialHome(routesFor(grant) ? grant : { ...grant, also: [] }, {
-          ...homeDialOptions(dataDir, grant, options.now),
-          reached,
-          ...(findHome && routesFor(grant) ? { find: findHome } : {}),
-          ...(options.dialTailscale && routesFor(grant)
-            ? { dialTailscale: options.dialTailscale }
-            : {}),
-        })),
+        dialHome(
+          routesFor(grant)
+            ? withWindowKept(grant, joinedHome.read()?.grant)
+            : { ...grant, also: [] },
+          {
+            ...homeDialOptions(dataDir, grant, options.now),
+            reached,
+            ...(findHome && routesFor(grant) ? { find: findHome } : {}),
+            ...(options.dialTailscale && routesFor(grant)
+              ? { dialTailscale: options.dialTailscale }
+              : {}),
+          },
+        )),
     // Every address the home offers, kept for this computer's next run.
     onRoutes: (routes) => {
       const kept = joinedHome.read()?.grant;
@@ -1150,9 +1279,8 @@ export function startHelper(options: StartHelperOptions): StartHelperOutcome {
     onCaughtUp: () => {
       void conversations?.then((held) => held.host.reached());
       void signIns?.then((held) => held.host.reached());
-      if (options.tailscale) {
-        void link.invoke("inf:work:tailscale", [options.tailscale.status()]).catch(() => undefined);
-      }
+      policyReport?.reached();
+      if (options.tailscale) sayTailscale(options.tailscale.status());
     },
     onInvoke: async (channel, args) => {
       if (stopped) throw new Error("This computer is stopping.");
@@ -1228,6 +1356,10 @@ export function startHelper(options: StartHelperOptions): StartHelperOutcome {
       if (isFileOrderChannel(channel)) return files.answer(channel, args);
       if (isBrowserOrderChannel(channel)) {
         const held = await holding();
+        if (channel === "inf:task-browser:policy" && !held.browsers) {
+          browserOrders[channel].request.parse(args);
+          return { ok: true };
+        }
         if (!held.browsers) throw new Error("This computer keeps no task browsers.");
         return held.browsers.answer(channel, args);
       }
@@ -1246,6 +1378,15 @@ export function startHelper(options: StartHelperOptions): StartHelperOutcome {
           joinedHome.onHomeMac(state.onHomeMac);
         } catch (error) {
           log(`could not keep where the home says this computer runs: ${String(error)}`);
+        }
+      }
+      // What the home allows this computer, kept for the window beside it.
+      if (state.abilities) {
+        try {
+          joinedHome.ownAbilities(state.abilities);
+        } catch (error) {
+          // i18n-exempt: a log line, never shown
+          log(`could not keep what the home allows this computer: ${String(error)}`);
         }
       }
       if (state.removed) {
@@ -1287,6 +1428,12 @@ export function startHelper(options: StartHelperOptions): StartHelperOutcome {
       }
       if (state.contact === "in-reach") homeSlept = false;
       if (state.contact !== before?.contact) {
+        try {
+          writeHomeReach(dataDir, state.contact === "in-reach");
+        } catch (error) {
+          // i18n-exempt: a log line, never shown
+          log(`could not keep whether the home is in reach: ${String(error)}`);
+        }
         if (state.contact === "in-reach") say(helperWords.inReach(place, name));
         else if (state.contact === "lost") say(helperWords.outOfReach(place, name));
         else if (state.contact === "closed") say(helperWords.quit(place, name));
@@ -1315,6 +1462,7 @@ export function startHelper(options: StartHelperOptions): StartHelperOutcome {
     },
     homeNumber: () => joinedHome.homeNumber(),
     inReach: () => link.state().contact === "in-reach",
+    firstMateHere: () => homeMove.firstMateRunning(),
     arrive: (order) => homeMove.takeOver(order),
     filesOf: (move) => homeMove.filesOf(move),
     recover: (move) => homeMove.recover(move),
@@ -1342,16 +1490,40 @@ export function startHelper(options: StartHelperOptions): StartHelperOutcome {
     ...(options.now ? { now: options.now } : {}),
   });
   takeOver.start();
-  if (checkingRollback)
-    void checkingRollback.then(() => {
-      if (!stopped) link.start();
-    });
-  else link.start();
+  void Promise.all([checkingRollback, policyOwner]).then(
+    ([, owner]) => {
+      if (stopped) return;
+      heldPolicy = owner.current();
+      owner.subscribe((policy) => {
+        heldPolicy = policy;
+      });
+      void orgTelemetry?.start();
+      policyReport = reportPolicy(owner, {
+        say: (policy) =>
+          link.invoke("inf:work:policy", [policyForHome(link.state().homeChanges, policy)]),
+        heard: () =>
+          !stopped &&
+          link.state().contact === "in-reach" &&
+          listsChange(link.state().homeChanges, MANAGED_POLICY),
+      });
+      link.start();
+    },
+    (error: unknown) => {
+      // Without its policy this computer cannot tell what its administrator
+      // turned off, so it does not reach its home; the log says why.
+      // i18n-exempt: a line in that computer's own log, never shown
+      log(`could not read this computer's administrator policy: ${String(error)}`);
+    },
+  );
   const unsubTailscale = options.tailscale?.subscribe((status) => {
-    if (!stopped && link.state().contact === "in-reach") {
-      void link.invoke("inf:work:tailscale", [status]).catch(() => undefined);
-    }
+    if (!stopped && link.state().contact === "in-reach") sayTailscale(status);
   });
+  const tailscale = options.tailscale;
+  const unfollowNetwork = tailscale
+    ? followPrivateNetwork(privateNetwork, () => {
+        if (!stopped && link.state().contact === "in-reach") sayTailscale(tailscale.status());
+      })
+    : undefined;
   return {
     ok: true,
     run: {
@@ -1359,6 +1531,7 @@ export function startHelper(options: StartHelperOptions): StartHelperOutcome {
       ended,
       stop: () => {
         unsubTailscale?.();
+        unfollowNetwork?.();
         return end("stopped");
       },
       askCopy: (deviceId, channel, args) => peers.ask(deviceId, channel, args),
@@ -1469,4 +1642,19 @@ export function workLog(dataDir: string): (line: string) => void {
       // A note that cannot be kept is not the work's failure.
     }
   };
+}
+
+/**
+ * The grant a run dials with, and every address the folder's grant keeps
+ * that it does not: an address this Mac's window reached the same home at
+ * with its key and kept there while this run was out of reach too
+ * (docs/view.md, "Out of reach: another address"), tried after the run's own
+ * first address like any other it keeps, so the run finds it at its next try.
+ */
+export function withWindowKept(grant: DeviceGrant, kept: DeviceGrant | undefined): DeviceGrant {
+  if (!kept || kept.deviceId !== grant.deviceId || kept.homeKey !== grant.homeKey) return grant;
+  const known = new Set([grant.at, ...(grant.also ?? [])]);
+  const more = [kept.at, ...(kept.also ?? [])].filter((at) => !known.has(at));
+  if (more.length === 0) return grant;
+  return { ...grant, also: [...more, ...(grant.also ?? [])].slice(0, PAIRING_LINK_ALSO_MAX) };
 }

@@ -49,7 +49,7 @@ export function unitFiles(root: string): string[] {
  * three or more hops, and non-import readers such as globs or literal paths.
  */
 const CONTRACT_DEPENDENCIES: ReadonlyArray<{
-  owns: (path: string) => boolean;
+  owns: (path: string, root: string) => boolean;
   readers: readonly string[];
   includeTests?: true;
 }> = [
@@ -60,6 +60,17 @@ const CONTRACT_DEPENDENCIES: ReadonlyArray<{
     readers: [
       "src/core/orchestrator/taskMoves.test.ts",
       "src/core/orchestrator/taskMoves.computer.test.ts",
+    ],
+  },
+  // The tests that route a task again off a model that left every level reach
+  // its owner three hops away, through crewHarness or placedHome and CrewSupervisor.
+  {
+    owns: (path) => path === "src/core/orchestrator/modelReroutes.ts",
+    readers: [
+      "src/core/orchestrator/crewSessions.leftModel.test.ts",
+      "src/core/orchestrator/crewSessions.leftModelThere.test.ts",
+      "src/core/orchestrator/crewSessions.useOnWait.test.ts",
+      "src/core/placed/placedRestartRecovery.test.ts",
     ],
   },
   {
@@ -141,6 +152,182 @@ const CONTRACT_DEPENDENCIES: ReadonlyArray<{
     owns: (path) => /^src\/core\/pi\/[a-zA-Z]+Tools?\.ts$/.test(path),
     readers: ["tests/crewmate-fixed-context.test.ts", "tests/firstmate-fixed-context.test.ts"],
   },
+  // The task service's close and drop, a crewmate's own filings and the read of
+  // the captain's task card clicks sit behind TaskService's own methods, a hub
+  // over TWO_HOP_IMPORTER_CAP, so the tests that drive them reach them only
+  // through it.
+  {
+    owns: (path) => path === "src/core/tasks/recordCloses.ts",
+    readers: [
+      "src/core/orchestrator/doneClose.test.ts",
+      "src/core/orchestrator/taskDrop.test.ts",
+      "src/core/tasks/recordConcerns.test.ts",
+      "src/core/tasks/taskService.graph.test.ts",
+      "src/core/tasks/taskService.stepDrop.test.ts",
+      "src/core/tasks/taskService.test.ts",
+    ],
+  },
+  {
+    owns: (path) => path === "src/core/tasks/crewFilings.ts",
+    readers: [
+      "src/core/orchestrator/crewStarted.automation.test.ts",
+      "src/core/tasks/taskProtocol.view.test.ts",
+      "src/core/tasks/taskService.graph.test.ts",
+      "src/core/tasks/taskService.test.ts",
+    ],
+  },
+  {
+    owns: (path) => path === "src/core/tasks/taskCardClicks.ts",
+    readers: [
+      "src/core/orchestrator/idleLadder.test.ts",
+      "src/core/tasks/taskService.graph.test.ts",
+    ],
+  },
+  // The answers to a device's link at /pair and to a request for the app at
+  // /firstmate sit behind startConnection's listener, a hub over
+  // TWO_HOP_IMPORTER_CAP, so the tests that post to them reach them only
+  // through it.
+  {
+    owns: (path) => path === "src/core/connection/pairRequest.ts",
+    readers: [
+      "src/core/connection/connection.test.ts",
+      "src/core/connection/localDoor.test.ts",
+      "src/core/tailscale/admissionEquivalence.test.ts",
+      "src/main/shell.test.ts",
+    ],
+  },
+  {
+    owns: (path) => path === "src/core/connection/homeApp.ts",
+    readers: [
+      "src/core/devices/computerUpdate.test.ts",
+      "src/core/devices/computerUpdateLimit.test.ts",
+      "src/core/devices/joinCommand.test.ts",
+      "src/core/devices/packageConnectionUpdate.test.ts",
+      "src/core/devices/packageKeptCopy.test.ts",
+      "src/core/tailscale/admissionEquivalence.test.ts",
+    ],
+  },
+  // The MCP binding's key and sign-in cases build the binding through
+  // tests/helpers/mcpIntegrationHome.ts, a hop further than
+  // mcpIntegration.test.ts, which imports it itself: without this row a change
+  // to signIn.ts selected none of the sign-in cases.
+  {
+    owns: (path, root) => path === MCP_BINDING || mcpBindingImports(root).has(path),
+    readers: [
+      "src/core/integrations/providers/mcp/mcpIntegration.keys.test.ts",
+      "src/core/integrations/providers/mcp/mcpIntegration.signIn.test.ts",
+    ],
+  },
+  // DevicePairing keeps its records in owners behind its own methods, a hub
+  // over TWO_HOP_IMPORTER_CAP, so the tests that drive a record through it
+  // reach that record's owner only through it.
+  {
+    owns: (path) => path === "src/core/devices/pairingSshRecords.ts",
+    readers: [
+      "src/core/devices/cardAdds.test.ts",
+      "src/core/devices/computerRestart.test.ts",
+      "src/core/devices/computerUpdate.test.ts",
+      "src/core/devices/computerUpdateLimit.test.ts",
+      "src/core/devices/dialTarget.test.ts",
+      "src/core/devices/packageWorkerUpdate.test.ts",
+      "src/core/devices/pairing.test.ts",
+      "src/core/devices/remoteLogin.test.ts",
+      "src/core/devices/remoteLoginDownload.test.ts",
+      "src/core/devices/remoteLoginForward.test.ts",
+      "src/core/devices/remoteLoginFound.test.ts",
+      "src/core/devices/remoteLoginPassword.test.ts",
+      "src/core/devices/remoteLoginRestart.test.ts",
+      "src/core/devices/remoteLoginUbuntu.test.ts",
+      "src/core/devices/remoteLoginUpdate.test.ts",
+      "src/core/devices/resetFarewellsRemoteLogin.test.ts",
+      "src/core/devices/sshConnections.test.ts",
+      "src/core/helper/connect.test.ts",
+      "src/core/helper/helper.test.ts",
+      "src/core/placed/placedComputers.test.ts",
+      "src/core/placed/placedUpdateSave.test.ts",
+    ],
+  },
+  {
+    owns: (path) => path === "src/core/devices/pairingSystems.ts",
+    readers: [
+      "src/core/antigravity/antigravityPlaced.integration.test.ts",
+      "src/core/connection/connection.reach.test.ts",
+      "src/core/connection/connection.test.ts",
+      "src/core/devices/computerRestart.test.ts",
+      "src/core/devices/computers.test.ts",
+      "src/core/devices/computerUpdate.test.ts",
+      "src/core/devices/computerUpdateLimit.test.ts",
+      "src/core/devices/homeLink.test.ts",
+      "src/core/devices/homeRoutes.test.ts",
+      "src/core/devices/packageConnectionUpdate.test.ts",
+      "src/core/devices/packageKeptCopy.test.ts",
+      "src/core/devices/packageWorkerUpdate.test.ts",
+      "src/core/devices/pairing.test.ts",
+      "src/core/devices/pairingAndroid.test.ts",
+      "src/core/devices/remoteLogin.test.ts",
+      "src/core/devices/remoteLoginUbuntu.test.ts",
+      "src/core/devices/resetFarewells.test.ts",
+      "src/core/devices/sshConnections.test.ts",
+      "src/core/helper/helper.test.ts",
+      "src/core/helper/policyReport.test.ts",
+      "src/core/helper/sessionHost.idleLetGo.test.ts",
+      "src/core/helper/sessionHost.test.ts",
+      "src/core/helper/sessionHostAppCommands.test.ts",
+      "src/core/helper/sessionHostCardFiles.test.ts",
+      "src/core/helper/sessionHostDeadlines.test.ts",
+      "src/core/helper/sessionHostJobs.test.ts",
+      "src/core/helper/sessionHostPersonal.test.ts",
+      "src/core/helper/sessionHostRestarts.test.ts",
+      "src/core/helper/sessionHostUpdateSave.test.ts",
+      "src/core/helper/signIns.forges.test.ts",
+      "src/core/helper/signIns.test.ts",
+      "src/core/helper/stoppingLink.test.ts",
+      "src/core/placed/placedAccounts.test.ts",
+      "src/core/placed/placedCallbacks.test.ts",
+      "src/core/placed/placedClaude.contract.test.ts",
+      "src/core/placed/placedClaudeCost.integration.test.ts",
+      "src/core/placed/placedComputers.test.ts",
+      "src/core/placed/placedCutOff.test.ts",
+      "src/core/placed/placedJobs.test.ts",
+      "src/core/placed/placedLostStarts.test.ts",
+      "src/core/placed/placedModelLabel.test.ts",
+      "src/core/placed/placedOutside.test.ts",
+      "src/core/placed/placedPersonal.test.ts",
+      "src/core/placed/placedPi.contract.test.ts",
+      "src/core/placed/placedReach.test.ts",
+      "src/core/placed/placedRestartRecovery.test.ts",
+      "src/core/placed/placedRunsOn.test.ts",
+      "src/core/placed/placedSignIns.test.ts",
+      "src/core/placed/placedStuckStop.test.ts",
+      "src/core/placed/placedUpdateSave.test.ts",
+      "src/core/placed/placedWorkingCopies.test.ts",
+      "src/core/tailscale/admissionEquivalence.test.ts",
+      "src/main/shell.beside.restart.test.ts",
+      "src/main/shell.beside.test.ts",
+      "src/main/shell.firstMates.test.ts",
+      "src/main/shell.signIn.test.ts",
+      "src/main/shell.test.ts",
+    ],
+  },
+  {
+    owns: (path) => path === "src/core/devices/pairingFarewells.ts",
+    readers: [
+      "src/core/devices/computers.test.ts",
+      "src/core/devices/pairing.test.ts",
+      "src/core/devices/remoteLoginFound.test.ts",
+      "src/core/helper/helper.test.ts",
+      "src/core/placed/placedComputers.test.ts",
+      "src/main/shell.test.ts",
+    ],
+  },
+  {
+    owns: (path) => path === "src/core/devices/pairingWayBack.ts",
+    readers: [
+      "src/core/devices/homeLink.test.ts",
+      "src/core/devices/pairingNames.test.ts",
+      "src/core/homeMove/homeMove.test.ts",
+    ],
+  },
   // The started core broadcasts through the services' presentation and
   // notifications, three or more hops from core.projects.test.ts and the
   // beside window's test.
@@ -183,6 +370,194 @@ const CONTRACT_DEPENDENCIES: ReadonlyArray<{
     owns: (path) => path === "src/core/placed/placedCopies.ts",
     readers: ["src/core/placed/placedSignIns.test.ts"],
   },
+  // An update over the connection runs under tests/helpers/computerUpdateWorld.ts,
+  // three hops from the tests that drive it through Computers.update.
+  {
+    owns: (path) => path === "src/core/devices/computerConnectionUpdates.ts",
+    readers: [
+      "src/core/devices/computerUpdateLimit.test.ts",
+      "src/core/devices/packageConnectionUpdate.test.ts",
+      "src/core/devices/packageKeptCopy.test.ts",
+      "src/core/devices/packageWorkerUpdate.test.ts",
+    ],
+  },
+  // src/shared/devices.ts re-exports where devices find this computer and what this app
+  // is on its own computer from these two owners, and is a hub over TWO_HOP_IMPORTER_CAP,
+  // so the tests that name their exports through it, or parse them as they run, browser
+  // tests included, reach them only here.
+  {
+    owns: (path) => path === "src/shared/homeAddresses.ts",
+    readers: [
+      "src/core/connection/addressCompatibility.test.ts",
+      "src/core/connection/addresses.test.ts",
+      "src/core/core.connection.test.ts",
+      "src/core/core.settingsParity.test.ts",
+      "src/core/devices/firewall.test.ts",
+      "src/core/devices/homeLink.test.ts",
+      "src/core/devices/pairingAdded.test.ts",
+      "src/core/devices/pairingAndroid.test.ts",
+      "src/core/devices/pairingNames.test.ts",
+      "src/core/devices/pairingPresentation.test.ts",
+      "src/core/devices/reachAnother.test.ts",
+      "src/core/devices/relay.test.ts",
+      "src/core/helper/fromHome.test.ts",
+      "src/core/helper/helper.test.ts",
+      "src/core/helper/signIns.test.ts",
+      "src/core/helper/windowKept.test.ts",
+      "src/core/homeMove/homeMove.test.ts",
+      "src/core/homeMove/reach.test.ts",
+      "src/core/homeMove/resume.test.ts",
+      "src/core/homeMove/secrets.test.ts",
+      "src/core/homeMove/space.test.ts",
+      "src/core/placed/placedAccounts.test.ts",
+      "src/core/placed/placedCutOff.test.ts",
+      "src/core/standby/standby.test.ts",
+      "src/main/linkCommand.test.ts",
+      "src/main/view/reachAnotherAddress.test.ts",
+      "src/renderer/src/settings/DevicesTab.test.tsx",
+      "src/shared/homeAt.test.ts",
+      "tests/browser/devices-phone-stores.test.tsx",
+      "tests/browser/devices-tab-add-pending.test.tsx",
+      "tests/browser/devices-tab-add-windows.test.tsx",
+      "tests/browser/devices-tab-add.test.tsx",
+      "tests/browser/devices-tab-home-move-offer.test.tsx",
+      "tests/browser/devices-tab-home-move.test.tsx",
+      "tests/browser/devices-tab-links.test.tsx",
+      "tests/browser/devices-tab-local-tailscale-away.test.tsx",
+      "tests/browser/devices-tab-phone-arrival.test.tsx",
+      "tests/browser/devices-tab-read-overtaken.test.tsx",
+      "tests/browser/devices-tab-rename.test.tsx",
+      "tests/browser/devices-tab-rows.test.tsx",
+      "tests/browser/devices-tab-run-fixed.test.tsx",
+      "tests/browser/devices-tab-run-switches.test.tsx",
+      "tests/browser/devices-tab-topology.test.tsx",
+      "tests/browser/devices-tab-update-by-itself.test.tsx",
+      "tests/browser/devices-tab-update-from-card.test.tsx",
+      "tests/browser/devices-tab-update-saving.test.tsx",
+      "tests/browser/devices-tab-updating.test.tsx",
+      "tests/browser/devices-ubuntu-update-other-cancel.test.tsx",
+      "tests/browser/devices-ubuntu-update-questions.test.tsx",
+      "tests/browser/devices-ubuntu-update-uncertain.test.tsx",
+      "tests/browser/devices-ubuntu-update.test.tsx",
+      "tests/browser/first-mates-cannot-control.test.tsx",
+      "tests/browser/first-mates-row-take-over.test.tsx",
+      "tests/browser/first-mates-shown-row.test.tsx",
+      "tests/browser/settings-tabs-still.test.tsx",
+      "tests/browser/welcome-set-up-there-leave.test.tsx",
+      "tests/browser/welcome-set-up-there.test.tsx",
+    ],
+  },
+  {
+    owns: (path) => path === "src/shared/thisMac.ts",
+    readers: [
+      "src/core/devices/computerUpdate.test.ts",
+      "src/core/devices/firstMates.test.ts",
+      "src/core/devices/homeRoutes.test.ts",
+      "src/core/devices/joinCommand.test.ts",
+      "src/core/devices/joinedHome.test.ts",
+      "src/core/devices/reachAnother.test.ts",
+      "src/core/devices/remoteLoginUbuntu.test.ts",
+      "src/core/devices/sshConnections.test.ts",
+      "src/core/helper/background.test.ts",
+      "src/core/helper/cleanUp.test.ts",
+      "src/core/helper/connect.test.ts",
+      "src/core/helper/fromHome.test.ts",
+      "src/core/helper/fromWindow.test.ts",
+      "src/core/helper/helper.test.ts",
+      "src/core/helper/moveWork.test.ts",
+      "src/core/helper/words.test.ts",
+      "src/core/helper/workRecordHeld.test.ts",
+      "src/core/helper/workSetup.test.ts",
+      "src/core/homeMove/homeMove.test.ts",
+      "src/core/homeMove/secrets.test.ts",
+      "src/core/homeMove/space.test.ts",
+      "src/core/placed/placedComputers.test.ts",
+      "src/core/standby/stepDown.test.ts",
+      "src/main/reset/workHome.test.ts",
+      "src/main/shell.firstMates.test.ts",
+      "src/main/shell.localWindow.test.ts",
+      "src/main/shell.signIn.test.ts",
+      "src/main/shell.test.ts",
+      "src/main/view/homeCardReads.test.ts",
+      "src/main/view/reachAnotherAddress.test.ts",
+      "src/main/view/viewBackend.test.ts",
+      "src/main/view/viewLook.test.ts",
+      "src/main/view/viewTakeOver.test.ts",
+      "src/renderer/src/app/LastTurn.test.tsx",
+      "src/renderer/src/app/WorkSetupNotice.test.tsx",
+      "src/renderer/src/app/firstMateSearchRows.test.ts",
+      "src/renderer/src/app/firstMateWords.test.ts",
+      "src/renderer/src/app/store.minimize.test.ts",
+      "src/renderer/src/app/store.reconnect.test.ts",
+      "src/renderer/src/attachments/viewFiles.property.test.ts",
+      "src/renderer/src/devices/SetUpThere.test.tsx",
+      "src/renderer/src/devices/viewWords.test.tsx",
+      "src/renderer/src/settings/SettingsScreen.test.tsx",
+      "src/renderer/src/settings/WebsiteSignInsSection.test.tsx",
+      "tests/browser/card-overlay-arm.test.tsx",
+      "tests/browser/card-overlay-shape.test.tsx",
+      "tests/browser/card-press-input.test.tsx",
+      "tests/browser/crew-galaxy-hover.test.tsx",
+      "tests/browser/crew-remote-away.test.tsx",
+      "tests/browser/devices-tab-add-pending.test.tsx",
+      "tests/browser/devices-tab-add-windows.test.tsx",
+      "tests/browser/devices-tab-add.test.tsx",
+      "tests/browser/devices-tab-home-move-offer.test.tsx",
+      "tests/browser/devices-tab-home-move.test.tsx",
+      "tests/browser/devices-tab-links.test.tsx",
+      "tests/browser/devices-tab-local-tailscale-away.test.tsx",
+      "tests/browser/devices-tab-local-tailscale-older-home.test.tsx",
+      "tests/browser/devices-tab-phone-arrival.test.tsx",
+      "tests/browser/devices-tab-read-overtaken.test.tsx",
+      "tests/browser/devices-tab-rename.test.tsx",
+      "tests/browser/devices-tab-rows.test.tsx",
+      "tests/browser/devices-tab-run-fixed.test.tsx",
+      "tests/browser/devices-tab-run-switches.test.tsx",
+      "tests/browser/devices-tab-topology.test.tsx",
+      "tests/browser/devices-tab-update-by-itself.test.tsx",
+      "tests/browser/devices-tab-update-from-card.test.tsx",
+      "tests/browser/devices-tab-update-saving.test.tsx",
+      "tests/browser/devices-tab-updating.test.tsx",
+      "tests/browser/devices-ubuntu-update-other-cancel.test.tsx",
+      "tests/browser/devices-ubuntu-update-questions.test.tsx",
+      "tests/browser/devices-ubuntu-update-uncertain.test.tsx",
+      "tests/browser/devices-ubuntu-update.test.tsx",
+      "tests/browser/first-launch-choices.test.tsx",
+      "tests/browser/first-mates-cannot-control.test.tsx",
+      "tests/browser/first-mates-row-take-over.test.tsx",
+      "tests/browser/first-mates-shown-row.test.tsx",
+      "tests/browser/integrations-mcp-refill-late.test.tsx",
+      "tests/browser/integrations-mcp-refill-left-settings.test.tsx",
+      "tests/browser/integrations-mcp-refill-older-home.test.tsx",
+      "tests/browser/integrations-mcp-refill.test.tsx",
+      "tests/browser/join-nearby.test.tsx",
+      "tests/browser/settings-tabs-still.test.tsx",
+      "tests/browser/view-card-no-healthcheck.test.tsx",
+      "tests/browser/view-computer-account-row.test.tsx",
+      "tests/browser/view-home-update-now.test.tsx",
+      "tests/browser/welcome-set-up-there-leave.test.tsx",
+      "tests/browser/welcome-set-up-there.test.tsx",
+      "tests/browser/work-notice-folds.test.tsx",
+    ],
+  },
+  // The shell's owners sit a hop behind src/main/shell.ts, which most shell
+  // tests reach only through tests/helpers/viewShell.ts or besideShell.ts:
+  // three hops from the tests that drive them through Shell.
+  {
+    owns: (path) =>
+      path === "src/main/shellHome.ts" ||
+      path === "src/main/shellJoin.ts" ||
+      path === "src/main/shellOptions.ts",
+    readers: [
+      "src/main/shell.beside.restart.test.ts",
+      "src/main/shell.beside.test.ts",
+      "src/main/shell.besideKick.test.ts",
+      "src/main/shell.besideStartHere.test.ts",
+      "src/main/shell.besideStarting.test.ts",
+      "src/main/shell.signIn.test.ts",
+      "src/main/shell.test.ts",
+    ],
+  },
   // The crewmate wake words quote the override sentences the wakes take
   // from the shared holds module.
   {
@@ -200,6 +575,9 @@ const CONTRACT_DEPENDENCIES: ReadonlyArray<{
   {
     owns: (path) => /^\.github\/workflows\/[^/]+\.ya?ml$/.test(path),
     readers: [
+      "tests/batch-pull.alpha.test.ts",
+      "tests/batch-pull.confirm.test.ts",
+      "tests/batch-pull.main.test.ts",
       "tests/batch-pull.test.ts",
       "tests/ci-job-names.test.ts",
       "tests/cut-stop.test.ts",
@@ -251,7 +629,222 @@ const CONTRACT_DEPENDENCIES: ReadonlyArray<{
     owns: (path) => path.startsWith("src/core/"),
     readers: ["src/core/core.capture.test.ts"],
   },
+  // The owners split out of services.ts (INF-10972) are imported by it alone,
+  // so the tests that boot the core through src/core/index.ts lie three hops
+  // away: these are the tests a change to services.ts itself reaches, less
+  // core.capture.test.ts, which the row above already gives every core file.
+  {
+    owns: (path) =>
+      [
+        "src/core/accounts/homeAccountCards.ts",
+        "src/core/browser/homeBrowsers.ts",
+        "src/core/decisions/homeQuestions.ts",
+        "src/core/personal/homeLaunchWatch.ts",
+        "src/core/placed/homePlacedCrew.ts",
+        "src/core/secrets/homeSecrets.ts",
+        "src/core/sharing/homeSharing.ts",
+      ].includes(path),
+    readers: [
+      "src/core/axi/captainCommands.test.ts",
+      "src/core/core.boot.test.ts",
+      "src/core/core.connection.phonePush.test.ts",
+      "src/core/core.connection.test.ts",
+      "src/core/core.contract.test.ts",
+      "src/core/core.feedback.test.ts",
+      "src/core/core.lineWait.test.ts",
+      "src/core/core.projectAccountChoices.integration.test.ts",
+      "src/core/core.projects.test.ts",
+      "src/core/core.settings.test.ts",
+      "src/core/core.settings.trail.test.ts",
+      "src/core/core.settingsParity.test.ts",
+      "src/core/core.wiring.test.ts",
+      "src/core/dispatcher.media.test.ts",
+      "src/core/dispatcher.placement.test.ts",
+      "src/core/forge/signInResume.test.ts",
+      "tests/main-thread-waits.test.ts",
+    ],
+  },
+  // INF-10224's audit, the captain's pick "1. Six reach rows for tests that read
+  // files at run time" (repo rule). Each row names the late fault it answers.
+  //
+  // The appearance save test reaches the look's slice only through the shell
+  // store, a hub over TWO_HOP_IMPORTER_CAP: a change to when a save settles
+  // passed its branch check and failed merge batch #626 (INF-9347).
+  {
+    owns: (path) => path === "src/renderer/src/app/appearance.ts",
+    readers: ["src/renderer/src/app/appearance.test.ts"],
+  },
+  // The Linux native modules test loads electron-builder, whose builder-util
+  // installs source-map-support for its whole worker, after which the statement
+  // census names compiled lines: merge batch #626 failed on statement-check.test.ts
+  // after a change edited only the first (INF-9098). vitest.config.ts now runs the
+  // first in a process of its own, so a change to that config reaches the census too.
+  {
+    owns: (path) => path === "tests/linux-native-modules.test.ts" || path === "vitest.config.ts",
+    includeTests: true,
+    readers: ["tests/statement-check.test.ts"],
+  },
+  // The first mate capture test pins refusal words its tools build through
+  // askAttribution.ts and refusalList.ts, three hops or more away: a reworded
+  // origin refusal failed merge batch #626 (INF-9109).
+  {
+    owns: (path) =>
+      path === "src/shared/refusalList.ts" ||
+      path === "src/core/orchestrator/askAttribution.ts" ||
+      /^src\/core\/pi\/[a-zA-Z]+Tools?\.ts$/.test(path),
+    readers: ["src/core/orchestrator/firstmateAgent.capture.test.ts"],
+  },
+  // The release handoff test runs the publication scripts as child processes
+  // with a storage stand-in preloaded: uploading every download file at once
+  // failed merge batch #658 (INF-9681).
+  {
+    owns: (path) => path === "scripts/publish-downloads.ts" || path === "scripts/release-storage.mjs",
+    readers: ["tests/release-workflows-handoff.test.ts"],
+  },
+  // The secret task folder test builds the command process into one bundle and
+  // forks it, so every file the bundle inlines is read at run time: a change that
+  // pulled SQLite into the bundle failed merge batch #338 (INF-8265, repaired by INF-8390).
+  {
+    owns: (path, root) => axiProcessBundle(root).has(path),
+    readers: ["src/core/axi/secretTaskFolder.test.ts"],
+  },
+  // The protected Secrets owner keeps its brokered uses and the archives it
+  // seals for a backup, a copy or a move in owners behind its own methods, a
+  // hub over TWO_HOP_IMPORTER_CAP, so the tests that drive them, through it or
+  // the Settings controller, reach those owners only through it.
+  {
+    owns: (path) => path === "src/core/secrets/brokeredUses.ts",
+    readers: [
+      "src/core/homeMove/secrets.test.ts",
+      "src/core/integrations/providers/mcp/mcpIntegration.keys.test.ts",
+      "src/core/integrations/providers/mcp/mcpIntegration.signIn.test.ts",
+      "src/core/integrations/providers/mcp/ownApp.test.ts",
+      "src/core/integrations/providers/signInEnded.test.ts",
+      "src/core/integrations/savedOutsideData.test.ts",
+      "src/core/secrets/brokered.test.ts",
+      "src/core/secrets/legacyLinks.test.ts",
+      "src/core/secrets/recoveryRestore.test.ts",
+      "src/core/secrets/settings.fromAWindow.test.ts",
+      "src/core/secrets/settings.test.ts",
+      "src/core/secrets/startOver.test.ts",
+      "src/core/standby/secrets.test.ts",
+      "src/core/usageReport/usageConnection.integration.test.ts",
+      "src/core/usageReport/usageConnection.test.ts",
+      "src/main/view/macApprover.test.ts",
+    ],
+  },
+  {
+    owns: (path) => path === "src/core/secrets/recoverySealing.ts",
+    readers: [
+      "src/core/homeMove/secrets.test.ts",
+      "src/core/secrets/legacyLinks.test.ts",
+      "src/core/secrets/protected.test.ts",
+      "src/core/secrets/recoveryOwner.test.ts",
+      "src/core/secrets/recoveryRestore.test.ts",
+      "src/core/secrets/settings.forTask.test.ts",
+      "src/core/secrets/settings.test.ts",
+      "src/core/standby/secrets.test.ts",
+    ],
+  },
+  // The secrets an approval names (`preparedSecret`) reach the Settings view
+  // and the phone's list through the same owner, where only the Settings
+  // test pins each one's environment.
+  {
+    owns: (path) => path === "src/core/secrets/vault.ts",
+    readers: ["src/core/secrets/settings.test.ts"],
+  },
 ];
+
+const MCP_BINDING = "src/core/integrations/providers/mcp/mcpIntegration.ts";
+const bindingImportsCache = new Map<string, ReadonlySet<string>>();
+
+/**
+ * The project files the MCP binding imports, type-only imports included as
+ * the selector counts them, read from its text so a new import needs no edit
+ * here.
+ */
+function mcpBindingImports(root: string): ReadonlySet<string> {
+  const known = bindingImportsCache.get(root);
+  if (known) return known;
+  const config = ts.readConfigFile(join(root, "tsconfig.node.json"), ts.sys.readFile);
+  const options = ts.convertCompilerOptionsFromJson(config.config.compilerOptions, root).options;
+  const absolute = join(root, MCP_BINDING);
+  const files = new Set<string>();
+  const source = ts.createSourceFile(
+    MCP_BINDING,
+    readFileSync(absolute, "utf8"),
+    ts.ScriptTarget.Latest,
+    true,
+  );
+  for (const statement of source.statements) {
+    if (!ts.isImportDeclaration(statement) && !ts.isExportDeclaration(statement)) continue;
+    const specifier = statement.moduleSpecifier;
+    if (!specifier || !ts.isStringLiteral(specifier)) continue;
+    const resolved = ts.resolveModuleName(specifier.text, absolute, options, ts.sys).resolvedModule
+      ?.resolvedFileName;
+    const file = resolved === undefined ? undefined : relative(root, resolved);
+    if (file && !file.startsWith("..") && !file.includes("node_modules/")) files.add(file);
+  }
+  bindingImportsCache.set(root, files);
+  return files;
+}
+
+const AXI_PROCESS_ENTRY = "src/core/axi/axiProcess.ts";
+const bundleCache = new Map<string, ReadonlySet<string>>();
+
+/**
+ * The project files tests/helpers/axiProcessBundle.ts inlines into the command
+ * process: the value imports of its entry, followed to the end, with the data
+ * they import. This one bundle is the only closure the reader builds, because a
+ * test forks it and so reads all of it; built once per root, only when a change
+ * could reach its reader.
+ */
+function axiProcessBundle(root: string): ReadonlySet<string> {
+  const known = bundleCache.get(root);
+  if (known) return known;
+  const config = ts.readConfigFile(join(root, "tsconfig.node.json"), ts.sys.readFile);
+  const options = ts.convertCompilerOptionsFromJson(config.config.compilerOptions, root).options;
+  const cache = ts.createModuleResolutionCache(root, (file) => file, options);
+  const files = new Set<string>();
+  const pending = [AXI_PROCESS_ENTRY];
+  while (pending.length > 0) {
+    const file = pending.pop()!;
+    if (files.has(file)) continue;
+    files.add(file);
+    const absolute = join(root, file);
+    if (!CODE_FILE.test(file) || !existsSync(absolute)) continue;
+    const visit = (node: ts.Node): void => {
+      let specifier: string | undefined;
+      if (
+        (ts.isImportDeclaration(node) && !node.importClause?.isTypeOnly) ||
+        (ts.isExportDeclaration(node) && !node.isTypeOnly)
+      ) {
+        if (node.moduleSpecifier && ts.isStringLiteral(node.moduleSpecifier))
+          specifier = node.moduleSpecifier.text;
+      } else if (
+        ts.isCallExpression(node) &&
+        node.expression.kind === ts.SyntaxKind.ImportKeyword &&
+        node.arguments[0] &&
+        ts.isStringLiteral(node.arguments[0])
+      ) {
+        specifier = node.arguments[0].text;
+      }
+      if (specifier !== undefined) {
+        const bare = specifier.replace(/\?.*$/, "");
+        const resolved =
+          ts.resolveModuleName(bare, absolute, options, ts.sys, cache).resolvedModule
+            ?.resolvedFileName ?? (bare.startsWith(".") ? resolve(dirname(absolute), bare) : undefined);
+        const imported = resolved === undefined ? undefined : relative(root, resolved);
+        if (imported && !imported.startsWith("..") && !imported.includes("node_modules/"))
+          pending.push(imported);
+      }
+      ts.forEachChild(node, visit);
+    };
+    visit(ts.createSourceFile(file, readFileSync(absolute, "utf8"), ts.ScriptTarget.Latest, true));
+  }
+  bundleCache.set(root, files);
+  return files;
+}
 
 /**
  * Read the compiler aliases, including renderer UI imports; never build a closure.
@@ -273,7 +866,8 @@ export function directUnitReach(
   const matchesContract = (file: string) =>
     CONTRACT_DEPENDENCIES.some(
       ({ owns, readers, includeTests }) =>
-        readers.includes(file) && (includeTests ? changed : [...subjects]).some(owns),
+        readers.includes(file) &&
+        (includeTests ? changed : [...subjects]).some((path) => owns(path, root)),
     );
   if (subjects.size === 0) {
     return files.filter((file) => !changedSet.has(file) && matchesContract(file)).sort();

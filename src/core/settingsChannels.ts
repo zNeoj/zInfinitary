@@ -1,4 +1,12 @@
+import * as m from "@shared/i18n/messages.generated";
+import { PolicyLocked } from "@shared/managedPolicy";
 import type { SummaryPoint, SummaryPointView } from "@shared/summaryPoint";
+import {
+  WEB_SEARCH_PLAN_PROVIDERS,
+  type WebSearchRow,
+  type WebSearchView,
+  webSearchView,
+} from "@shared/webSearch";
 import type { CoreServices } from "./coreServices";
 import { priceSteps } from "./models/priceSteps";
 import { modelLookup } from "./pi/modelRuntime";
@@ -9,28 +17,45 @@ import { modelLookup } from "./pi/modelRuntime";
  * switch, which sends the home's set to its computers when it turns on, and
  * the app's cost limit (docs/usage.md, "The cost limit"), the reporting
  * connection (docs/usage-report.md) and where long conversations summarize
- * (INF-6693). The dispatcher
+ * (INF-6693) and the Web search list's switches (docs/web-search.md). The dispatcher
  * spreads them into its table, so it stays under the size check's ceiling.
  */
 export function plainSettingsChannels(
   services: Pick<
     CoreServices,
-    "runbooks" | "costLimit" | "settings" | "usage" | "auth" | "availableModels" | "slots"
+    | "runbooks"
+    | "costLimit"
+    | "settings"
+    | "usage"
+    | "auth"
+    | "availableModels"
+    | "slots"
+    | "vault"
+    | "deviceSignIns"
   > &
-    Partial<Pick<CoreServices, "placed">>,
+    Partial<Pick<CoreServices, "placed" | "policy">>,
 ) {
+  // The first mate's computer's policy turns Global instructions and skills
+  // off whatever the saved switch says (docs/managed-policy.md).
+  const personalOff = () => services.policy?.current().effective.disablePersonalResources === true;
   return {
     "inf:settings:runbooks:get": () => services.runbooks.list(),
     "inf:settings:runbooks:copy": (id: string, copyId: string, name: string) =>
       services.runbooks.copy(id, copyId, name),
     "inf:settings:runbooks:set": (id: string, enabled: boolean) =>
       services.runbooks.set(id, enabled),
-    "inf:settings:personal-resources:get": () => services.settings.getPersonalResourcesEnabled(),
+    "inf:settings:personal-resources:get": () =>
+      !personalOff() && services.settings.getPersonalResourcesEnabled(),
     "inf:settings:personal-resources:set": (enabled: boolean) => {
+      if (enabled && personalOff())
+        throw new PolicyLocked(
+          "disablePersonalResources",
+          m.settingsPersonalResourcesPolicyRefused(),
+        );
       services.settings.setPersonalResourcesEnabled(enabled);
       // Turned on, the home's set goes to each computer in reach at once.
       if (enabled) void services.placed?.bringPersonal?.();
-      return services.settings.getPersonalResourcesEnabled();
+      return !personalOff() && services.settings.getPersonalResourcesEnabled();
     },
     "inf:settings:cost-limit:get": () => services.costLimit.view(),
     "inf:settings:cost-limit:set": (limit: Parameters<CoreServices["costLimit"]["set"]>[0]) =>
@@ -44,6 +69,11 @@ export function plainSettingsChannels(
     "inf:settings:summary-point:set": (point: SummaryPoint) => {
       services.settings.setSummaryPoint(point);
       return summaryPointView(services);
+    },
+    "inf:settings:web-search:get": () => webSearchSettingsView(services),
+    "inf:settings:web-search:set": (row: WebSearchRow, allowed: boolean) => {
+      services.settings.setWebSearchRow(row, allowed);
+      return webSearchSettingsView(services);
     },
   };
 }
@@ -63,4 +93,20 @@ function summaryPointView(
       (model) => services.slots.nameOf(model),
     ),
   };
+}
+
+/**
+ * The Web search list as Settings draws it: a plan row while this home or a
+ * computer that runs work holds an enabled account of its provider, since a
+ * crewmate there searches with that computer's own account; Exa Free always.
+ */
+export function webSearchSettingsView(
+  services: Pick<CoreServices, "settings" | "vault" | "deviceSignIns">,
+): WebSearchView {
+  const there = services.deviceSignIns.view().flatMap((device) => device.signIns?.accounts ?? []);
+  return webSearchView(services.settings.getWebSearch(), (row) =>
+    [...services.vault.list(WEB_SEARCH_PLAN_PROVIDERS[row]), ...there].some(
+      (account) => account.enabled && account.providerId === WEB_SEARCH_PLAN_PROVIDERS[row],
+    ),
+  );
 }

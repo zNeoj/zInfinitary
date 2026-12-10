@@ -13,10 +13,18 @@ import { claudeEnvFor } from "./claudeCli";
 import { type ClaudeClientExit, claudeClientSpawn } from "./claudeClientProcess";
 import {
   CLAUDE_REMOVED_CLIENT_TOOLS,
+  CLAUDE_WEB_SEARCH_TOOL,
   claudeKeptClientSkills,
   claudeSkillHooksGate,
+  claudeWebSearchGate,
+  claudeWebSearchResults,
 } from "./claudeClientTools";
 import { CLAUDE_FENCED_TOOLS, claudeFenceHook } from "./claudeFence";
+import {
+  type ClaudeModeRole,
+  type ClaudeRequestedMode,
+  claudeAutoAskRefusal,
+} from "./claudePermissionMode";
 import {
   type ClaudeProjectResources,
   claudeProjectInstructionsText,
@@ -53,8 +61,23 @@ const CLAUDE_THINKING_FLOOR_TOKENS = 1024;
  * seat and the question were each served a planted index. Those notes are
  * the person's own Claude setup, and the project's own knowledge lives in
  * its committed instructions (`claudeAutoMemory.integration.test.ts`).
+ *
+ * The client's documented switch for its terminal title is set beside it:
+ * it also skips the background request in which the client asks a small
+ * model to name the session from its first words. Left on, every session
+ * the app starts - the seat, a crewmate, the reply check - spent one more
+ * request at its first turn on a title nothing reads (measured on the SDK's
+ * own 2.1.234: two requests for a first prompt of a few words without it,
+ * one with it).
+ * `CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC` skips the same request, so the
+ * boxed client the tests and the local scoreboard run, which sets it, never
+ * shows the difference; the seat's and the classifier's option tests hold
+ * the switch itself.
  */
-export const CLAUDE_SESSION_ENV = { CLAUDE_CODE_DISABLE_AUTO_MEMORY: "1" } as const;
+export const CLAUDE_SESSION_ENV = {
+  CLAUDE_CODE_DISABLE_AUTO_MEMORY: "1",
+  CLAUDE_CODE_DISABLE_TERMINAL_TITLE: "1",
+} as const;
 
 /**
  * The client's documented attribution setting, handed to every coding
@@ -176,6 +199,11 @@ type ClaudeSessionOptionsInput = {
    */
   access?: ClaudeAccessSettings;
   /**
+   * The permission mode the client's policy allows this session to ask for
+   * (`claudeRequestedMode`); bypass when left out.
+   */
+  mode?: ClaudeRequestedMode;
+  /**
    * A rolling session's client attachment: the model it asks for (never
    * one the client swapped in), the captain's text served right now, and
    * whether it resumes the recorded session or starts one under the
@@ -196,14 +224,32 @@ type ClaudeSessionOptionsInput = {
 
 /**
  * The allow rule for every tool on the app's own server. Bypass already lets
- * them run; a Claude Code policy that turns bypass off
- * (`permissions.disableBypassPermissionsMode`) drops the session to ask-first
- * mode, where only an allow rule lets a call run without a yes nobody can
- * give (docs/claude-client.md, "A policy that turns bypass off"). A policy
- * that accepts only its own rules (`allowManagedPermissionRulesOnly`) still
- * ignores it.
+ * them run; under a Claude Code policy that turns bypass off
+ * (`permissions.disableBypassPermissionsMode`) a session of the app's own
+ * tools asks for ask-first mode, where only an allow rule lets a call run
+ * without a yes nobody can give (docs/claude-client.md, "A policy that turns
+ * bypass off"). A policy that accepts only its own rules
+ * (`allowManagedPermissionRulesOnly`) ignores it, so such a session asks for
+ * auto mode instead (`claudeRequestedMode`).
  */
 export const CLAUDE_TOOL_SERVER_RULE = `mcp__${CLAUDE_SEAT_TOOL_SERVER}`;
+
+/**
+ * The mode a session asks for, and what goes with it: bypass needs the
+ * SDK's own acknowledgement, and auto mode answers every permission prompt
+ * the client raises with a refusal that says how to ask (`claudeAutoAskRefusal`).
+ * Ask-first mode passes nothing more: with no prompt answerer, the client
+ * refuses a call no allow rule covers on its own.
+ */
+function permissionOptions(
+  mode: ClaudeRequestedMode,
+  role: ClaudeModeRole,
+): Pick<Options, "permissionMode" | "allowDangerouslySkipPermissions" | "canUseTool"> {
+  if (mode === "bypassPermissions")
+    return { permissionMode: mode, allowDangerouslySkipPermissions: true };
+  if (mode === "auto") return { permissionMode: mode, canUseTool: claudeAutoAskRefusal(role) };
+  return { permissionMode: mode };
+}
 
 /**
  * The app's in-process server for the spec's tools, served always-load, with
@@ -232,10 +278,12 @@ function sessionHooks(
   fence?: HookCallback,
   shellFolder?: HookCallback,
   skillHooks?: HookCallback,
+  searchGate?: HookCallback,
 ): Pick<Options, "hooks"> {
   const gates = [
     ...(fence ? [fence] : []),
     ...(skillHooks ? [skillHooks] : []),
+    ...(searchGate ? [searchGate] : []),
     ...(toolGate ? [toolGate] : []),
     ...(shellFolder ? [shellFolder] : []),
   ];
@@ -347,7 +395,12 @@ export function claudeSessionOptions(input: ClaudeSessionOptionsInput): Options 
       ...(fenced ? { tools: [...CLAUDE_FENCED_TOOLS] } : coding ? {} : { tools: [] }),
       ...(coding && !fenced
         ? {
-            disallowedTools: [...CLAUDE_REMOVED_CLIENT_TOOLS],
+            // Off with Claude's row of the Web search list, or where the
+            // app's routed `web_search` serves the session (docs/web-search.md).
+            disallowedTools: [
+              ...CLAUDE_REMOVED_CLIENT_TOOLS,
+              ...(spec.providerSearch === false ? [CLAUDE_WEB_SEARCH_TOOL] : []),
+            ],
             // Every staged project, personal, plugin and runbook skill plus the
             // two bundled client skills crewmates use, so every other bundled
             // skill and any new one stays off (`claudeClientTools.ts`); omitted
@@ -394,9 +447,9 @@ export function claudeSessionOptions(input: ClaudeSessionOptionsInput): Options 
       // The app's tools are its own and typed, and a coding session works
       // alone in its own worktree - the isolation Pi's has (docs/architecture.md
       // section 4: social and a worktree, not a filesystem jail) - so there
-      // is nothing to ask about.
-      permissionMode: "bypassPermissions",
-      allowDangerouslySkipPermissions: true,
+      // is nothing to ask about, unless the client's policy forbids bypass
+      // (docs/harness-policies.md).
+      ...permissionOptions(input.mode ?? "bypassPermissions", coding ? "crew" : "app-tools"),
       includePartialMessages: true,
       // Set the coding level on the query itself: the per-turn update skips
       // it when the recorded effort already matches the requested level.
@@ -416,6 +469,9 @@ export function claudeSessionOptions(input: ClaudeSessionOptionsInput): Options 
         fenced ? claudeFenceHook(spec.cwd) : undefined,
         attachment.shellFolder,
         staged && !hooksOff ? claudeSkillHooksGate(skillPlugins) : undefined,
+        coding && !fenced && typeof spec.providerSearch === "function"
+          ? claudeWebSearchGate(spec.providerSearch)
+          : undefined,
       ),
       ...("resume" in attachment.session
         ? { resume: attachment.session.resume }
@@ -458,11 +514,23 @@ export function claudeSessionOptions(input: ClaudeSessionOptionsInput): Options 
       ? {
           mcpServers: toolServer(spec.tools),
           allowedTools: [CLAUDE_TOOL_SERVER_RULE],
-          permissionMode: "bypassPermissions" as const,
-          allowDangerouslySkipPermissions: true,
+          ...permissionOptions(input.mode ?? "bypassPermissions", "app-tools"),
         }
       : {}),
     ...sessionHooks(spec.tools),
+    // A search for the app: the client's WebSearch is its one tool, and each
+    // search's pages are read off the tool's output (docs/web-search.md).
+    ...(spec.clientSearch
+      ? {
+          tools: [CLAUDE_WEB_SEARCH_TOOL],
+          allowedTools: [CLAUDE_WEB_SEARCH_TOOL],
+          permissionMode: "bypassPermissions" as const,
+          allowDangerouslySkipPermissions: true,
+          hooks: {
+            PostToolUse: [{ hooks: [claudeWebSearchResults(spec.clientSearch.onResult)] }],
+          },
+        }
+      : {}),
     strictMcpConfig: true,
     ...(request?.maxModelTurns !== undefined ? { maxTurns: request.maxModelTurns } : {}),
     ...(level !== "off" ? { effort: level } : {}),

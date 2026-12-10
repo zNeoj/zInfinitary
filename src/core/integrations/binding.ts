@@ -4,6 +4,8 @@ import type {
   IntegrationDoorView,
   IntegrationEffect,
   IntegrationKind,
+  IntegrationOwnApp,
+  IntegrationView,
 } from "@shared/integrations";
 import type { PanelIntegrationUse } from "@shared/personal/contracts";
 import type { IntegrationScope } from "@shared/writeAsk";
@@ -104,6 +106,21 @@ export type IntegrationActionSpec = {
 };
 
 /**
+ * The input names an action's schema requires at its top level, for the
+ * integrations list beside each action's rule: a caller that never opened
+ * the integration still learns them before its first call (INF-10198,
+ * finding 5). The full shape stays `show`'s. Read on the input side, so a
+ * field with a default is not one a caller must give.
+ */
+export function requiredInputs(spec: IntegrationActionSpec): string[] {
+  const schema = spec.schema ?? spec.input.toJSONSchema({ io: "input" });
+  const required = (schema as { required?: unknown }).required;
+  return Array.isArray(required)
+    ? required.filter((name): name is string => typeof name === "string")
+    : [];
+}
+
+/**
  * Something a connection can tell (docs/integrations.md, "What an integration can tell"): a rule
  * listening to it looks every `every` minutes through the binding's `look`.
  */
@@ -176,6 +193,13 @@ export type IntegrationConnection = {
   door?: IntegrationDoorView;
   /** It signs in in the person's browser, and can be signed in again (`IntegrationView.signIn`). */
   signIn?: true;
+  /** What holds it unstarted, for Settings (`IntegrationView.held`). */
+  held?: IntegrationView["held"];
+  /**
+   * What the crew reads about this connection before its actions, in
+   * `show`: how the place names what a person points at (a Slack link).
+   */
+  about?: string;
   /**
    * This connection's answers and event summaries carry words anyone can
    * write, in place of the binding's `fence`, with no days kept: an MCP
@@ -256,6 +280,8 @@ export type IntegrationSignInPage = { page: string; again: () => Promise<void> }
 export type IntegrationSignInHandle = {
   signal: AbortSignal;
   opened: (page: IntegrationSignInPage) => void;
+  /** The app the person registered at a sign-in that registers none itself (`IntegrationOwnApp`). */
+  app?: IntegrationOwnApp;
 };
 
 export type IntegrationBinding = {
@@ -287,6 +313,15 @@ export type IntegrationBinding = {
    * (`SavedOutsideData`, docs/task-retention.md "Words from outside").
    */
   kept?: { days: number; what: string };
+  /**
+   * The place relays its own question to the person before what it judges
+   * needs one (Google's approval questions; docs/integrations.md, "The
+   * rules"): `name` is the place as Settings names it, and its actions whose
+   * effect `effects` lists start at Always allowed, drawn as that place
+   * asking, until the person sets one to Asks you. Absent where nobody would
+   * ask but Infinitary, as on an MCP server, whose questions nothing relays.
+   */
+  asksItself?: { name: string; effects: readonly IntegrationEffect[] };
   /** A kind the person adds again and again, one row each (an MCP server): always addable. */
   many?: true;
   connections: () => IntegrationConnection[];

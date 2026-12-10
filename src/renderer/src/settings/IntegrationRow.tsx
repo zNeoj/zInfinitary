@@ -61,6 +61,11 @@ function integrationRowView(
         : null,
     };
   }
+  // Held by the administrator's policy: it does not start, whatever its health says.
+  if (integration.held) {
+    const held = m.integrationsMcpHeld();
+    return { tone: "danger", label: held, reauth: false, badge: held, problem: held };
+  }
   // A server whose sign-in ended signs in again from its row.
   if (integration.signIn && integration.health === "needs_reauth") {
     const signedOut = m.integrationsMcpNeedsSignIn();

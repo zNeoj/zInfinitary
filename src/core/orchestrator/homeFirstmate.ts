@@ -26,7 +26,7 @@ import type { HomeRouting } from "../routing/homeRouting";
 import type { ModelSlots } from "../routing/modelSlots";
 import type { Runbooks } from "../runbooks/runbooks";
 import type { SecretsSettings } from "../secrets/settings";
-import { readSelfSourceAsync, type SelfSourceFacts } from "../selfSource/resolve";
+import { readSelfSourceAsync, type SelfSourceFacts, selfSourceStamp } from "../selfSource/resolve";
 import type { SessionFactories } from "../session/session";
 import type { SharingService } from "../sharing/sharingService";
 import type { DecisionStore } from "../storage/decisionStore";
@@ -42,6 +42,7 @@ import { runningComputerVersions } from "./computerFacts";
 import type { CrewSupervisor } from "./crewSupervisor";
 import { askToConfirmDirections } from "./directionsToConfirm";
 import { FirstmateAgent, type FirstmateAgentOptions } from "./firstmateAgent";
+import { readFirstmateEffort } from "./firstmateEffort";
 import type { Flagship } from "./flagship";
 import type { Scheduler } from "./scheduler";
 import type { Ticker } from "./ticker";
@@ -172,6 +173,7 @@ export function startHomeFirstmate({
 }): FirstmateAgent {
   const firstmate = new FirstmateAgent({
     step,
+    captainThinking: readFirstmateEffort(paths.userData),
     correctionCase: (request) => corrections.cases.handle(request),
     computerVersions: () =>
       runningComputerVersions({
@@ -258,6 +260,7 @@ export function startHomeFirstmate({
     selfSourceDir,
     selfSourceFacts: source,
     selfSourceFactsAsync: () => readSelfSourceAsync(sourceLocation),
+    selfSourceStamp: () => selfSourceStamp(sourceLocation),
     noteCutOff,
     // The orchestrator's own burn is tracked under the conversation surface.
     recordUsage: ({ accountId, model, usage, wokenBy, observed }) =>
