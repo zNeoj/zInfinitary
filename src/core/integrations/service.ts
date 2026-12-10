@@ -5,6 +5,7 @@ import {
   INTEGRATION_NOTICES,
   type IntegrationApprovalChoice,
   type IntegrationKind,
+  type IntegrationOwnApp,
   type IntegrationPlacesView,
   type IntegrationRule,
   type IntegrationSettingsPatch,
@@ -35,13 +36,16 @@ import {
   type IntegrationLook,
   IntegrationOutcomeUnknown,
   type PanelCaller,
+  requiredInputs,
 } from "./binding";
 import { IntegrationConnectionNames, type IntegrationRow as Row } from "./connectionNames";
 import { checkGrant, commandRevision, reconcileRows, replaceCommand } from "./connectionRows";
 import { eventShown, eventView } from "./eventViews";
 import { undeletableWords } from "./firstmateWithheld";
+import { HELD_ROSTER_WORDS } from "./heldWords";
 import { type AskedCall, confirmAgain, keepAsk, keepConfirm, withRan } from "./keptAsks";
 import { FIRSTMATE_READER } from "./outsideReads";
+import { chooseAsks, placeAsks, placeAsksWords, reasonRefusal } from "./placeAsks";
 import { IntegrationPlaceKeeps } from "./placeKeeps";
 import {
   READER_INTEGRATION_ANSWER_MAX,
@@ -113,6 +117,12 @@ const FENCE_VALUE_BYTES = 8;
 /** What a crewmate hears of an integration ask the captain answered Not now. */
 // i18n-exempt: words served to the crew, which stay English
 export const NOT_NOW_WHY = "The captain chose Not now. Nothing ran.";
+
+/** One action as a list names it: its rule, and the inputs it requires when it has any. */
+function listedAction(spec: IntegrationActionSpec, rule: string): Record<string, unknown> {
+  const required = requiredInputs(spec);
+  return { name: spec.name, rule, ...(required.length > 0 ? { required } : {}) };
+}
 
 export class IntegrationsService {
   /** The sign-in waiting for the person's browser, at most one at a time. */
@@ -195,6 +205,7 @@ export class IntegrationsService {
         const facts = [
           view.account ? `signed in as ${view.account}` : undefined,
           view.paused ? "paused" : undefined,
+          view.held ? HELD_ROSTER_WORDS[view.held] : undefined,
           view.renamed ? integrationRenameWords(view.renamed) : undefined,
           view.health === "needs_reauth" ? "needs a sign-in again" : undefined,
         ].filter(Boolean);
@@ -203,7 +214,10 @@ export class IntegrationsService {
       .join("; ");
   }
 
-  /** Every integration a caller may reach, without their actions' shapes. */
+  /**
+   * Every integration a caller may reach, each action with its rule and the
+   * input names it requires; the whole input shape is `show`'s.
+   */
   roster(): Record<string, unknown>[] {
     return [
       ...this.rows().map((row) => this.rosterEntry(row)),
@@ -225,9 +239,16 @@ export class IntegrationsService {
       kind: view.kind,
       ...(view.renamed ? { renamed: view.renamed } : {}),
       ...(view.account ? { account: view.account } : {}),
+      ...(view.asker ? { asks: placeAsksWords(view.asker) } : {}),
       health: view.health,
       ...(view.paused ? { paused: true } : {}),
-      actions: view.actions.map(({ name, rule }) => ({ name, rule })),
+      ...(view.held ? { held: view.held, heldWhy: HELD_ROSTER_WORDS[view.held] } : {}),
+      actions: row.connection.actions.map((spec) =>
+        listedAction(
+          spec,
+          integrationRule(this.allowed(row, spec), !row.settings.off?.includes(spec.name)),
+        ),
+      ),
       ...(view.events ? { events: view.events.map((event) => event.name) } : {}),
     };
   }
@@ -256,6 +277,9 @@ export class IntegrationsService {
       ...(view.account ? { account: view.account } : {}),
       health: view.health,
       ...(view.paused ? { paused: true } : {}),
+      ...(view.held ? { held: view.held, heldWhy: HELD_ROSTER_WORDS[view.held] } : {}),
+      ...(view.asker ? { asks: placeAsksWords(view.asker) } : {}),
+      ...(row.connection.about ? { about: row.connection.about } : {}),
       actions: row.connection.actions.map((spec) => {
         const enabled = !row.settings.off?.includes(spec.name);
         return {
@@ -332,6 +356,8 @@ export class IntegrationsService {
     const checked = await this.checked(caller, name, action, input);
     if (!("spec" in checked)) return checked;
     const { row, view, spec, parsed } = checked;
+    const unexplained = reasonRefusal(row, view.name, spec.name, this.callerKind(caller), reason);
+    if (unexplained) return unexplained;
     const asks = () =>
       keepAsk(
         {
@@ -519,6 +545,10 @@ export class IntegrationsService {
     });
   }
 
+  private callerKind(caller: IntegrationCaller): "task" | "firstmate" | "reader" | "panel" {
+    return this.isReader(caller) ? "reader" : caller.kind;
+  }
+
   /** The caller is an unsafe data reader's task (docs/agents-reach.md, "An unsafe data reader"). */
   private isReader(caller: IntegrationCaller): boolean {
     return caller.kind === "task" && this.options.readers?.is(caller.taskId) === true;
@@ -526,13 +556,15 @@ export class IntegrationsService {
 
   /**
    * Whether an unsafe data reader's call runs without the captain's click:
-   * only a read the captain set to Always allow, on a kind other than an MCP
-   * server, which receives what the call asks and may pass it on. Every
-   * change or send waits, whatever its rule, and no allowance for the rest
-   * of a task covers a reader.
+   * only a read the captain saved at Always allow themselves, on a kind
+   * other than an MCP server, which receives what the call asks and may pass
+   * it on. A place that asks itself starts its reads at allow with no choice
+   * of the captain's (`placeAsks`), and that start never runs a reader's
+   * read. Every change or send waits, whatever its rule, and no allowance
+   * for the rest of a task covers a reader.
    */
   private runsForReader(row: Row, spec: IntegrationActionSpec): boolean {
-    return spec.effect === "reads" && row.binding.kind !== "mcp" && this.allowed(row, spec);
+    return spec.effect === "reads" && row.binding.kind !== "mcp" && this.granted(row, spec);
   }
 
   /**
@@ -1020,6 +1052,11 @@ Do not repeat this call; read ${name} to check what happened first.`
   }
 
   private allowed(row: Row, spec: IntegrationActionSpec): boolean {
+    return this.granted(row, spec) || placeAsks(this.options.store, row, spec);
+  }
+
+  /** The captain saved Always allow for this action as it now reads. */
+  private granted(row: Row, spec: IntegrationActionSpec): boolean {
     return this.options.store.approvals()[row.ref]?.[spec.name] === actionSignature(spec);
   }
 
@@ -1031,6 +1068,7 @@ Do not repeat this call; read ${name} to check what happened first.`
     if (Object.keys(actions).length) all[row.ref] = actions;
     else delete all[row.ref];
     this.options.store.writeApprovals(all);
+    if (allowed) chooseAsks(this.options.store, row, spec, false);
     // Any change of the rule or the switch ends Allow for the rest of this task (INF-2993).
     const marks = this.options.store.ruleMarks();
     marks[row.ref] = { ...(marks[row.ref] ?? {}), [spec.name]: randomUUID() };
@@ -1055,6 +1093,8 @@ Do not repeat this call; read ${name} to check what happened first.`
     if (allowed) checkGrant(row, expected);
     const spec = row.connection.actions.find((entry) => entry.name === action);
     if (!spec) throw new IntegrationRefusal(`${this.viewOf(row).name} has no action ${action}.`);
+    // Kept before the grant goes, so no reading between them finds the place asking.
+    if (!allowed) chooseAsks(this.options.store, row, spec, true);
     this.grant(row, spec, allowed);
     this.options.ruleChanged?.();
     return this.view();
@@ -1105,10 +1145,9 @@ Do not repeat this call; read ${name} to check what happened first.`
             const { account: _account, ...entry } = this.rosterEntry(row);
             return {
               ...entry,
-              actions: row.connection.actions.map((spec) => ({
-                name: spec.name,
-                rule: this.readerRule(row, spec),
-              })),
+              actions: row.connection.actions.map((spec) =>
+                listedAction(spec, this.readerRule(row, spec)),
+              ),
             };
           }),
       show: async (name) => {
@@ -1153,6 +1192,8 @@ Do not repeat this call; read ${name} to check what happened first.`
     signIn = false,
     /** The window's id for the sign-in this addition may wait on. */
     attempt?: string,
+    /** The app the person registered there, for a sign-in that registers none itself. */
+    app?: IntegrationOwnApp,
   ) {
     const binding = this.options.bindings.find((entry) => entry.kind === kind);
     if (!binding?.add)
@@ -1177,7 +1218,7 @@ Do not repeat this call; read ${name} to check what happened first.`
           this.names.claim(candidate, kind, by);
           return true;
         },
-        waiting?.handle,
+        waiting && app ? { ...waiting.handle, app } : waiting?.handle,
       );
     } catch (error) {
       const ended = waiting?.ended();
@@ -1656,7 +1697,9 @@ Do not repeat this call; read ${name} to check what happened first.`
       ...(row.connection.canEditRuns ? { runsRevision: commandRevision(row) } : {}),
       ...(row.connection.door ? { door: row.connection.door } : {}),
       ...(row.connection.signIn ? { signIn: true as const } : {}),
+      ...(row.connection.held ? { held: row.connection.held } : {}),
       ...(row.binding.client ? { client: row.binding.client() } : {}),
+      ...(row.binding.asksItself ? { asker: row.binding.asksItself.name } : {}),
       actions: row.connection.actions.map((spec) => {
         const enabled = !row.settings.off?.includes(spec.name);
         const kept = this.keeps.keptFor(row.ref, spec.name);

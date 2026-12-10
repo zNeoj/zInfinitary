@@ -42,7 +42,9 @@ name: Batch checks
 # Before any of that, its first job regenerates the phone's generated files,
 # the app parts list and the published contract on the batch's version; when they changed, it pushes them as one commit,
 # every check here skips, and the app's push of that commit starts this
-# check again on it (scripts/batch-regenerate.ts).
+# check again on it (scripts/batch-regenerate.ts). The same job then runs the
+# language checks (scripts/languages-check.sh), and when they fail every
+# other job skips, so the batch ends failed before any lane starts.
 #
 # Its jobs lead with the trigger its caller names, Merge batch
 # (scripts/ci-job-names.mjs).
@@ -104,6 +106,14 @@ jobs:
           NPM_PACKAGE_CONFIG_NODE_GYP_NODEDIR: ${{ env.INFINITARY_NODE_HEADERS }}
       - id: regenerate
         run: node scripts/batch-regenerate.ts --out "$RUNNER_TEMP/regenerated"
+      # The catalog, Keyboard page and docs site language checks, on the
+      # regenerated files, so a batch whose changes together leave a word,
+      # a page or a phone message file out of step in a language fails here
+      # within minutes and no lane starts; in the code checks alone such a
+      # failure came a few minutes in while every lane ran on until the stop.
+      # `pnpm check` runs them again in the code checks.
+      - name: Check languages and messages
+        run: bash scripts/languages-check.sh
       - if: ${{ steps.regenerate.outputs.changed == 'true' }}
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
@@ -193,7 +203,9 @@ jobs:
           echo "base=$base" >> "$GITHUB_OUTPUT"
 
   # The alpha's full check on the batch's version, without the phone check:
-  # hosted Linux, and the Mac lanes on the release split line.
+  # hosted Linux, and the Mac lanes on GitHub's Macs, split into enough
+  # groups to end near the Linux lanes, but for the last desktop group, the
+  # journeys GitHub's Mac runs too close to a fixed line, on the project's Mac (docs/testing.md, "The swept batch").
   sweep:
     needs: batch
     name: ${{ format('{0} · Desktop checks', inputs.trigger) }}
@@ -205,8 +217,9 @@ jobs:
       all_journeys: true
       hosted: true
       fleet_tests: true
-      mac_runner: ${{ fromJSON(vars.MAC_QUEUES || '{}').release_split || '' }}
-      native_runner: &batch-native ${{ fromJSON(vars.MAC_QUEUES || '{}').release_split || fromJSON(vars.MAC_QUEUES || '{}').split || '' }}
+      mac_runner: &batch-mac macos-15
+      native_runner: *batch-mac
+      project_mac_runner: &batch-project-mac ${{ fromJSON(vars.MAC_QUEUES || '{}').release_split || fromJSON(vars.MAC_QUEUES || '{}').split || '' }}
       confirm: true
 
   read-mac-retry:
@@ -231,6 +244,7 @@ jobs:
             scripts/batch-mac-retry.mjs
             scripts/batch-pull.mjs
             scripts/batch-stop.mjs
+            scripts/check-lanes.mjs
             scripts/unplaced-jobs.mjs
           sparse-checkout-cone-mode: false
       - id: read
@@ -254,8 +268,9 @@ jobs:
       profile: stable
       all_journeys: true
       hosted: true
-      mac_runner: ${{ fromJSON(vars.MAC_QUEUES || '{}').release_split || '' }}
-      native_runner: *batch-native
+      mac_runner: *batch-mac
+      native_runner: *batch-mac
+      project_mac_runner: *batch-project-mac
       lanes: ${{ needs.read-mac-retry.outputs.lanes }}
 
   # The critical path (INF-2507; docs/testing.md, "The critical path") on the
@@ -349,6 +364,44 @@ jobs:
     with:
       trigger: ${{ inputs.trigger }}
       ref: ${{ inputs.head }}
+      # Its fresh Windows 11 jobs start after a release's and before every
+      # request's.
+      queue: batch
+
+  # Whether the batch changes the Android app, a phone generator or the Android
+  # check itself, since the main version it left (scripts/affected-android.ts):
+  # the approved Android plan (INF-10335) runs the Android JVM tests and pictures
+  # in the batch then, and leaves the emulator journeys to a request.
+  android-paths:
+    needs: batch
+    name: ${{ format('{0} · Read the Android files', inputs.trigger) }}
+    runs-on: ubuntu-24.04
+    outputs:
+      android: ${{ steps.read.outputs.android }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: ${{ inputs.head }}
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: 24
+      - id: read
+        env:
+          BASE: ${{ needs.batch.outputs.base }}
+        run: node scripts/affected-android.ts --batch --base "$BASE"
+
+  # The Android build, JVM tests and pictures on GitHub's hosted Ubuntu
+  # (android.yml), when the batch reaches them.
+  android:
+    needs: android-paths
+    if: ${{ needs.android-paths.outputs.android == 'true' }}
+    name: ${{ format('{0} · Android checks', inputs.trigger) }}
+    uses: ./.github/workflows/android.yml
+    with:
+      trigger: ${{ inputs.trigger }}
+      ref: ${{ inputs.head }}
 
   # Reads this run while a failure can still cancel work, and names a stop: the
   # sweep's code checks failed, or a confirm failed again on the test files
@@ -404,8 +457,8 @@ jobs:
       matrix:
         job: >-
           ${{ fromJSON(format('[{0}{1}]',
-            '"verify-lane-mac","verify-lane-parallel","verify-lane-parallel-1","verify-lane-parallel-2","verify-lane-parallel-3","verify-lane-parallel-4","verify-lane-desktop-1","verify-lane-desktop-2","windows-build","windows-check"',
-            needs.watch.outputs.stop != 'confirm' && ',"verify-tests-Unit tests-1","verify-tests-Unit tests-2","verify-tests-Unit tests-3","verify-tests-Integration tests-1","verify-tests-Integration tests-2","verify-tests-Environment checks-1","verify-tests-Environment checks-2","verify-tests-Browser tests-1","verify-confirm-0","verify-confirm-1","verify-confirm-2","verify-confirm-3","verify-confirm-4","verify-confirm-5","verify-confirm-6","verify-confirm-7","journeys-full-source-parallel-1","journeys-full-source-parallel-2","journeys-full-source-parallel-3","journeys-full-source-parallel-4","journeys-full-source-parallel-5","journeys-full-source-parallel-6","journeys-full-source-desktop-1","journeys-full-source-desktop-2","journeys-full-source-desktop-3","journeys-full-source-desktop-4","journeys-full-source-desktop-5","journeys-full-source-desktop-6"' || ''
+            '"verify-lane-mac","verify-lane-mac-unit","verify-lane-parallel-1","verify-lane-parallel-2","verify-lane-parallel-3","verify-lane-parallel-4","verify-lane-parallel-5","verify-lane-parallel-6","verify-lane-parallel-7","verify-lane-desktop-1","verify-lane-desktop-2","verify-lane-desktop-3","verify-lane-desktop-4","verify-lane-desktop-5","verify-lane-desktop-6","verify-lane-desktop-7","verify-lane-desktop-8","verify-lane-desktop-9","verify-lane-desktop-10","windows-build","windows-check","windows-check-card-overlay-windows"',
+            needs.watch.outputs.stop != 'confirm' && ',"verify-tests-Unit tests-1","verify-tests-Unit tests-2","verify-tests-Unit tests-3","verify-tests-Integration tests-1","verify-tests-Integration tests-2","verify-tests-Integration tests-3","verify-tests-Environment checks-1","verify-tests-Environment checks-2","verify-tests-Browser tests-1","verify-confirm-0","verify-confirm-1","verify-confirm-2","verify-confirm-3","verify-confirm-4","verify-confirm-5","verify-confirm-6","verify-confirm-7","verify-confirm-8","journeys-full-source-parallel-1","journeys-full-source-parallel-2","journeys-full-source-parallel-3","journeys-full-source-parallel-4","journeys-full-source-parallel-5","journeys-full-source-parallel-6","journeys-full-source-desktop-1","journeys-full-source-desktop-2","journeys-full-source-desktop-3","journeys-full-source-desktop-4","journeys-full-source-desktop-5","journeys-full-source-desktop-6","journeys-full-source-desktop-7","journeys-full-source-desktop-8","journeys-full-source-desktop-9","journeys-full-source-desktop-10"' || ''
           )) }}
     concurrency:
       group: ${{ format('batch-stop-{0}-{1}-{2}', github.run_id, github.run_attempt, matrix.job) }}
@@ -494,7 +547,9 @@ jobs:
   # The later confirm: each failed test file three rounds on the batch's
   # version, for the failed jobs no test group's confirm took, on Linux when
   # a Linux job failed and on the Mac when a Mac job did, the same machines
-  # the sweep took (.github/actions/batch-confirm, scripts/batch-confirm.ts).
+  # the sweep took: the project's Mac when the desktop journeys' last group,
+  # which runs there, failed, and GitHub's otherwise
+  # (.github/actions/batch-confirm, scripts/batch-confirm.ts).
   confirm-later:
     needs: failures
     if: ${{ !cancelled() && needs.failures.outputs.left == 'confirm' }}
@@ -503,7 +558,7 @@ jobs:
       fail-fast: false
       matrix:
         platform: ${{ fromJSON((contains(needs.failures.outputs.jobs, '(Mac)') || contains(needs.failures.outputs.jobs, '(Mac; group ')) && (contains(needs.failures.outputs.jobs, '(Linux') && '["linux","mac"]' || '["mac"]') || '["linux"]') }}
-    runs-on: ${{ matrix.platform == 'mac' && (fromJSON(vars.MAC_QUEUES || '{}').release_split || fromJSON(vars.MAC_QUEUES || '{}').split || vars.MAC_RUNNER || 'macos-15') || 'ubuntu-24.04' }}
+    runs-on: ${{ matrix.platform == 'mac' && (contains(needs.failures.outputs.jobs, 'Desktop journeys (Mac; group 10/10)') && (fromJSON(vars.MAC_QUEUES || '{}').release_split || fromJSON(vars.MAC_QUEUES || '{}').split || vars.MAC_RUNNER || 'macos-15') || 'macos-15') || 'ubuntu-24.04' }}
     timeout-minutes: 60
     steps:
       - name: Checkout the keep-awake action
@@ -533,11 +588,12 @@ jobs:
   # test group's own confirm that ran, and the later one unless those took
   # every failed job. It names the tree they built and the main version the
   # batch left main at, which main's sort and the alpha's proof read. The
-  # Windows installer check and the release notes check must pass whenever
-  # they ran: the confirm reruns test files, never an installer or a note.
+  # Windows installer check, the Android checks and the release notes check
+  # must pass whenever they ran: the confirm reruns the desktop's test files,
+  # never an installer, an Android test or a note.
   passed:
-    needs: [batch, sweep, critical-path, startup, notes, failures, confirm-later, windows-paths, windows, mac-retry]
-    if: ${{ !cancelled() && (needs.mac-retry.result == 'skipped' || needs.mac-retry.result == 'success') && needs.notes.result == 'success' && needs.windows-paths.result == 'success' && (needs.windows.result == 'success' || needs.windows.result == 'skipped') && (needs.sweep.result == 'success' && needs.critical-path.result == 'success' && needs.startup.result == 'success' || needs.failures.outputs.grouped == 'passed' && (needs.failures.outputs.left == 'nothing' || needs.confirm-later.result == 'success')) }}
+    needs: [batch, sweep, critical-path, startup, notes, failures, confirm-later, windows-paths, windows, android-paths, android, mac-retry]
+    if: ${{ !cancelled() && (needs.mac-retry.result == 'skipped' || needs.mac-retry.result == 'success') && needs.notes.result == 'success' && needs.windows-paths.result == 'success' && (needs.windows.result == 'success' || needs.windows.result == 'skipped') && needs.android-paths.result == 'success' && (needs.android.result == 'success' || needs.android.result == 'skipped') && (needs.sweep.result == 'success' && needs.critical-path.result == 'success' && needs.startup.result == 'success' || needs.failures.outputs.grouped == 'passed' && (needs.failures.outputs.left == 'nothing' || needs.confirm-later.result == 'success')) }}
     name: ${{ format('{0} · Batch passed (tree {1}; base {2})', inputs.trigger, needs.batch.outputs.tree, needs.batch.outputs.base) }}
     runs-on: ubuntu-24.04
     steps:
@@ -562,6 +618,7 @@ jobs:
             scripts/batch-mac-retry.mjs
             scripts/batch-pull.mjs
             scripts/batch-stop.mjs
+            scripts/check-lanes.mjs
             scripts/unplaced-jobs.mjs
           sparse-checkout-cone-mode: false
       - uses: actions/github-script@f28e40c7f34bde8b3046d885e986cb6290c5673b

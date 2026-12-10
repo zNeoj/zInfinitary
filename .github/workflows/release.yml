@@ -765,10 +765,13 @@ jobs:
       # (docs/testing.md, "A release's hosted machines").
       hosted: true
       profile: ${{ needs.resolve.outputs.channel }}
-      # A publishing run's Mac lanes take the release_split queue once
-      # MAC_QUEUES names it (docs/testing.md, "Each Mac job's kind and size");
-      # a dry run takes the split kind's, as any other full Mac check.
-      mac_runner: ${{ needs.resolve.outputs.dry_run == 'false' && fromJSON(vars.MAC_QUEUES || '{}').release_split || '' }}
+      # The Mac lanes, a dry run's too, run in the groups a merge batch's do:
+      # on GitHub's Macs, and the last desktop group on the project's, in the
+      # release_split queue for a publishing run (docs/testing.md, "Each Mac
+      # job's kind and size").
+      mac_runner: &cut-mac macos-15
+      native_runner: *cut-mac
+      project_mac_runner: &cut-project-mac ${{ needs.resolve.outputs.dry_run == 'false' && fromJSON(vars.MAC_QUEUES || '{}').release_split || '' }}
 
   # GitHub's own Macs run the desktop checks' native lanes, and GitHub cancels
   # one it finds no Mac for without running it (docs/testing.md, "A job GitHub
@@ -802,6 +805,7 @@ jobs:
             scripts/batch-mac-retry.mjs
             scripts/batch-pull.mjs
             scripts/batch-stop.mjs
+            scripts/check-lanes.mjs
             scripts/unplaced-jobs.mjs
           sparse-checkout-cone-mode: false
       - name: Wait until GitHub takes the job's token
@@ -838,7 +842,9 @@ jobs:
       part: ${{ needs.resolve.outputs.main_run != '' && 'journeys' || 'all' }}
       hosted: true
       profile: ${{ needs.resolve.outputs.channel }}
-      mac_runner: ${{ needs.resolve.outputs.dry_run == 'false' && fromJSON(vars.MAC_QUEUES || '{}').release_split || '' }}
+      mac_runner: *cut-mac
+      native_runner: *cut-mac
+      project_mac_runner: *cut-project-mac
       lanes: ${{ needs.read-mac-retry.outputs.lanes }}
 
   # The Linux packages of this release (docs/linux-packages.md), for both
@@ -877,12 +883,18 @@ jobs:
       trigger: ${{ needs.resolve.outputs.trigger }}
       ref: ${{ needs.resolve.outputs.source_commit }}
       version: ${{ needs.resolve.outputs.version }}
+      # A publishing release's fresh Windows 11 jobs start ahead of every
+      # other waiting Windows 11 job; a rehearsal waits in the ordinary
+      # queue, as its Mac jobs do.
+      queue: ${{ needs.resolve.outputs.dry_run == 'false' && 'release' || '' }}
 
   # The phone goes first (INF-1649; docs/alpha.md, "The phone goes first"): an
   # alpha waits for a phone build on TestFlight that keeps changing things on
   # it, and a stable for such a build live in the App Store once any version
-  # of Infinitary is live there. It runs from the workflow's own commit and
-  # reads each contract from git; a rehearsal says what it would wait for.
+  # of Infinitary is live there. The Android app goes first the same way, on
+  # Play's internal track and in production (docs/android.md, "Releases on
+  # Google Play"). It runs from the workflow's own commit and reads each
+  # contract from git; a rehearsal says what it would wait for.
   phone:
     environment: desktop-release
     name: ${{ format('{0} · Check compatible phone release', needs.resolve.outputs.trigger) }}
@@ -1204,11 +1216,13 @@ jobs:
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with: *release-tooling
 
+      # No Actions cache for Go on the Mac mini: restoring it took about 3 minutes and saving it
+      # about 4 more at the job's end, ahead of the upload (mac-installer.yml does the same).
       - name: Set up Go for built-in Tailscale helper
         uses: actions/setup-go@0aaccfd150d50ccaeb58ebd88d36e91967a5f35b
         with:
           go-version-file: tailscale-helper/go.mod
-          cache-dependency-path: tailscale-helper/go.sum
+          cache: false
 
       - name: Build built-in Tailscale helper
         run: node scripts/build-tailscale.ts
@@ -1768,18 +1782,30 @@ jobs:
         job:
           - verify-lane-linux-checks
           - verify-lane-mac
-          - verify-lane-parallel
+          - verify-lane-mac-unit
           - verify-lane-parallel-1
           - verify-lane-parallel-2
           - verify-lane-parallel-3
           - verify-lane-parallel-4
+          - verify-lane-parallel-5
+          - verify-lane-parallel-6
+          - verify-lane-parallel-7
           - verify-lane-desktop-1
           - verify-lane-desktop-2
+          - verify-lane-desktop-3
+          - verify-lane-desktop-4
+          - verify-lane-desktop-5
+          - verify-lane-desktop-6
+          - verify-lane-desktop-7
+          - verify-lane-desktop-8
+          - verify-lane-desktop-9
+          - verify-lane-desktop-10
           - verify-tests-Unit tests-1
           - verify-tests-Unit tests-2
           - verify-tests-Unit tests-3
           - verify-tests-Integration tests-1
           - verify-tests-Integration tests-2
+          - verify-tests-Integration tests-3
           - verify-tests-Environment checks-1
           - verify-tests-Environment checks-2
           - verify-tests-Browser tests-1
@@ -1795,6 +1821,10 @@ jobs:
           - journeys-full-source-desktop-4
           - journeys-full-source-desktop-5
           - journeys-full-source-desktop-6
+          - journeys-full-source-desktop-7
+          - journeys-full-source-desktop-8
+          - journeys-full-source-desktop-9
+          - journeys-full-source-desktop-10
           - sign
           - linux-packages-build
           - linux-packages-build-arm64
@@ -1818,6 +1848,7 @@ jobs:
           - linux-packages-check-arm64-nix-ubuntu-24.04-arm
           - windows-build
           - windows-check
+          - windows-check-card-overlay-windows
           - mac-installer-build
           - zip
           - mac-update

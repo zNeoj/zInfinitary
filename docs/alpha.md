@@ -313,7 +313,7 @@ The switch lists `alpha` and `stable`; releases of either channel also update th
   Every alpha needs every Playwright journey passed on its exact files, on Linux in shards (`docs/testing.md`, "The Linux source desktop") and on the Mac, since main runs none of the old journey set (INF-2480, the captain: "old set at the release check only, from the first piece on").
   An automatic alpha whose files a green swept batch checked with every journey reuses that run and runs no lane itself (the captain on INF-2508: "Keep every journey in the batch, and let an alpha reuse them"; `docs/testing.md`, "The swept batch").
   Any other automatic alpha calls `verify.yml` with `part: journeys` for them, and reuses the rest of the completed rolling-main run's full check without running it again: its Linux checks, the `linux-checks` lane's typecheck, lint, adherence lint and build and every Linux test group's unit, integration, probe and browser tests, and its Mac lanes' macOS unit tests, tests tagged `MAC_ONLY_TAG`, installed Claude client check, replay gate, and development package with its signature, data-folder and bundled-git checks.
-  Since INF-2779 the full check's Mac work is native tests, replay and package; parallel journeys; and, since INF-6249, desktop journeys in two groups (`docs/testing.md`, "E2E scheduling and launch diagnostics").
+  Since INF-2779 the full check's Mac work is native tests, replay and package, in two jobs since INF-10880 (the Mac's unit files, and the replay gate and package); parallel journeys; and, since INF-6249, desktop journeys in two groups (`docs/testing.md`, "E2E scheduling and launch diagnostics").
   The journeys part runs only the two journey jobs, each with only the install, the build, the recorder and the suite.
   The release also runs the update check (`mac-update.yml`, "The update check" below) on Apple silicon: the real update from the signing job's zip, once every check passed, before publication.
   There is no Linux-only bypass.
@@ -641,6 +641,11 @@ A phone build keeps changing things on a release when the release's view floor r
   The phone job asks Apple which phone build is live in the App Store and waits for one that keeps changing things on the stable.
   Until Apple shows that a version of Infinitary was ever released in the App Store, a stable waits for no phone.
   Once one was, a stable always waits for such a build, also while a withdrawn version leaves none live.
+- **Android.**
+  The same job waits for the Android app too, from `android-release.yml`'s runs alone, so the release holds no Play credential (`docs/android.md`, "Releases on Google Play").
+  An alpha waits for such a build that an upload run's internal track job confirmed, once any Android build ever reached the internal track; until then it waits for no Android build.
+  A stable waits for the build of the newest passed move to production, once any build was ever moved there; Play reviews a build after the move, so it may still be in review.
+  After a major that broke views, the release crewmate dispatches `android-release.yml` from main beside `ios-release.yml`, and dispatches the alpha once both builds are confirmed.
 
 The Linux packages and the desktop checks wait for the phone job too, so a failed phone job spends no hosted machine minutes on packages that can never publish (INF-3059).
 Only an answer about the phone builds fails the phone job: a server error (HTTP 5xx, 408 or 429) or a lost connection from GitHub says nothing about them, so each read waits it out, 30 seconds apart, for up to 30 minutes, naming each wait in the job's log, as the keyless downloads do (INF-4061: an alpha failed on one 502 while a build that fit was on TestFlight).

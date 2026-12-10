@@ -17,11 +17,13 @@ import { useShellStore } from "../app/store";
 import { Button, Input, KeyCap, Switch } from "../design";
 import { thisDesktop } from "../design/core/desktop";
 import { isView } from "../devices/viewWords";
+import { ClaudePolicySection } from "./ClaudePolicySection";
 import { purgedTasksText, YOUR_PANELS_WORDS } from "./generalWords";
 import { HomeUpdateRow } from "./HomeUpdateRow";
 import { KeptFilesRow } from "./KeptFilesRow";
 import { LocalSeatSection } from "./LocalSeatSection";
 import { OffPanelList } from "./OffPanelList";
+import { OrganizationSection } from "./OrganizationSection";
 import { ResetRow } from "./ResetRow";
 import { SharingSection } from "./SharingSection";
 import { ROW_GAP, SECTION_GAP, SectionLabel, SettingRow } from "./settingRows";
@@ -686,6 +688,8 @@ export function GeneralTab() {
         {/* On a computer that controls another's first mate, the row resets both (docs/reset.md). */}
         {!remote ? <ResetRow /> : thisMac.homeResets && <ResetRow home={thisMac.name} />}
       </div>
+      <OrganizationSection />
+      <ClaudePolicySection />
       <SharingSection />
       {/* In Secrets wherever this window offers it (WebsiteSignInsSection.tsx). */}
       {!signInsInSecrets && <WebsiteSignInsSection />}

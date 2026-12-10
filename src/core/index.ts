@@ -238,6 +238,9 @@ export async function startCore(given: HostCapabilities, options: CoreOptions = 
     events,
     dispatch,
     dispose: () => {
+      // A quit is asked for here: whatever this stop cuts is a quit's cut,
+      // even when the shell's limit ends the process before it finishes.
+      services.runNote.end();
       cancelDeferredIndexes();
       // The health log dates the quit and the sign-in on file first, so a
       // sign-in that dies while the app is closed is bracketed (docs/forge.md).
@@ -256,7 +259,7 @@ export async function startCore(given: HostCapabilities, options: CoreOptions = 
       const placedCopies = services.placed.stopCopies();
       // Every task browser goes with the app, its site data with it, and
       // the task channel with its keys.
-      services.browsers?.closeAll();
+      (services.browserData ?? services.browsers)?.closeAll();
       services.taskCommands?.close();
       // Every MCP server program the app started stops with it.
       void services.integrations.dispose();

@@ -89,6 +89,32 @@ describe("crew tools", () => {
     );
   });
 
+  // #401 and INF-10746: an answer kind without read-only started as a change told to open a pull
+  // request, so the tool refuses the contradiction and spawns nothing.
+  it("refuses an answer kind without the read-only constraint, and spawns one that has it", async () => {
+    const { delegate, byName } = toolset();
+    const ask = {
+      title: "Check API request validation",
+      goal: "Find where the API's request validation lets the reported input through.",
+      user_words: "find out why the API accepts it",
+      shape: { kind: "research" },
+    };
+    const refused = await byName.get("spawn_crewmate")?.execute("t1", ask);
+    expect(refused?.content[0]?.text).toContain(
+      "kind research is an answer, but no read-only constraint says so",
+    );
+    expect(delegate.commission).not.toHaveBeenCalled();
+    await byName
+      .get("spawn_crewmate")
+      ?.execute("t2", { ...ask, constraints: [{ kind: "read-only" }] });
+    expect(delegate.commission).toHaveBeenCalledTimes(1);
+    // Work in the project's folder is an operation, which ships nothing either.
+    await byName
+      .get("spawn_crewmate")
+      ?.execute("t3", { ...ask, shape: { kind: "research", in_folder: true } });
+    expect(delegate.commission).toHaveBeenCalledTimes(2);
+  });
+
   it("carries a declared skip reason into the commission without judging it", async () => {
     const { delegate, byName } = toolset();
     await byName.get("spawn_crewmate")?.execute("t1", {
@@ -102,6 +128,32 @@ describe("crew tools", () => {
       intent: { goal: "The label says Close", userWords: "rename the label" },
       shape: { skipped_plan_because: "One label; no rule changes; inspect the screen" },
     });
+  });
+
+  // Part 2 of the working-branch plan, review INF-10247 F8: spawn_crewmate keeps
+  // only the branch its checker kept, and refuses into when none is wired.
+  it("spawns into the branch the checker kept, and refuses into with no checker", async () => {
+    const checked = toolset({ checkInto: async () => ({ into: "hotfix" }) });
+    await checked.byName.get("spawn_crewmate")?.execute("into1", {
+      title: "Patch the export",
+      goal: "The export reads right",
+      user_words: "patch it on hotfix",
+      into: " hotfix ",
+    });
+    expect(checked.delegate.commission).toHaveBeenCalledWith(
+      expect.objectContaining({ shape: { into: "hotfix" } }),
+    );
+    const { delegate, byName } = toolset();
+    const refused = await byName.get("spawn_crewmate")?.execute("into2", {
+      title: "Patch the export",
+      goal: "The export reads right",
+      user_words: "patch it on hotfix",
+      into: "hotfix",
+    });
+    expect(refused?.content[0]?.text).toBe(
+      "Nothing was spawned. into cannot be checked here. Leave into out.",
+    );
+    expect(delegate.commission).not.toHaveBeenCalled();
   });
 
   // Intent: INF-1177 piece 2, declared facts replace a lesson-only spawn path.
@@ -861,9 +913,9 @@ describe("spawn_crewmate's groups (contract v4.12, primitives P7)", () => {
     return tools.find((tool) => tool.name === "spawn_crewmate")?.parameters as Schema;
   };
 
-  it("serves seventeen top-level parameters, the two groups one level deep", () => {
+  it("serves nineteen top-level parameters, the two groups one level deep", () => {
     const properties = spawnSchema().properties ?? {};
-    expect(Object.keys(properties)).toHaveLength(17);
+    expect(Object.keys(properties)).toHaveLength(19);
     expect(Object.keys(properties.shape?.properties ?? {})).toEqual([
       "ongoing",
       "intelligence",

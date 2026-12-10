@@ -34,7 +34,7 @@ import { type FactDotState, factDotSvg } from "@shared/factDot";
 import { changePageUrl } from "@shared/forgeKinds";
 import { overrideCellWords, overrideWords, standingOverride } from "@shared/holds";
 import { formatList } from "@shared/i18n/format";
-import { type Said, said, saidMark, saidPart, saidWords } from "@shared/i18n/said";
+import { englishOf, type Said, said, saidMark, saidPart, saidWords } from "@shared/i18n/said";
 import { HELD_LINE, heldMerges, mergeActionsOf } from "@shared/mergeHeld";
 import {
   type ProjectFileChange,
@@ -65,11 +65,13 @@ import {
   RUN_WATCH_WORDS,
   reviewSameFilesWords,
 } from "@shared/vocabulary";
+import { goesIntoOwnBranch } from "@shared/workingBranch";
 import { changeLineBatchBases } from "../batches/line";
 import { recordSections } from "../forge/recordSections";
 import type { EmittedCardInput } from "../session/tools";
 import { currentChange, currentReceipt, mergingClose } from "../storage/changeProjection";
 import type { RunWatch, TaskDelivery, TaskRecord } from "../storage/taskRecords";
+import { crewFilingStateOf } from "../tasks/queueWait";
 import { TaskService } from "../tasks/taskService";
 import { escapeCardText } from "./cardText";
 import { checkVerdicts } from "./checkVerdicts";
@@ -305,13 +307,24 @@ export function emittedSettleFacts(
   return next;
 }
 
-type FollowupState = "hold" | "after" | "working" | "queued" | "backlog";
+type FollowupState = "hold" | "after" | "deferred" | "working" | "queued" | "backlog";
 /**
- * Row order on a settle card, and each state's word and hover sentence. The
+ * Row order on a settle card, and each state's word and hover sentence,
+ * except `deferred`, whose words are catalog messages (`followupNotice`). The
  * last three are the Tasks panel's own group words (src/shared/nowPanel.ts).
  */
-const FOLLOWUP_STATES: FollowupState[] = ["hold", "after", "working", "queued", "backlog"];
-export const FOLLOWUP_WORDS: Record<FollowupState, { word: string; sentence: string }> = {
+const FOLLOWUP_STATES: FollowupState[] = [
+  "hold",
+  "after",
+  "deferred",
+  "working",
+  "queued",
+  "backlog",
+];
+const FOLLOWUP_WORDS: Record<
+  Exclude<FollowupState, "deferred">,
+  { word: string; sentence: string }
+> = {
   hold: {
     word: "must close first",
     sentence:
@@ -705,6 +718,10 @@ export class SettleFacts {
         `<span data-fact="${fact}"${title ? ` title="${escapeCardText(title)}"` : ""}><span class="${SETTLE_FACT_VALUE_CLASS}">${value}</span>${after}</span>`,
       );
     ref("project", repo ? escapeCardText(repo.name) : DEFAULT_WORKSPACE_WORD);
+    // A change going into a branch other than the project's own names it
+    // (docs/forge.md, "A task's own branch").
+    const into = goesIntoOwnBranch(record, repo) ? record.shape?.into?.trim() : undefined;
+    if (into) ref("into", saidMark(said("settleIntoBranch", { branch: into })));
     // The change by the forge's own label (`#N`, or the sent-up branch) and
     // its page where the host has one - never parsed back out of a link.
     const changeLabel =
@@ -734,12 +751,20 @@ export class SettleFacts {
     // git by the host, beside the change it measures: the signed counts in
     // the open, the words on rest. Shown only while it was read at the
     // version on offer; an unread change shows nothing, never a zero.
+    // Files the project marks generated are counted apart and named after
+    // the written lines, so a regenerated table neither swells the count nor
+    // hides.
     const lines = factsDelivery?.changeLines;
     if (lines && (offered === undefined || lines.head === offered)) {
+      const made = lines.generated;
       ref(
         "lines",
-        changeLinesShortWords(lines.added, lines.deleted),
-        changeLinesWords(lines.added, lines.deleted),
+        made
+          ? `${changeLinesShortWords(lines.added, lines.deleted)} · ${saidMark(said("settleLinesGenerated", { lines: changeLinesShortWords(made.added, made.deleted) }))}`
+          : changeLinesShortWords(lines.added, lines.deleted),
+        made
+          ? `${changeLinesWords(lines.added, lines.deleted)} · ${englishOf(said("settleLinesGeneratedRest", { lines: changeLinesWords(made.added, made.deleted) }))}`
+          : changeLinesWords(lines.added, lines.deleted),
       );
     }
     // What merging changes in the repository's own rules (docs/project-files.md,
@@ -900,7 +925,14 @@ export class SettleFacts {
       if (!head || (record.delivery?.headSha && record.delivery.headSha !== head)) return;
       const reading = record.deviceId
         ? remote?.changeLines
-        : await workspace.changeLines(record.repoDir, head, builtOn?.head, undefined, batchBases);
+        : await workspace.changeLines(
+            record.repoDir,
+            head,
+            builtOn?.head,
+            // A task's own branch is counted from, as its review reads it.
+            await workspace.taskReviewBase(record.repoDir, record.id, false),
+            batchBases,
+          );
       if (!reading) return;
       const current = this.options.tasks.get(record.id);
       // A read crossing the connection may finish after the offered version or placement moved.
@@ -916,6 +948,8 @@ export class SettleFacts {
         kept.base === reading.base &&
         kept.added === reading.added &&
         kept.deleted === reading.deleted &&
+        kept.generated?.added === reading.generated?.added &&
+        kept.generated?.deleted === reading.generated?.deleted &&
         JSON.stringify(kept.projectFiles ?? []) === JSON.stringify(reading.projectFiles ?? []) &&
         JSON.stringify(kept.projectSettings ?? []) === JSON.stringify(reading.projectSettings ?? [])
       )
@@ -948,9 +982,11 @@ export class SettleFacts {
    * when there are none. The word comes from the record's links and status,
    * never the title: this merge waits on it until it closes (any wait on it,
    * as the close gate reads it: a wait the captain's words passed holds
-   * nothing, so it reads free), it waits for this merge, a crewmate is on
-   * it, or it is queued or in the backlog by its start policy. Each row's
-   * `title` attribute is the full sentence.
+   * nothing, so it reads free), it waits for this merge and then starts or,
+   * on request, then waits for your Start, a crewmate is on it, or it is
+   * queued or in the backlog by its start policy. Each row's `title`
+   * attribute is the full sentence, with a crew filing's standing with the
+   * first mate after it.
    */
   followupNotice(taskId: string): string | undefined {
     const holding = new Set(
@@ -961,10 +997,14 @@ export class SettleFacts {
       .discoveredFrom(taskId)
       .filter((followUp) => !TaskService.isClosed(followUp))
       .map((followUp) => {
+        // The start policy before the after state (INF-1283): a merge only
+        // frees an on-request follow-up for your Start, never starts it.
         const state = holding.has(followUp.id)
           ? "hold"
           : waiting.has(followUp.id)
-            ? "after"
+            ? followUp.status === "open" && followUp.startPolicy === "on-request"
+              ? "deferred"
+              : "after"
             : followUp.status === "active"
               ? "working"
               : followUp.startPolicy === "on-request"
@@ -980,12 +1020,43 @@ export class SettleFacts {
     if (rows.length === 0) return undefined;
     const html = rows
       .map(({ followUp, state }) => {
-        const { word, sentence } = FOLLOWUP_WORDS[state];
-        const mark = state === "hold" ? statusDot("warn") : "";
-        return `<div class="inf-followup" data-followup="${state}" title="${escapeCardText(sentence)}"><span class="inf-followup-key">${escapeCardText(followUp.key || followUp.id)}</span><span class="inf-followup-title">${escapeCardText(followUp.title)}</span><span class="inf-followup-word">${mark}${word}</span></div>`;
+        // A row's title is English like the rest of its sentences; its word
+        // is a fact the window words in its own language (`saidMark`).
+        const words =
+          state === "deferred"
+            ? {
+                word: saidMark(said("settleFollowupDeferred"), "span", 'class="inf-followup-word"'),
+                sentence: englishOf(said("settleFollowupDeferredSentence")),
+              }
+            : {
+                word: `<span class="inf-followup-word">${state === "hold" ? statusDot("warn") : ""}${FOLLOWUP_WORDS[state].word}</span>`,
+                sentence: FOLLOWUP_WORDS[state].sentence,
+              };
+        const sentence = [words.sentence, this.filingSentence(followUp)].filter(Boolean).join(" ");
+        return `<div class="inf-followup" data-followup="${state}" title="${escapeCardText(sentence)}"><span class="inf-followup-key">${escapeCardText(followUp.key || followUp.id)}</span><span class="inf-followup-title">${escapeCardText(followUp.title)}</span>${words.word}</div>`;
       })
       .join("");
     return `<div class="inf-followups" data-followups><div class="inf-followups-k">Filed while working on this</div>${html}</div>`;
+  }
+
+  /**
+   * Where a crew filing stands with the first mate, as its Backlog wait
+   * reads it (`crewFilingStateOf`): its verdict, or that it has none yet.
+   * Undefined for a row with no filing state, such as work a crewmate is on.
+   */
+  private filingSentence(followUp: TaskRecord): string | undefined {
+    const { tasks } = this.options;
+    const filing = crewFilingStateOf(
+      followUp,
+      tasks.crewFilingOrigin(followUp.id) !== undefined,
+      () => tasks.starts.stoppedByCaptain(followUp),
+    );
+    if (filing === "unread") return `${englishOf(said("taskQueueWaitFilingUnread"))}.`;
+    if (filing === "yours")
+      return englishOf(
+        said("settleFollowupFilingVerdict", { verdict: followUp.verdict?.trim() ?? "" }),
+      );
+    return undefined;
   }
 }
 

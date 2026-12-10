@@ -9,7 +9,7 @@ source:
   "#more-than-one-claude-subscription":
     "4d8701f23ec98b6f"
   "#your-google-ai-plan-through-antigravity":
-    "552d473a0cd328bf"
+    "28abd3412a9a3a92"
   "#read-your-plans-allowance":
     "1ec09ec4907e7315"
   "#claude-code-access-through-a-hub":
@@ -34,12 +34,16 @@ source:
     "84555c2cd7666ab4"
   "#a-custom-apis-allowance":
     "cb66cde74bd78cbc"
+  "#a-spending-budget":
+    "36b179f2be217c30"
   "#connections-from-a-file":
     "db93c0184ee2b71b"
   "#on-your-other-computers":
     "4687a2d45ad0cb59"
   "#usage":
     "b5ee4ecde9b11381"
+  "#web-search":
+    "394c8fbe864b2016"
   "#long-conversations":
     "929a6d93f00adcc5"
 title: 訂閱方案與額度
@@ -107,11 +111,15 @@ Anthropic 的條款不允許共用登入，其方案限額也以一般的個人�
 
 ## 透過 Antigravity 使用 Google AI 方案 {#your-google-ai-plan-through-antigravity}
 
-如果你的電腦上安裝了 Google 的 Antigravity，**新增帳號** 也會提供 **Antigravity**，讓你的船員使用你 Google AI 方案裡的 Gemini 模型工作。
+如果你的電腦上安裝了 Google 的 Antigravity CLI（`agy`），**新增帳號** 也會提供 **Antigravity**，讓你的船員使用你 Google AI 方案裡的 Gemini 模型工作。
+Infinitary 執行的是 Antigravity CLI，Google 將它與 Antigravity 應用程式和 IDE 分開安裝。
+沒有它時，**Antigravity** 按鈕會顯示為灰色並標示 **請先安裝 Antigravity CLI**，旁邊的 **安裝 Antigravity CLI** 連結會開啟 [Google 的安裝頁面](https://antigravity.google/docs/getting-started/?tab=cli)。
+在裝有 Antigravity 應用程式或 IDE 但沒有 Antigravity CLI 的 Mac 上，將指標停在按鈕上即可看到這項說明。
 
 配對的工作電腦也可以使用自己安裝的 Antigravity 和自己的 Google 登入。
 更新兩台電腦後，在該電腦的新增帳號選項中選擇 **Antigravity**。
 在主電腦上開啟 Google 連結並將代碼貼回設定，即可在工作電腦上將該帳號登入到它自己的資料夾。
+要切換工作電腦的 Google 帳號，請在它的帳號選單中選擇 **使用其他 Google 帳號登入**；這會登入到該帳號自己的資料夾，該電腦終端機中的 Antigravity 維持不變。
 你的大副也可以用它工作：在 **大副的模型** 裡選一個 Gemini 模型。
 大副在 Antigravity 上執行時，不會自己讀取 Gmail、日曆或其他 Google 內容，因為 Antigravity 會保留自己的一份對話副本，**刪除 Google 內容** 無法觸及；你的船員仍然可以讀取。
 登入之前，Infinitary 會顯示 Google 條款的內容：條款允許其他應用程式不加修改地執行 Antigravity；如果 Google 認定某種用法違反條款，可以暫停你的 Antigravity 存取權，你可以提出申訴。
@@ -300,6 +308,20 @@ Infinitary 會列出檔案中的每個 CA 憑證，並說明它排除的每個�
 當伺服器因請求過多而拒絕工作時，Infinitary 會立即執行讀取器；若讀到額度為 0%，就會暫停該連線，直到這份額度重設。
 沒有讀取器時，連線的額度仍為未知。
 
+### 支出預算 {#a-spending-budget}
+
+OpenRouter、Amazon Bedrock 以及沒有額度讀取器的自訂 API 可以改為設定支出預算：每天、每週或每月的美元金額。
+可以在帳號的選單中選擇 **支出預算**，在自訂 API 的 **預算** 按鈕或 **編輯** 中設定，或在指令搜尋中使用 **設定支出預算**。
+以這台電腦的時間計，一天從午夜開始，一週從週一開始，一個月從 1 日開始。
+Infinitary 會依各模型的價格計算該帳號在這段期間內的支出，無論在你的哪台電腦上，你的船員會像權衡訂閱方案的額度一樣權衡這個帳號。
+當支出慢於到週期結束為止的平均節奏時，船員會更多地使用這個帳號；一旦超前，船員會先使用其他帳號。
+預算用完後，帳號會暫停，直到下一天、下一週或下一個月開始。
+如果有兩個或更多 OpenRouter 或 Amazon Bedrock 帳號，請為每個帳號都設定預算：在每個帳號都有預算之前，它們都按沒有預算時的方式衡量。
+自訂 API 需要先為每個模型填寫價格或 **免費**，而模型全是 **免費** 的自訂 API 沒有可計算的內容。
+當有回覆沒有價格或 token 數時，該列會說明金額至少是顯示的數值；還沒有附價格的回覆時，這個帳號會像沒有預算一樣被權衡。
+設定了額度讀取器時，額度讀取器優先於預算。
+**Why this model** 和額度用盡的卡片會說明這個預算。
+
 ### 來自檔案的連線 {#connections-from-a-file}
 
 如果你已經把連線存在一個採用 Pi 的 `models.json` 格式的檔案裡，Infinitary 可以從這個檔案讀取它們。
@@ -348,6 +370,22 @@ Wrapped 會記住你的選擇，供下次使用。
 
 在 **智慧等級** 底下，**任務花費超過此金額前先問過你** 可以設定一個金額。
 超過這個金額的任務，會在一個安全的時間點停下來，先用卡片問過你，才會再花用。
+
+## 網頁搜尋 {#web-search}
+
+在 **智慧等級** 底下，**模型** 之後的 **網頁搜尋** 列出你的船員可以用來搜尋網頁的來源，每個都有一個開關。
+
+- **Codex** 用你的 Codex 方案搜尋，計入其額度；你的船員的搜尋詞會傳送給 OpenAI。連接 Codex 訂閱時才會顯示。
+- **Claude** 用你的 Claude 方案搜尋，計入其額度；搜尋詞會傳送給 Anthropic。連接 Claude 訂閱時才會顯示。
+- **Exa Free** 是 Exa 的免費公開搜尋，無需帳號；Exa 可能保留它收到的搜尋詞。它一律排在最後。
+
+每個來源一開始都是允許的。
+船員在自己方案的搜尋被允許時用它搜尋，否則用清單中第一個允許的來源。
+在你另一台電腦上工作的船員會從那台電腦搜尋，使用那裡連接的訂閱，並跳過那台電腦沒有的方案。
+只會傳送它搜尋的詞，絕不會傳送你的專案。
+Exa Free 忙碌時，船員會得知它暫時受限，然後稍後再試，或使用它已經知道的網址。
+關閉所有來源，你的船員就沒有搜尋工具。
+按 Tab 可以到達每個開關，按空白鍵開啟或關閉它。
 
 ## 長對話 {#long-conversations}
 

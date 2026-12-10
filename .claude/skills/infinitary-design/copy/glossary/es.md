@@ -34,8 +34,10 @@ A count in a message without a plural form sits after a colon ("nuevos: 3", "eli
 | built in place, builds in place | construido en el lugar, construye en el lugar | Delivery with no working copy and no pull request. |
 | Calendar, Drive, Docs, Sheets (Google's products) | Calendar, Drive, Documentos, Hojas de cálculo | Google's own Spanish names; Gmail stays Gmail. |
 | call (one request an integration action sends) | llamada | "{place} detuvo la llamada". |
+| Can run your first mate, Runs your first mate (a computer's switches) | Puede ejecutar a tu primer oficial; Ejecuta a tu primer oficial | Same verb as the runner's fixed reason. |
 | captain | capitán | The usual word a crew uses for a ship's captain; masculine default form, see the register lines above; lowercase in the middle of a sentence, also as a form of address. |
 | card | tarjeta | Feminine: "Revisada", "Escrita". |
+| Chat (card button) | Conversar | A verb, as buttons are; pages name it as the button shows, never "Chat". |
 | claim (a recorded relationship) | afirmación | "Afirmación registrada". |
 | clipboard | portapapeles | Where Copy value puts a secret's value. |
 | clone | clonar | "clonado", never "copiado". |
@@ -132,6 +134,7 @@ A count in a message without a plural form sits after a colon ("nuevos: 3", "eli
 | Premium / Hard / Normal / Simple (a task's level), Difficulty | Premium / Difícil / Normal / Simple, Dificultad | How hard the task is, never a reasoning word. |
 | preset (keyboard) | preajuste | |
 | press (a button or key) | presionar | Chosen over "pulsar" as the more widely shared word; "pulsa Z" kept in one tight hint. |
+| priority: urgent / high / normal / low (a task's) | Urgente / Alta / Normal / Baja | The record's Priority cell and the priority mark's label; normal is never shown. |
 | project | proyecto | |
 | prompt (an automation's) | indicación | What the first mate is told on a schedule, as in "Indicación de la tarea"; never "prompt". |
 | provider | proveedor | |
@@ -170,6 +173,7 @@ A count in a message without a plural form sits after a colon ("nuevos: 3", "eli
 | session, transcript (never said) | conversación, notas | |
 | Settings | Configuración | The app's settings window and menu item; a project's own settings are "los ajustes de este proyecto". |
 | sign-in / sign in | inicio de sesión / iniciar sesión | "tu inicio de sesión", "vuelve a iniciar sesión". |
+| spending budget (a pay-per-use account's own amount per day, week or month) | presupuesto de gasto | "Presupuesto" alone on the button, the row and the task's facts; the crew "reparte su trabajo" (paces) according to it. |
 | standing reply (your words kept on a task, which pass its holds) | respuesta vigente | Feminine. |
 | start | iniciar, empezar | "Iniciada" for a task; "empezar" for the person beginning something. |
 | starter | sugerencia | The welcome's buttons that begin a sentence: "presiona una sugerencia de abajo". |
@@ -197,6 +201,7 @@ A count in a message without a plural form sits after a colon ("nuevos: 3", "eli
 | Use this client for an AI-powered agent (Google Cloud's checkbox) | «Use this client for an AI-powered agent» | Google's console shows its own translation, which the app cannot check, so the label stays English in quotes. |
 | user (another user account on this computer) | usuario | "as {user}" is "como {user}"; "Se ejecuta como {user}" for running as that user. |
 | waiting on others (sub-line under Working) | esperando a otros | |
+| web search (Settings > Intelligence list) | búsqueda web | Exa Free keeps its own name. |
 | where the project lives | donde se aloja el proyecto | |
 | window wash | velo de la ventana | The theme color laid over the blurred background. |
 | working copy | copia de trabajo | |

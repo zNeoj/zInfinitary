@@ -24,22 +24,38 @@ export type HeavyRunPlace = {
 export type HeavyRunKind = "phone" | "journeys" | "check-changed" | "unit-repeats" | "vitest";
 export type CheckChangedScope = "none" | "typecheck" | "full";
 
-/** INF-9271 captain choice (`run_size = up-to-four`): local repo checks and Vitest runs ask at most 4 processors. */
+/** INF-9271 captain choice (`run_size = up-to-four`): local repo checks ask at most 4 processors. */
 export const LOCAL_RUN_MAX_PROCESSORS = 4;
+
+/** INF-10863 captain choice (`vitest-two`): a busy shared load line starts 2-processor asks far sooner than 4. */
+export const VITEST_RUN_MAX_PROCESSORS = 2;
 
 /** Measured on the 14-core Mac mini: a 1-file Vitest run took 1.04 avg processors and 1.76 GiB RSS. */
 const VITEST_WORKER_MIB = 1024;
 const VITEST_RUNNER_MIB = 1024;
 
 /**
+ * The most files a full `check:changed` lints and still asks the small place.
+ * Lint time barely grows with the files (the adherence lint took 1.5 s on 1
+ * renderer file and 2.2 s on 150 on the Mac mini; Biome 1.0 s on 200), so the
+ * bound keeps the large place for wide changes, whose incremental typecheck
+ * re-checks more. 40 holds about three changes in four on main (INF-10790).
+ */
+export const FEW_LINT_FILES = 40;
+
+/**
  * Needs for `scripts/check-changed.ts` after choosing its scope (INF-9271 part 1):
  * - `none`: nothing runs, asks nothing.
  * - `typecheck`: warm incremental `tsrs -b` (measured 0.71 s at 1.38 avg processors on the Mac mini), 1 lane.
- * - `full`: 2 lanes within 4 processors (measured 30.75 s at 2.86 avg processors on the Mac mini, 19.6 s at 3.8 on the MacBook Pro), 2 GiB per lane.
+ * - `full` linting at most `FEW_LINT_FILES` files: 1 lane in 2 processors (INF-10790). Four idle
+ *   processors were rarely free beside the runs a batch merge starts, so such a check waited a
+ *   median 3.9 minutes in the Mac mini's line for a run of under a minute.
+ * - `full` linting more: 2 lanes within 4 processors (measured 30.75 s at 2.86 avg processors on
+ *   the Mac mini, 19.6 s at 3.8 on the MacBook Pro), 2 GiB per lane.
  */
-export function checkChangedNeeds(scope: CheckChangedScope): HeavyRunNeeds | undefined {
+export function checkChangedNeeds(scope: CheckChangedScope, lintFiles: number): HeavyRunNeeds | undefined {
   if (scope === "none") return undefined;
-  if (scope === "typecheck") return { processors: 2, memoryMib: 2048 };
+  if (scope === "typecheck" || lintFiles <= FEW_LINT_FILES) return { processors: 2, memoryMib: 2048 };
   return { processors: LOCAL_RUN_MAX_PROCESSORS, memoryMib: 4096 };
 }
 
@@ -50,7 +66,7 @@ export function checkChangedLanes(needs: HeavyRunNeeds): number {
 
 /**
  * Worker count and load-line needs for a local Vitest or `unit-repeats --run` run,
- * bounded to the file count, any caller limit, and `LOCAL_RUN_MAX_PROCESSORS` (INF-9271 part 1).
+ * bounded to the file count, any caller limit, and `VITEST_RUN_MAX_PROCESSORS`.
  */
 export function vitestRunNeeds(
   files: number,
@@ -58,8 +74,8 @@ export function vitestRunNeeds(
 ): { workers: number; needs: HeavyRunNeeds } {
   const limit =
     maxWorkers !== undefined && maxWorkers > 0
-      ? Math.min(maxWorkers, LOCAL_RUN_MAX_PROCESSORS)
-      : LOCAL_RUN_MAX_PROCESSORS;
+      ? Math.min(maxWorkers, VITEST_RUN_MAX_PROCESSORS)
+      : VITEST_RUN_MAX_PROCESSORS;
   const workers = Math.max(1, Math.min(Math.max(1, files), limit));
   return {
     workers,
@@ -110,8 +126,8 @@ export const HEAVY_RUN_NEEDS: Record<HeavyRunKind, HeavyRunNeeds> = {
   phone: phoneRunNeeds(1),
   journeys: journeyRunNeeds(LOCAL_JOURNEY_WORKERS),
   "check-changed": { processors: LOCAL_RUN_MAX_PROCESSORS, memoryMib: 4096 },
-  "unit-repeats": vitestRunNeeds(LOCAL_RUN_MAX_PROCESSORS).needs,
-  vitest: vitestRunNeeds(LOCAL_RUN_MAX_PROCESSORS).needs,
+  "unit-repeats": vitestRunNeeds(VITEST_RUN_MAX_PROCESSORS).needs,
+  vitest: vitestRunNeeds(VITEST_RUN_MAX_PROCESSORS).needs,
 };
 
 /** How a person starts each run that takes its own place, for the line it prints when it finds itself wrapped. */
@@ -215,6 +231,9 @@ function takeLine(
   // The command prints where the run stands in line on its error output.
   let told = "";
   createInterface({ input: child.stderr }).on("line", (line) => {
+    // The held group runs only the place-keeping program, never the run's own
+    // work, so the peak its end line names is not this run's.
+    if (line.startsWith("peak memory ")) return;
     told += `${line}\n`;
     log(line);
   });

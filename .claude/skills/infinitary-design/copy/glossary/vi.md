@@ -36,13 +36,15 @@ Vietnamese does not inflect nouns for plural, so every plural message gives only
 | brief (a crewmate's) | bản giao việc | |
 | bring up to date | cập nhật | Replaces rebase and conflict; "không thể cập nhật". |
 | browser | trình duyệt | |
+| budget (an account's spending budget) | ngân sách, ngân sách chi tiêu | An amount in US dollars per day, week or month; kept apart from "hạn mức" (a plan's allowance) and "giới hạn chi phí". |
 | builder (the crewmate whose change a review reads) | người xây dựng | The crewmate whose change a review reads; "nhà cung cấp của người xây dựng". |
 | built in place | xây dựng tại chỗ | |
 | Calendar, Drive, Docs, Sheets (Google's products) | Lịch, Drive, Tài liệu, Trang tính | Google's own Vietnamese names; Gmail stays Gmail. |
 | call (one request an integration action sends) | lệnh gọi | "{place} đã dừng lệnh gọi". |
+| Can run your first mate, Runs your first mate (a computer's switches) | Có thể chạy thuyền phó của bạn; Chạy thuyền phó của bạn | Same verb as the runner's fixed reason. |
 | captain | thuyền trưởng | The word a ship's crew uses; lowercase mid-sentence ("Chào mừng đến với Infinitary, thuyền trưởng."). |
 | card | thẻ | |
-| Chat (card button) | Chat | The button is shown in English in every language; pages name it as shown. |
+| Chat (card button) | Trò chuyện | A verb, as buttons are ("nhấn **Trò chuyện**"); pages name it as the button shows. |
 | checksum | mã kiểm tra | "mã kiểm tra SHA-256". |
 | claim (a recorded relationship) | nhận định | "Đã ghi nhận nhận định". |
 | clipboard | bộ nhớ tạm | Where Copy value puts a secret's value. |
@@ -128,6 +130,7 @@ Vietnamese does not inflect nouns for plural, so every plural message gives only
 | Only this time (secrets approval button) | Chỉ lần này | Gives the secret to one run. |
 | out of reach | ngoài tầm với | Never "ngoại tuyến" or "mất kết nối". |
 | Overruled (the Wrapped number) | Đã điều chỉnh | |
+| pace (the crew's work, to a budget) | điều chỉnh nhịp làm việc | "điều chỉnh nhịp làm việc theo số tiền bạn chọn". |
 | panel | bảng | |
 | part (of a task) | phần | "tất cả các phần". |
 | passcode (iOS) | mật mã | As Vietnamese iOS says "Face ID & Mật mã". |
@@ -142,6 +145,7 @@ Vietnamese does not inflect nouns for plural, so every plural message gives only
 | PR #N | PR #N | Kept as is, in mono. |
 | Premium / Hard / Normal / Simple (a task's level), Difficulty | Cao cấp / Khó / Thường / Đơn giản, Độ khó | How hard the task is, never a reasoning word. |
 | preset (keyboard) | bộ phím mẫu | |
+| priority: urgent / high / normal / low (a task's) | Khẩn cấp / Cao / Bình thường / Thấp | The record's Priority cell and the priority mark's label; normal is never shown. |
 | private sites; signed-in sites | trang riêng tư; trang đã đăng nhập | Settings → Secrets and the browser page use the same words. |
 | project | dự án | |
 | prompt (an automation's) | yêu cầu | What the first mate is told on a schedule, as in "Yêu cầu tác vụ". |
@@ -226,6 +230,7 @@ Vietnamese does not inflect nouns for plural, so every plural message gives only
 | Use this client for an AI-powered agent (Google Cloud's checkbox) | “Use this client for an AI-powered agent” | Google's console shows its own translation, which the app cannot check, so the label stays English in quotes. |
 | user (another user account on this computer) | người dùng | "as {user}" is "dưới tên người dùng {user}". |
 | waiting on others (sub-line under Working) | đang chờ người khác | |
+| web search (Settings > Intelligence list) | tìm kiếm trên web | Exa Free keeps its own name. |
 | where the project lives | nơi lưu trữ dự án | |
 | widget (Home Screen) | tiện ích | iOS's own word; Home Screen is "Màn hình chính". |
 | window wash | lớp phủ cửa sổ | The theme color laid over the blurred background. |

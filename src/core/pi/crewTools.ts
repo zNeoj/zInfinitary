@@ -10,7 +10,7 @@ import { Type } from "typebox";
 import type { CiReadingFact } from "../orchestrator/ciFact";
 import type { LaneHold, SteerDelivery } from "../orchestrator/crewRuntime";
 import { crewHoldWays, type HoldRefusal, renderHold } from "../orchestrator/holds";
-import { parseSpawnIntent, type SpawnIntent } from "../orchestrator/intentBrief";
+import { answerKindRefusal, parseSpawnIntent, type SpawnIntent } from "../orchestrator/intentBrief";
 import { boundTool, stringEnum } from "../session/tools";
 import type { CardRefusalReason } from "../storage/taskRecords";
 import type { SettleRefusal } from "../tasks/taskGraph";
@@ -234,6 +234,8 @@ export type CrewDelegate = {
   }>;
   /** The record's id for a task id or key; a ref that names no record comes back as given. */
   taskId?(ref: string): string;
+  /** Checks `into` where the project lives before anything is spawned (`checkTaskInto`). */
+  checkInto?: IntoChecker;
   /**
    * The work started from the captain's reply under a card (`from_card`):
    * the app's line in that card's thread naming the task, answered in words.
@@ -412,7 +414,7 @@ const SHAPE_FIELD_RULES = {
   ongoing:
     "True for work continuing across turns until explicitly finished; routine personal-workspace turns commit without waking the first mate.",
   intelligence:
-    "Intelligence: low, medium or high; premium needs the captain's premium ask. To the captain a level is the task's difficulty: high Hard, medium Normal, low Simple, premium Premium.",
+    "Low, medium or high; premium needs the captain's premium ask. To the captain a level is its difficulty: high Hard, medium Normal, low Simple, premium Premium.",
   kind: "Declare kind: read-only answers use plan/retrieval/research/reproduce; changes use implement/fix/chore. The classifier sorts what you omit; review is host-owned.",
   delivery_ask:
     "Only when the user asked in words for this task to ship as a pull request or stay local. The repository default is unchanged.",
@@ -431,7 +433,7 @@ const SHAPE_FIELD_RULES = {
   runs_on_ask: "As update_task's runs_on.",
   internal_step: INTERNAL_STEP_DESCRIPTION,
   unsafe_data_reader:
-    "True only on a read-only task whose brief reads words strangers can write, such as its project's issues and pull requests. Its crewmate gets no shell or browser and reads only its own project (or with no repo_id an empty folder of its own), the integrations' reads the captain set to Always allow, and public web pages, each new address waiting for the captain's click once it holds something of theirs; every other call it makes waits for the captain's click. It has no folder for files, so it can never open an email's attachment or any other file an integration saves: a brief that needs one is not a reader's.",
+    "True only on a read-only task, given the read-only constraint, whose brief reads words strangers can write, such as its project's issues and pull requests. Its crewmate gets no shell or browser and reads only its own project (or with no repo_id an empty folder of its own), the integrations' reads the captain set to Always allow, and public web pages, each new address waiting for the captain's click once it holds something of theirs; every other call it makes waits for the captain's click. It has no folder for files, so it can never open an email's attachment or any other file an integration saves: a brief that needs one is not a reader's.",
   in_folder: "Operate in the project's folder; ships nothing.",
   skipped_plan_because:
     "For a direct build without a chosen basis, which sequences test parts passed: one nameable place, no changed rule, state or meaning, and a result checkable by looking. The host shows it unjudged.",
@@ -538,6 +540,45 @@ export const BRANCH_PARAM = Type.String({
   description:
     "The task's branch, as the naming runbook says; the app adds a short code. Omit to name it from the title.",
 });
+
+/**
+ * A task's own branch (docs/forge.md, "A task's own branch"): its one home
+ * is this description, which create_task and update_task point to.
+ */
+export const INTO_PARAM = Type.String({
+  description:
+    "The branch this task starts from and its change goes into, when the captain names a branch for this one piece of work; it wins over the project's working branch. It must be a branch where the project lives, never infinitary-batch/ or the task's own branch, and never on the personal workspace. A change going into a branch other than the project's own opens its own pull request and merges alone at the captain's click, even on a batched project. When the captain names a branch for all of a project's work, offer the project's workingBranch instead.",
+});
+
+/** What a tool call's own-branch check answers: the refusal, or the branch it keeps and a note. */
+export type IntoAnswer = { refused: string } | { into?: string; note?: string };
+
+/** The check a tool call runs on `into` before it files, spawns or edits anything. */
+export type IntoChecker = (input: {
+  into: string;
+  /** The project named on the call, when one is. */
+  repoId?: string;
+  /** The parent named on the call, whose project a new task takes when it names none. */
+  parent?: string;
+  /** The task an edit changes. */
+  task?: string;
+  /** The branch name written on the same call. */
+  branch?: string;
+}) => Promise<IntoAnswer>;
+
+/**
+ * Runs the check on a written `into`; undefined when none was written. Where
+ * no checker is wired nothing vouches for the branch, so it is refused rather
+ * than kept as written.
+ */
+export async function checkInto(
+  checker: IntoChecker | undefined,
+  input: Parameters<IntoChecker>[0],
+): Promise<IntoAnswer | undefined> {
+  if (!input.into.trim()) return undefined;
+  // i18n-exempt: a tool answer served to the first mate, not shown to a person
+  return checker ? checker(input) : { refused: "into cannot be checked here. Leave into out." };
+}
 
 export const NOTHING_SPAWNED = "Nothing was spawned.";
 
@@ -691,7 +732,10 @@ export function createCrewTools(delegate: CrewDelegate) {
             "Start from this task’s last commit, held here; for work on another computer, name its pushed version in the brief.",
         }),
       ),
+      // Its rule is said once, in the served sequences guide, as branch_from's (INF-799).
+      merge_from: Type.Optional(Type.Array(Type.String())),
       branch: Type.Optional(BRANCH_PARAM),
+      into: Type.Optional(INTO_PARAM),
       start_after: Type.Optional(
         Type.Object(
           {
@@ -733,6 +777,13 @@ export function createCrewTools(delegate: CrewDelegate) {
         };
         return { text: renderHold(hold) };
       }
+      const into = await checkInto(delegate.checkInto, {
+        into: params.into ?? "",
+        ...(params.repo_id ? { repoId: params.repo_id } : {}),
+        ...(params.parent ? { parent: params.parent } : {}),
+        ...(params.branch ? { branch: params.branch } : {}),
+      });
+      if (into && "refused" in into) return { text: `${NOTHING_SPAWNED} ${into.refused}` };
       const startAfter = startAfterFrom(params.start_after ?? {});
       const { repairs_batch: repairsBatch, ...shapeRest } = shapeParams;
       const shape = shapeAskFrom({
@@ -744,7 +795,9 @@ export function createCrewTools(delegate: CrewDelegate) {
           ? { result_schema: params.result_schema as Record<string, unknown> }
           : {}),
         ...(params.branch_from ? { branch_from: params.branch_from } : {}),
+        ...(params.merge_from?.length ? { merge_from: params.merge_from } : {}),
         ...(params.branch ? { branch: params.branch } : {}),
+        ...(into && "into" in into && into.into ? { into: into.into } : {}),
       });
       const intent = parseSpawnIntent({
         goal: params.goal,
@@ -753,6 +806,12 @@ export function createCrewTools(delegate: CrewDelegate) {
         ...(params.delivery_note !== undefined ? { delivery_note: params.delivery_note } : {}),
         ...(params.personal_ui ? { kind: "personal-ui" } : {}),
       });
+      const contradicts = answerKindRefusal(
+        intent,
+        shapeParams.kind,
+        shapeParams.in_folder === true,
+      );
+      if (contradicts) return { text: `${NOTHING_SPAWNED} ${contradicts}` };
       const { taskId, crewmate, review, key, title } = await delegate.commission({
         title: params.title,
         intent,
@@ -769,7 +828,8 @@ export function createCrewTools(delegate: CrewDelegate) {
       const named = `${key ? `, key ${key}` : ""}${title ? `, titled "${title}"` : ""}`;
       const fromCard = params.from_card?.trim();
       const started = fromCard ? (delegate.startedFrom?.(fromCard, taskId, queued) ?? "") : "";
-      const line = `${started}${repairsBatch ? await batchRepairLine(delegate, taskId) : ""}`;
+      const intoNote = into && "note" in into && into.note ? ` ${into.note}` : "";
+      const line = `${started}${repairsBatch ? await batchRepairLine(delegate, taskId) : ""}${intoNote}`;
       // A named model routes only when it can serve, so which model took
       // the task is told once it runs, never the named one on its own
       // (FI3-444).
@@ -1072,7 +1132,9 @@ function shapeAskFrom(params: {
   skipped_plan_because?: string;
   result_schema?: Record<string, unknown>;
   branch_from?: string;
+  merge_from?: string[];
   branch?: string;
+  into?: string;
 }): WorkShapeAsk | undefined {
   const basis = params.basis?.trim();
   const override = params.override_model_id?.trim();
@@ -1110,7 +1172,9 @@ function shapeAskFrom(params: {
       : {}),
     ...(params.result_schema ? { result_schema: params.result_schema } : {}),
     ...(params.branch_from?.trim() ? { branch_from: params.branch_from.trim() } : {}),
+    ...(params.merge_from?.length ? { merge_from: params.merge_from } : {}),
     ...(params.branch?.trim() ? { branch: params.branch.trim() } : {}),
+    ...(params.into?.trim() ? { into: params.into.trim() } : {}),
   };
   return Object.keys(ask).length > 0 ? ask : undefined;
 }

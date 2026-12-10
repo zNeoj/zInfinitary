@@ -447,7 +447,7 @@ export class GithubGatewayService {
             route,
             parsed,
             () => forge.defaultBranch(),
-            routeWorkingBranches(this.options.repos, route.path),
+            routeWorkingBranches(this.options.repos, route.path, this.options.tasks),
           );
         const response = await this.send(
           calls,
@@ -603,7 +603,7 @@ export class GithubGatewayService {
             route,
             parsed,
             () => forge.defaultBranch(),
-            routeWorkingBranches(this.options.repos, route.path),
+            routeWorkingBranches(this.options.repos, route.path, this.options.tasks),
           );
         }
         this.guardPresentationWrite(taskId, forge, route, parsed);
@@ -668,7 +668,7 @@ export class GithubGatewayService {
         route,
         undefined,
         () => forge.defaultBranch(),
-        routeWorkingBranches(this.options.repos, route.path),
+        routeWorkingBranches(this.options.repos, route.path, this.options.tasks),
       );
     }
     const keep = this.askReason(taskId, route, target);
@@ -847,7 +847,7 @@ export class GithubGatewayService {
           route,
           body,
           () => forge.defaultBranch(),
-          routeWorkingBranches(this.options.repos, route.path),
+          routeWorkingBranches(this.options.repos, route.path, this.options.tasks),
         );
       }
       this.guardPresentationWrite(

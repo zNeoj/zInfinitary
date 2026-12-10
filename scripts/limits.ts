@@ -60,6 +60,29 @@ export const LIMITS: Record<string, Record<string, LimitEntry>> = {
       "shorten the part's goal to 2,000 characters or fewer, named in emit_card's parts description and its refusal",
     ),
   },
+  // One computer's policy report crosses the connection and the window whole
+  // (docs/managed-policy.md, "The strictest value wins"); the effective policy
+  // is worked out before any cut, so no cut loosens it.
+  "src/shared/managedPolicy.ts": {
+    POLICY_SOURCES_MAX: physical(
+      "the effective policy still counts every source; Settings lists the first 128, and an administrator who keeps more drop-in files merges them",
+    ),
+    POLICY_UNKNOWN_KEYS_MAX: physical(
+      "Settings lists a source's first 64 unknown keys; they do nothing either way, and the administrator reads the rest in the file",
+    ),
+    POLICY_KEY_LENGTH_MAX: physical(
+      "an unknown key is listed cut at 256 characters; it does nothing either way",
+    ),
+    POLICY_UNKNOWN_VALUES_MAX: physical(
+      "Settings lists a source's first 64 unknown list items; they allow and block nothing either way, and the administrator reads the rest in the source",
+    ),
+    POLICY_LIST_ITEMS_MAX: physical(
+      "a source's list over 256 items is unreadable rather than cut, which fails closed; a block list that needs more splits across drop-in files, whose lists add up",
+    ),
+    POLICY_LIST_ITEM_LENGTH_MAX: physical(
+      "a list item over 2,048 characters, the longest address browsers keep, makes its source unreadable rather than cut, which fails closed",
+    ),
+  },
   "src/shared/zodRefusal.ts": {
     MAX_ENUM_LISTED: physical(
       "lists above 12 enum values print the total count and the first 8 values so a tool refusal stays readable",
@@ -83,6 +106,13 @@ export const LIMITS: Record<string, Record<string, LimitEntry>> = {
     DIRECTION_ID_START_MIN: {
       rests: "consent",
       way: "a shorter start is answered as no direction, with words to read the directions for the whole d: id; the whole id always names it",
+    },
+  },
+  // INF-10079's approved plan, part 2: a Codex crewmate's web search answers "up to ten sources".
+  "src/core/pi/codexSearch.ts": {
+    WEB_SEARCH_MAX_SOURCES: {
+      rests: "consent",
+      way: "the pages the answer cited come first; the crewmate searches again with other words for more",
     },
   },
   // The captain's bound for a report's asks, "like 4000 chars", on INF-8592's audit card.
@@ -155,6 +185,12 @@ export const LIMITS: Record<string, Record<string, LimitEntry>> = {
   "src/core/antigravity/toolBudget.ts": {
     AGY_CUSTOMIZATION_BUDGET: outside(
       "a session whose tool list the program would cut refuses to open naming the tools, and a call of a cut tool stops the turn naming it; the app's tools are made smaller in a change",
+    ),
+  },
+  // GitHub registers a pull request's workflow runs within seconds of it opening (outside issue #355).
+  "src/core/batches/noChecks.ts": {
+    BATCH_EMPTY_READING_MIN_MS: outside(
+      "the batch reads again at the app's next look and any check that registered holds it until it passes; a check that runs ends the project's no-checks record",
     ),
   },
   "src/core/axi/appToolAnswers.ts": {
@@ -244,6 +280,14 @@ export const LIMITS: Record<string, Record<string, LimitEntry>> = {
     ),
     STAGED_MAX: physical(
       "a string past it is dropped and its request refused, so nothing is sent; the view says to send it again",
+    ),
+  },
+  "src/core/connection/heldAnswers.ts": {
+    // A digest and a held frame cross in about 100 bytes, so a shorter answer saves nothing kept.
+    HELD_MIN_BYTES: physical("an answer under it is not kept and crosses whole each time, as before"),
+    // What one view's link keeps in memory of the answers it may name.
+    HELD_LIMITS: physical(
+      "the least recently asked answer drops, and its next read crosses whole once before it is held again",
     ),
   },
   "src/core/connection/journal.ts": {
@@ -384,6 +428,15 @@ export const LIMITS: Record<string, Record<string, LimitEntry>> = {
   },
   "src/core/hostEnv.ts": {
     SHELL_CAP_ENV: record("the operation goes on; the command prints running: and how to read it"),
+  },
+  // The approved enterprise controls plan's part "mcp-loopback-ports", applied only under an administrator's
+  // restrictLoopbackMcp: an MCP address on this computer names a port from 1024 to 65535.
+  "src/core/integrations/providers/mcp/guardedFetch.ts": {
+    MCP_LOOPBACK_PORT_MIN: {
+      rests: "consent",
+      way: "the address is refused in words naming 1024 to 65535; serve it on a higher port, or the administrator lifts restrictLoopbackMcp",
+    },
+    MCP_LOOPBACK_PORT_MAX: physical("no port is higher; the refusal names 1024 to 65535"),
   },
   "src/core/integrations/insideJob.ts": {
     JOB_REASON_MAX: physical("a yes with a longer reason is never screened against, so its call raises the ordinary card"),
@@ -622,6 +675,11 @@ export const LIMITS: Record<string, Record<string, LimitEntry>> = {
       rests: "consent",
       way: "the lane stops retrying and the first mate is told once: a steer, a fresh conversation or another model goes on",
     },
+    // INF-9988 part 6: "a lane whose turn was running at two unexpected ends in a row" is held.
+    CRASH_HOLD_LIMIT: {
+      rests: "consent",
+      way: "the lane stops replaying its turn and the first mate is told once: a steer, a fresh conversation or another model goes on",
+    },
   },
   "src/core/storage/scheduleStore.ts": {
     RUN_RETENTION_CAP: physical("the oldest settled runs are deleted for good"),
@@ -690,6 +748,24 @@ export const LIMITS: Record<string, Record<string, LimitEntry>> = {
     ),
     WORDS_ARGUMENTS_MAX: physical("the call's arguments go as their cut JSON text; the session records keep them whole"),
     CURSORS_MAX: physical("the least recently read file is let go and read back from its end at its next turn"),
+  },
+  // The captain's approved plan for the organization's collector (org-telemetry):
+  // kept batches up to 7 days or 100 MB, an error's message cut at 1,000 characters.
+  "src/core/usageReport/managedSpool.ts": {
+    SPOOL_MAX_AGE_MS: {
+      rests: "consent",
+      way: "the oldest batches are dropped and the collector gets their count once a send gets through; raise the number in a change that says why",
+    },
+    SPOOL_MAX_BYTES: {
+      rests: "consent",
+      way: "the oldest batches are dropped and the collector gets their count once a send gets through; raise the number in a change that says why",
+    },
+  },
+  "src/core/usageReport/orgTelemetry.ts": {
+    ERROR_MESSAGE_MAX: {
+      rests: "consent",
+      way: "the message goes cut; the task's record and the app's log keep the whole error",
+    },
   },
   "src/core/usageReport/usageReportFormats.ts": {
     WORDS_ATTRIBUTE_MAX: physical(
@@ -836,8 +912,25 @@ export const LIMITS: Record<string, Record<string, LimitEntry>> = {
       way: "the model is tried once more after a minute; a second refusal shows beside its row and Save can run again later",
     },
   },
+  "src/core/homeMove/reach.ts": {
+    OFFERED_MAX: outside(
+      "as many as a link carries, since installed readers refuse more; the computer's own last addresses drop first and every Tailscale one stays",
+    ),
+  },
   "src/shared/devices.ts": {
     PAIRING_LINK_ALSO_MAX: outside("installed readers refuse more; a link carries the first, the welcome all"),
+  },
+  "src/shared/homeAddresses.ts": {
+    // The approved plan's "at most two added addresses" (INF-10489, part reach-another-address).
+    ADDED_ADDRESSES_MAX: record(
+      "a third address a window gives pushes out the oldest; Remove in Settings → Devices frees one",
+    ),
+  },
+  // A window older or newer than its home checks each Ready list line and move step against this schema.
+  "src/shared/homeMove.ts": {
+    HOME_MOVE_TEXT_MAX: record(
+      "the home cuts a longer line to it with an ellipsis (`homeMoveText`), the firewall's command before the addresses so a cut loses addresses",
+    ),
   },
   "src/shared/emotes.ts": {
     EMOTE_WORDS_MAX: record("refused in words naming 40; nothing shows; resend fewer words"),

@@ -267,6 +267,44 @@ describe.skipIf(!windows)("the Windows reading of programs", () => {
     await expect.poll(() => windowsJobs.exists(leader)).toBe(false);
   });
 
+  it("ends every program in a job, one its ended leader started included", async () => {
+    // #716: the Antigravity allowance read's program leaves the tool servers
+    // it started running after it exits, and ending its job ends them.
+    const { child, first } = start(
+      `process.stdin.once('data',()=>{const c=require('node:child_process').spawn(process.execPath,['-e','setInterval(()=>{},1000)'],{detached:true,stdio:'ignore',windowsHide:true});console.log(c.pid);c.unref();process.exit(0)});console.log('ready')`,
+    );
+    expect(await first).toBe("ready");
+    const leader = child.pid ?? 0;
+    const jobs = new WindowsJobs();
+    const started = jobs.lead(leader) ?? "";
+    expect(started).toMatch(/^win:\d+$/);
+    const leftover = new Promise<number>((resolve) =>
+      child.stdout?.on("data", (chunk) => {
+        const pid = Number(chunk.toString().trim());
+        if (pid > 0) resolve(pid);
+      }),
+    );
+    child.stdin?.write("go\n");
+    const grandchild = await leftover;
+    await once(child, "exit");
+    try {
+      expect(alive(grandchild)).toBe(true);
+      // Windows may give the leader's number to another program: a job kept
+      // under it for another birth is another owner's, and stays.
+      expect(jobs.end(leader, "win:1")).toBe(false);
+      expect(alive(grandchild)).toBe(true);
+      expect(jobs.exists(leader)).toBe(true);
+
+      expect(jobs.end(leader, started)).toBe(true);
+
+      await expect.poll(() => alive(grandchild)).toBe(false);
+      expect(jobs.exists(leader)).toBe(false);
+      expect(jobs.end(leader, started)).toBe(false);
+    } finally {
+      if (alive(grandchild)) process.kill(grandchild);
+    }
+  });
+
   it("refuses the crew a program its Git Bash shell left running after the shell ended", async () => {
     const bash = windowsBash();
     expect(bash).toBeDefined();
@@ -563,6 +601,25 @@ describe.skipIf(!windows)("a heavy run on Windows through its command", () => {
         expect(journalEvents(dir)).not.toContain("exited");
         child.stdin?.end("finish\n");
         expect(await ended).toBe(7);
+        // INF-10486 part run-peak-line: the wrapper's last line names the peak of the one
+        // reading above, as the run's release entry writes it, after the program's output.
+        const release = readFileSync(join(dir, JOURNAL_FILE), "utf8")
+          .split("\n")
+          .filter(Boolean)
+          .map(
+            (entry) =>
+              JSON.parse(entry) as { event: string; peakBytes?: number; readings?: number },
+          )
+          .find((entry) => entry.event === "release");
+        expect(release?.readings).toBe(1);
+        // The exit can come before the wrapper's last output arrives.
+        await expect
+          .poll(() => errors)
+          .toMatch(
+            new RegExp(
+              `peak memory ${Math.ceil((release?.peakBytes ?? 0) / 1024 ** 2)} MiB measured of 1024 MiB declared \\(summed resident memory of the run's processes, highest of 1 reading, one every 2 seconds\\)\\n$`,
+            ),
+          );
         await expect.poll(() => line.snapshot().runs, { timeout: 30_000 }).toEqual([]);
       } finally {
         clearInterval(fresh);

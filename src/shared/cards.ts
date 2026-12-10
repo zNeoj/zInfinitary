@@ -17,6 +17,7 @@ import { cardLiveReadsShape } from "./cardReads.ts";
 import { cardWidthSchema } from "./cardWidth.ts";
 import { type ChoiceCarriedRecord, choiceCarriedRecordSchema } from "./choiceCarriedRecord.ts";
 import { automaticChoiceRecordSchema } from "./decisionCards.ts";
+import { deviceAbilitySchema } from "./deviceAbilities.ts";
 import { deviceMakeSchema } from "./deviceArrival.ts";
 import { cardEndedSchema } from "./endedCard.ts";
 import { servedNumber } from "./i18n/format.ts";
@@ -587,8 +588,12 @@ export const CARD_WRITTEN_MAX = 500;
 export const ANYTHING_ELSE_ANSWER = "anything_else";
 /** What the card's one field says while it is empty (the captain's words, INF-924). */
 export const CARD_REPLY_HINT = m.cardReplyHint();
-/** The button at the right edge of a card's choices that sends the field as a reply. */
-export const CARD_CHAT_LABEL = "Chat";
+/**
+ * The button at the right edge of a card's choices that sends the field as a
+ * reply, worded once when this module loads: the window calls `m.cardChat()`
+ * as it draws, so the button follows a language change.
+ */
+export const CARD_CHAT_LABEL = m.cardChat();
 /** What leads the words a past card's field sent with its choice. */
 export const PAST_CARD_WORDS_LEAD = m.cardPastSentLead();
 /** Why a card's choices wait while a file or picture is attached to its field. */
@@ -1048,6 +1053,18 @@ export const cardSchema = z.strictObject({
    * never stored on the row and never an author's.
    */
   unsafeData: z.literal(true).optional(),
+  /**
+   * The projects a first mate card is about (#311), which its head draws as
+   * project parts before "first mate": the project of the task its buttons
+   * act on, then those of the tasks its newest emit named as related, in
+   * that order, one each, with the task that brought each project in.
+   * Host-computed on the stage's snapshot (`firstmateCardProjects`), never
+   * stored on the row and never an author's; absent on every other card and
+   * on one about no task.
+   */
+  projects: z
+    .array(z.strictObject({ projectId: z.string(), key: z.string(), taskId: z.string() }))
+    .optional(),
   /** Snapshot-only: the captain has seen an offer in this lifecycle, from card observations. */
   seen: z.boolean().optional(),
   /** Snapshot-only: the exact released update, distinct from its historical offer. */
@@ -1063,6 +1080,8 @@ export const cardSchema = z.strictObject({
   ended: cardEndedSchema.optional(),
 });
 export type Card = z.infer<typeof cardSchema>;
+/** One project a first mate card is about (`Card.projects`). */
+export type CardProject = NonNullable<Card["projects"]>[number];
 
 export const cardsSnapshotSchema = z.array(cardSchema);
 
@@ -1451,8 +1470,16 @@ export const shellEffectSchema = z.object({
   remove: z.string().optional(),
   /** Settings -> Devices adds the Mac at this address over Remote Login on arrival. */
   add: z.string().optional(),
+  /** Settings -> Devices opens + A computer's address form on arrival. */
+  addressForm: z.literal(true).optional(),
+  /** Settings -> Devices opens + A computer with only this switch on, on arrival. */
+  addFormCan: deviceAbilitySchema.optional(),
   /** Settings -> Devices updates Firstmate on this computer, added by its address, on arrival. */
   update: z.string().optional(),
+  /** Settings -> Devices opens this computer's row to turn one of its switches on arrival. */
+  ability: z
+    .strictObject({ deviceId: z.string(), ability: deviceAbilitySchema, on: z.boolean() })
+    .optional(),
   updateNow: z.string().optional(), // Update now; an older view only opens Devices.
   /** Settings -> Devices turns built-in Tailscale on or off on arrival; an older view only opens Devices. */
   tailscale: z.boolean().optional(),

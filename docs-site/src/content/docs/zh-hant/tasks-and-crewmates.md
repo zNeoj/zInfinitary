@@ -5,9 +5,9 @@ source:
   "#where-a-task-stands":
     "efaed21c967abc09"
   "#the-mark-beside-each-task":
-    "031faab8fbe2762e"
+    "f0596348a17fd7f0"
   "#the-task-board":
-    "dcf26d19e2edd05a"
+    "3e251e34b174a872"
   "#a-tasks-card":
     "997a51cc0eb237c2"
   "#a-task-split-into-parts":
@@ -19,7 +19,7 @@ source:
   "#rigor":
     "ef3bd6c097ab587b"
   "#when-a-new-review-runs":
-    "808a9743d8084b73"
+    "57a15fb6a33cbfbd"
   "#which-model-reviews":
     "aafa49e9940f1417"
   "#asking-before-merging":
@@ -88,6 +88,10 @@ description: 任務是什麼、它如何從待辦清單走到完成、在哪裡�
 它的某個部分開始之後，這項任務就會列在「工作中」底下，下面是它尚未完成的部分。
 排入佇列的任務在那裡保留排入佇列的標記；而由各部分負責工作的待辦清單任務，會顯示它最緊迫的未完成部分的標記，例如某個部分的卡片在等待時顯示「等你處理」。
 
+任務尚未開始或進行中時，緊急、高或低優先順序會在狀態標記旁加上一個標記：<svg class="task-mark task-mark-hot" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 8.5 8 4.5 12 8.5 M4 12.5 8 8.5 12 12.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg> **緊急**、<svg class="task-mark" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 10 8 6 12 10" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg> **高**、<svg class="task-mark task-mark-dim" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 6 8 10 12 6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg> **低**。
+普通優先順序的任務不顯示標記。
+它在看板上的方塊和它的卡片顯示同樣的標記，它的紀錄寫明優先順序，指標停在標記上會顯示對應的詞。
+
 想用文字讀到任務的狀態和原因，把指標停在它那一列上，或用鍵盤移到那一列。
 
 ## 任務看板 {#the-task-board}
@@ -112,6 +116,11 @@ description: 任務是什麼、它如何從待辦清單走到完成、在哪裡�
 
 會讓工作開始或被放棄的移動，會先問一次。
 看板絕不會合併任何東西：合併只會在任務的合併卡片上發生。
+
+當專案的說明、某項檢查或你的話要求在審查繼續之前暫停時，船員可以停止自己的任務。
+任務會回到待辦清單，它的狀態會寫明是誰停止了它以及原因。
+在你按 **開始**，或你的大副依照你的話或在它等待的事情解決後開始它之前，不會有任何內容回到審查。
+它的 **動態** 會寫明是誰依據什麼重新開始了它。
 
 ## 任務的卡片 {#a-tasks-card}
 
@@ -195,6 +204,8 @@ description: 任務是什麼、它如何從待辦清單走到完成、在哪裡�
 讓任務跟上主分支的推送，只要變更本身讀起來相同，程式碼審查就會保留，證明是否仍然有效由審查者判斷。
 把變更重新建立在將與它一起合併的其他已核准變更之上的推送，也同樣保留程式碼審查：只計算這次變更自己的行，專案標記為產生的檔案不計入。
 變更了檔案的推送會針對變更的部分進行審查，船員會重新執行這次變更涉及的檢查。
+審查與船員之間的每一步，都會在任務的 **動態** 中顯示為一行，例如「第 2 輪審查（7551832）發現 8 處需要修正，應用程式已把它們傳給船員。」；傳給船員的原話保留在 **船員** 分頁中。
+審查輪次的那一行還會說明變更在該版本時有多大，例如「7551832 處的變更共 +4,621 −0 行。」；專案標為產生檔案的檔案會分開計算，這樣你能看到變更在各輪之間如何增長。
 
 ### 由哪個模型審查 {#which-model-reviews}
 

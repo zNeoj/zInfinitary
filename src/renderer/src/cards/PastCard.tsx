@@ -14,6 +14,7 @@ import { ResponseCard } from "../design/cards/ResponseCard";
 import { RiskChart, riskBodyInset, riskChartBox } from "../design/cards/RiskChart";
 import { RISK_CHART_GAP } from "../design/cards/riskRadar";
 import { useCutWords } from "../design/core/overflowTitle";
+import { TaskPriorityMark } from "../design/core/TaskPriorityMark";
 import { NoteAnchor } from "./AnnotationControls";
 import { afterMergeParts } from "./afterMergeStrip";
 import { CardFiles } from "./CardFiles";
@@ -94,6 +95,15 @@ function PastCardFiles({ past }: { past: PastCard }) {
 }
 
 /**
+ * The priority mark of the task a past card was about, before its key in the
+ * strip, while that task is still open or active.
+ */
+function PastCardPriority({ past }: { past: PastCard }) {
+  const task = useCardTask(past);
+  return task ? <TaskPriorityMark task={task} focusable /> : null;
+}
+
+/**
  * The card column of a past card (design skill, "Past card"): the PAST strip,
  * the title, the version the captain last saw with its submitted answers
  * filled in and every control disabled, its latest version's files for the
@@ -106,6 +116,7 @@ export function PastCardColumn({
   theme,
   width,
   size,
+  maximized = false,
   surface = true,
   onDrawn,
   onInteraction,
@@ -115,6 +126,8 @@ export function PastCardColumn({
   theme: "dark" | "light";
   width: number | string;
   size: CardWidth;
+  /** The card is maximized, told to its body's document with its size. */
+  maximized?: boolean;
   surface?: boolean;
   onDrawn?: () => void;
   onInteraction?: () => void;
@@ -182,6 +195,7 @@ export function PastCardColumn({
             >
               {m.cardPastMark()}
             </span>
+            {!findField && past.taskKey && <PastCardPriority past={past} />}
             {findField ?? (
               <span data-past-ending="" {...endingCut} style={{ ...microText, flex: 1 }}>
                 {strip}
@@ -337,6 +351,7 @@ export function PastCardColumn({
           // Nothing a past body raises is declared, so the bridge refuses it.
           declaredActionIds={[]}
           width={size}
+          maximized={maximized}
           {...(risk
             ? { inset: { from: asideRef, until: riskBodyInset(), gap: RISK_CHART_GAP } }
             : {})}

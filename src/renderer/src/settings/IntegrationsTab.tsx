@@ -9,7 +9,6 @@ import {
   INTEGRATION_KIND_NAMES,
   INTEGRATION_NAME_MAX,
   INTEGRATION_NOTICES,
-  INTEGRATION_RULE_WORDS,
   INTEGRATION_SECRET_WORDS,
   INTEGRATIONS_BROWSER_SIGN_IN_WORDS,
   INTEGRATIONS_MCP_WORDS,
@@ -30,16 +29,8 @@ import {
   NOTICE_ACCEPTED,
 } from "@shared/integrations";
 import type { KeptOutsideData } from "@shared/savedOutsideData";
-import {
-  type FormEvent,
-  Fragment,
-  type ReactNode,
-  useCallback,
-  useEffect,
-  useId,
-  useRef,
-  useState,
-} from "react";
+import { SLACK_NAME } from "@shared/slack";
+import { type FormEvent, Fragment, useCallback, useEffect, useId, useRef, useState } from "react";
 import { useCopyCode } from "../accounts/CopyCode";
 import { useShellStore } from "../app/store";
 import { Badge, Button, Input, RowMenu, StatusDot, type StatusDotTone, Switch } from "../design";
@@ -51,6 +42,7 @@ import {
   RETURN_PASTE_WORDS,
   type ViewMac,
 } from "../devices/viewWords";
+import { integrationEventLabel } from "./automationParts";
 import { CommitIdentity, identityAnchor } from "./CommitIdentity";
 import { IntegrationRow, integrationRowSub } from "./IntegrationRow";
 import "./integrations.css";
@@ -71,9 +63,12 @@ import {
   useGoogleReturnCheck,
 } from "./GoogleClientSetup";
 import { ActionPlaceKept, ActionPlaces, TaskYeses } from "./IntegrationPlaces";
+import { ActionRule, AskerLine } from "./IntegrationRule";
+import { McpAddForm, type McpFormWait, McpSignInWait, takeMcpFormAttempt } from "./McpAddForm";
 import { McpCommandEditor } from "./McpCommandEditor";
 import { OutsideDataRow } from "./OutsideDataRow";
 import { PrivateSitesSection } from "./PrivateSitesSection";
+import { SlackSetup } from "./SlackSetup";
 import {
   LABEL_GAP,
   ROW_GAP,
@@ -128,14 +123,6 @@ import "./forges.css";
 const EMPTY: IntegrationsView = { integrations: [], addable: [] };
 const NO_FORGES: ForgesView = { signIns: [], hosts: [], flow: null, ended: null };
 
-/** The MCP form whose connect waits on a browser sign-in: its key, its server's name and its attempt. */
-type McpFormWait = { form: number; name: string; attempt?: string };
-/**
- * The attempt this window's MCP form still waits on, kept past the tab: the
- * person leaves Settings to press a card, and the card's arrival at the
- * form ends that attempt as it would with the tab still open.
- */
-let mcpFormAttempt: string | undefined;
 const NO_PLACES: IntegrationPlacesView = { places: [], tasks: [] };
 
 // A test of the row's words reads it here, where it lived before the row moved to its own file.
@@ -151,11 +138,14 @@ export function IntegrationsTab() {
   const [starting, setStarting] = useState(false);
   const [adding, setAdding] = useState(false);
   const addChip = useRef<HTMLButtonElement>(null);
+  const slackChip = useRef<HTMLButtonElement>(null);
   /** What the MCP form opens with - a pick, or a card's server - and whether it connects at once. */
   const [mcpPreset, setMcpPreset] = useState<{ server: IntegrationMcpAdd; go: boolean } | null>(
     null,
   );
   const mcpForm = useRef(0);
+  /** Slack's setup takes the MCP form's place, with the name a card asked for (docs/integrations.md, "Slack"). */
+  const [slackSetup, setSlackSetup] = useState<{ name?: string } | null>(null);
   /**
    * Where an MCP server's sign-in waits for the browser: the form that
    * connected, by its key and the server's name, or the row signing in
@@ -382,14 +372,22 @@ export function IntegrationsTab() {
     // attempt, so its sign-in goes on until the person ends it. A blank form
     // names no server yet, so the wait goes on until the person picks one.
     if (typeof mcpWaitNow.current === "object") setMcpWait(null);
-    const attempt = preset ? mcpFormAttempt : undefined;
-    if (attempt) mcpFormAttempt = undefined;
+    const attempt = preset ? takeMcpFormAttempt() : undefined;
     if (attempt)
       void window.infinitary.integrations.cancelSignIn({ attempt }).then(setView, () => undefined);
     mcpForm.current++;
     setMcpPreset(preset);
+    setSlackSetup(null);
     setAdding(true);
   }, []);
+  // Slack's setup opens in the form's place, with the form's own wait.
+  const openSlackSetup = useCallback(
+    (asked: { name?: string }) => {
+      openMcpForm(null);
+      setSlackSetup(asked);
+    },
+    [openMcpForm],
+  );
   // A signed-out MCP server signs in again in the browser; its row waits meanwhile.
   const mcpSignInAgain = (id: string) => {
     setError(null);
@@ -423,6 +421,26 @@ export function IntegrationsTab() {
       ? mcpSignInWait
       : null;
 
+  const formSigningIn = (attempt: Omit<McpFormWait, "form"> | null) =>
+    setMcpWait((current) =>
+      attempt !== null
+        ? { form: mcpFormKey, ...attempt }
+        : typeof current === "object" && current?.form === mcpFormKey
+          ? null
+          : current,
+    );
+  const formAdded = (id: string) => {
+    // A replaced form's late addition leaves the form that replaced it open.
+    if (mcpForm.current !== mcpFormKey) return;
+    setAdding(false);
+    setEditing(null);
+    setOpen(id);
+  };
+  const formCancel = () => {
+    setAdding(false);
+    (slackSetup ? slackChip : addChip).current?.focus();
+  };
+
   // A card's MCP server (`settingsItem` "mcp?name=…&runs=…") opens the form
   // filled in; connecting stays the captain's press.
   const mcpArrival = useShellStore((s) =>
@@ -439,6 +457,18 @@ export function IntegrationsTab() {
       go: false,
     });
   }, [mcpArrival, loaded, openMcpForm]);
+  // A card's Slack (`settingsItem` "slack?name=…") opens Slack's setup; nothing starts before Connect.
+  const slackArrival = useShellStore((s) =>
+    s.settingsItem?.section === "integrations" && /^slack(\?|$)/.test(s.settingsItem.item)
+      ? s.settingsItem.item
+      : null,
+  );
+  useEffect(() => {
+    if (!slackArrival || !loaded) return;
+    useShellStore.getState().clearSettingsItem();
+    const name = new URLSearchParams(slackArrival.slice("slack".length)).get("name");
+    openSlackSetup(name ? { name } : {});
+  }, [slackArrival, loaded, openSlackSetup]);
 
   // A card's "Sign in to GitHub" lands here with the sign-in to start, so
   // the code is on screen when the tab opens; a card's Google sign-in opens
@@ -715,6 +745,11 @@ export function IntegrationsTab() {
                   account={forge.default === false ? forge.account : undefined}
                 />
               )}
+              {integration.held && (
+                <p className="fm-integrations-renamed" data-integration-held={integration.id}>
+                  {m.integrationsMcpHeldDetail()}
+                </p>
+              )}
               {integration.renamed && (
                 <p className="fm-integrations-renamed" data-integration-renamed={integration.id}>
                   {integrationRenameWords(integration.renamed)}
@@ -827,7 +862,7 @@ export function IntegrationsTab() {
                         type="button"
                         className="fm-connect-chip"
                         aria-label={INTEGRATIONS_MCP_WORDS.title}
-                        aria-expanded={adding}
+                        aria-expanded={adding && slackSetup === null}
                         onClick={() => openMcpForm(null)}
                       >
                         {plusIcon}
@@ -878,34 +913,45 @@ export function IntegrationsTab() {
                     <span>{pick.name}</span>
                   </button>
                 ))}
+              {/* Slack signs in only with the team's own app; a second workspace adds another row. */}
+              {view.addable.some((entry) => entry.kind === "mcp") &&
+                (!isView(thisMac) || thisMac.mcpOwnApps === true) && (
+                  <button
+                    ref={slackChip}
+                    type="button"
+                    className="fm-connect-chip"
+                    data-integration-slack=""
+                    aria-label={m.integrationsMcpAdd({ name: SLACK_NAME })}
+                    aria-expanded={adding && slackSetup !== null}
+                    onClick={() => openSlackSetup({})}
+                  >
+                    {plusIcon}
+                    <span>{SLACK_NAME}</span>
+                  </button>
+                )}
               {hostSignIn.chips}
             </div>
-            {adding && (
+            {adding && slackSetup && (
+              <SlackSetup
+                key={mcpForm.current}
+                name={slackSetup.name}
+                attempts={!isView(thisMac) || thisMac.signInAttempts === true}
+                waiting={formWait}
+                onSigningIn={formSigningIn}
+                onAdded={formAdded}
+                onCancel={formCancel}
+              />
+            )}
+            {adding && !slackSetup && (
               <McpAddForm
                 key={mcpForm.current}
                 preset={mcpPreset}
                 attempts={!isView(thisMac) || thisMac.signInAttempts === true}
+                ownApps={!isView(thisMac) || thisMac.mcpOwnApps === true}
                 waiting={formWait}
-                onSigningIn={(attempt) =>
-                  setMcpWait((current) =>
-                    attempt !== null
-                      ? { form: mcpFormKey, ...attempt }
-                      : typeof current === "object" && current?.form === mcpFormKey
-                        ? null
-                        : current,
-                  )
-                }
-                onAdded={(id) => {
-                  // A replaced form's late addition leaves the form that replaced it open.
-                  if (mcpForm.current !== mcpFormKey) return;
-                  setAdding(false);
-                  setEditing(null);
-                  setOpen(id);
-                }}
-                onCancel={() => {
-                  setAdding(false);
-                  addChip.current?.focus();
-                }}
+                onSigningIn={formSigningIn}
+                onAdded={formAdded}
+                onCancel={formCancel}
               />
             )}
             {hostSignIn.foot}
@@ -1098,8 +1144,10 @@ function IntegrationActions({
   onAction: (name: string, enabled: boolean) => void;
   onRule: (name: string, allowed: boolean) => void;
 }) {
+  const asker = integration.asker;
   return (
     <>
+      <AskerLine integration={integration} />
       <ul
         className="fm-integrations-actions"
         aria-label={m.settingsIntegrationsActionsLabel({ name: integration.name })}
@@ -1110,29 +1158,14 @@ function IntegrationActions({
             <li data-integration-action={action.name}>
               <span className="fm-integrations-action-label">{action.label}</span>
               <Badge tone="outline">{INTEGRATION_EFFECT_WORDS[action.effect]}</Badge>
-              <Button
-                variant="ghost"
-                size="sm"
-                className="fm-forges-state fm-integration-rule"
-                data-integration-rule={action.rule}
-                aria-label={`${action.label}: ${INTEGRATION_RULE_WORDS[action.rule]}`}
-                off={!action.enabled}
-                note={
-                  action.enabled
-                    ? m.settingsIntegrationsRuleNote()
-                    : m.settingsIntegrationsRuleOff()
-                }
-                onClick={() => action.enabled && onRule(action.name, action.rule !== "allow")}
-              >
-                {INTEGRATION_RULE_WORDS[action.rule]}
-              </Button>
+              <ActionRule action={action} asker={asker} onRule={onRule} />
               <Switch
                 checked={action.enabled}
                 aria-label={`${action.label} on`}
                 onChange={(enabled) => onAction(action.name, enabled)}
               />
             </li>
-            <ActionPlaceKept action={action} />
+            <ActionPlaceKept action={action} asker={asker} />
             <ActionPlaces
               integration={integration}
               action={action.name}
@@ -1143,7 +1176,9 @@ function IntegrationActions({
         ))}
         {integration.events?.map((event) => (
           <li key={`event-${event.name}`} data-integration-event={event.name}>
-            <span className="fm-integrations-action-label">{event.label}</span>
+            <span className="fm-integrations-action-label">
+              {integrationEventLabel(integration, event)}
+            </span>
             <Badge tone="outline">{INTEGRATIONS_MCP_WORDS.events}</Badge>
             <span />
             <span />
@@ -1425,191 +1460,6 @@ function IntegrationKeys({
         })}
       </ul>
       <p className="fm-integrations-keys-note">{here(words.stays)}</p>
-    </div>
-  );
-}
-
-const TOO_LONG_STYLE = { fontSize: "var(--text-sm)", color: "var(--danger)" } as const;
-
-/**
- * The form that adds an MCP server: its name and what it runs. Connect
- * hands both to the core, which starts the server, reads its tools and
- * answers the new row - or says, in the status line, why it could not.
- */
-function McpAddForm({
-  preset,
-  attempts,
-  waiting,
-  onSigningIn,
-  onAdded,
-  onCancel,
-}: {
-  /** The server it opens with, and whether it connects at once (a pick). */
-  preset: { server: IntegrationMcpAdd; go: boolean } | null;
-  /** The home names a sign-in's attempt, so each connect makes its own. */
-  attempts: boolean;
-  /** The sign-in its connect waits on, which takes the place of Connect and Cancel. */
-  waiting: ReactNode;
-  /** Its connect may wait for the browser's sign-in, from start (the server's name and attempt) to answer (null). */
-  onSigningIn: (attempt: Omit<McpFormWait, "form"> | null) => void;
-  onAdded: (id: string) => void;
-  onCancel: () => void;
-}) {
-  const [name, setName] = useState(preset?.server.name ?? "");
-  const [runs, setRuns] = useState(preset?.server.runs ?? "");
-  const [connecting, setConnecting] = useState(false);
-  const [problem, setProblem] = useState("");
-  const ids = useId();
-  const here = useHereAs();
-  // The core's own limits, said under their field before Connect can send.
-  const nameTooLong = name.trim().length > INTEGRATION_NAME_MAX;
-  const runsTooLong = runs.trim().length > MCP_RUNS_MAX;
-  const ready = name.trim() !== "" && runs.trim() !== "" && !nameTooLong && !runsTooLong;
-  const connect = async () => {
-    if (!ready || connecting) return;
-    setConnecting(true);
-    setProblem("");
-    const attempt = attempts ? crypto.randomUUID() : undefined;
-    mcpFormAttempt = attempt;
-    onSigningIn({ name: name.trim(), ...(attempt ? { attempt } : {}) });
-    try {
-      const { id } = await window.infinitary.integrations.addMcp(
-        { name, runs },
-        { signIn: true, ...(attempt ? { attempt } : {}) },
-      );
-      onAdded(id);
-    } catch (caught) {
-      setProblem(caught instanceof Error ? caught.message : String(caught));
-    } finally {
-      if (mcpFormAttempt === attempt) mcpFormAttempt = undefined;
-      onSigningIn(null);
-      setConnecting(false);
-    }
-  };
-  const submit = (event: FormEvent) => {
-    event.preventDefault();
-    void connect();
-  };
-  // A pick connects as it opens; the form stays, saying why if it cannot.
-  const picked = useRef(preset?.go === true);
-  useEffect(() => {
-    if (!picked.current) return;
-    picked.current = false;
-    void connect();
-  });
-  return (
-    <form
-      className="fm-connect-aside fm-forges-aside"
-      data-integration-mcp-form=""
-      aria-label={INTEGRATIONS_MCP_WORDS.title}
-      onSubmit={submit}
-    >
-      <div className="fm-forges-field">
-        <label htmlFor={`${ids}-name`}>{INTEGRATIONS_MCP_WORDS.name}</label>
-        <Input
-          id={`${ids}-name`}
-          value={name}
-          placeholder={INTEGRATIONS_MCP_WORDS.namePlaceholder}
-          autoComplete="off"
-          autoFocus={!preset?.go}
-          aria-invalid={nameTooLong || undefined}
-          aria-describedby={nameTooLong ? `${ids}-name-long` : undefined}
-          onChange={(event) => setName(event.target.value)}
-        />
-        {nameTooLong && (
-          <span id={`${ids}-name-long`} data-integration-mcp-too-long="name" style={TOO_LONG_STYLE}>
-            {m.integrationsMcpNameTooLong({ max: formatNumber(INTEGRATION_NAME_MAX) })}
-          </span>
-        )}
-      </div>
-      <div className="fm-forges-field">
-        <label htmlFor={`${ids}-runs`}>{INTEGRATIONS_MCP_WORDS.runs}</label>
-        <Input
-          mono
-          id={`${ids}-runs`}
-          value={runs}
-          placeholder={INTEGRATIONS_MCP_WORDS.runsPlaceholder}
-          autoComplete="off"
-          spellCheck={false}
-          aria-invalid={runsTooLong || undefined}
-          aria-describedby={runsTooLong ? `${ids}-runs-long ${ids}-hint` : `${ids}-hint`}
-          onChange={(event) => setRuns(event.target.value)}
-        />
-        {runsTooLong && (
-          <span id={`${ids}-runs-long`} data-integration-mcp-too-long="runs" style={TOO_LONG_STYLE}>
-            {m.integrationsMcpRunsTooLong({ max: formatNumber(MCP_RUNS_MAX) })}
-          </span>
-        )}
-      </div>
-      <div id={`${ids}-hint`} style={{ fontSize: "var(--text-sm)", color: "var(--fg-3)" }}>
-        {here(INTEGRATIONS_MCP_WORDS.runsHint)}
-      </div>
-      <span
-        role="status"
-        aria-live="polite"
-        aria-atomic="true"
-        data-integration-mcp-problem=""
-        style={{ display: "block", fontSize: "var(--text-sm)", color: "var(--danger)" }}
-      >
-        {problem}
-      </span>
-      {waiting || (
-        <div className="fm-forges-aside-actions">
-          <Button
-            type="submit"
-            variant="primary"
-            size="sm"
-            pending={connecting}
-            pendingLabel={INTEGRATIONS_MCP_WORDS.connecting}
-            disabled={!ready}
-          >
-            {INTEGRATIONS_MCP_WORDS.connect}
-          </Button>
-          <Button variant="ghost" size="sm" disabled={connecting} onClick={onCancel}>
-            {INTEGRATIONS_MCP_WORDS.cancel}
-          </Button>
-        </div>
-      )}
-    </form>
-  );
-}
-
-/**
- * An MCP server's sign-in waiting for the person's browser: finish there,
- * the page's address, and the page again or Cancel. Its first button takes
- * the keyboard, since what had it is now pending.
- */
-function McpSignInWait({
-  signingIn,
-  onAgain,
-  onCancel,
-}: {
-  signingIn: { name: string; page: string };
-  onAgain: () => void;
-  onCancel: () => void;
-}) {
-  const again = useRef<HTMLButtonElement>(null);
-  useEffect(() => {
-    if (again.current) focusWithRing(again.current);
-  }, []);
-  let host = signingIn.page;
-  try {
-    host = new URL(signingIn.page).host;
-  } catch {}
-  return (
-    <div data-integration-mcp-signing-in={signingIn.name}>
-      <div style={{ fontSize: "var(--text-sm)", color: "var(--fg-2)" }}>
-        {INTEGRATIONS_BROWSER_SIGN_IN_WORDS.waiting(signingIn.name)}{" "}
-        {m.integrationsSignInPageAt({ host })}
-      </div>
-      <div className="fm-forges-aside-actions">
-        <Button ref={again} variant="secondary" size="sm" onClick={onAgain}>
-          {INTEGRATIONS_BROWSER_SIGN_IN_WORDS.again}
-        </Button>
-        <Button variant="ghost" size="sm" onClick={onCancel}>
-          {INTEGRATIONS_BROWSER_SIGN_IN_WORDS.cancel}
-        </Button>
-      </div>
     </div>
   );
 }

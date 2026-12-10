@@ -4,6 +4,8 @@ source:
     "9562339faafa13f8"
   "#your-work-goes-to-the-provider-you-chose":
     "d55dc74bf411fb34"
+  "#web-searches-your-crew-makes":
+    "198cf21b257f34a6"
   "#your-projects-go-where-they-live":
     "47d8b40919f72ac5"
   "#your-other-computers-and-your-phone":
@@ -11,15 +13,15 @@ source:
   "#integrations-you-connect":
     "dd7b886dec3befd4"
   "#your-companys-usage-reporting":
-    "7e3bbdd67c387beb"
+    "d89b26af05e94722"
   "#your-own-usage-reporting":
-    "713d7c8295a794cf"
+    "d2c1673e20be1e05"
   "#update-checks":
     "dc02838934dd39d1"
   "#dictation":
     "50cb335e9e7c664b"
   "#diagnostics-the-one-switch-that-sends-to-us":
-    "dc4c93e934515f49"
+    "f428f27ace54b452"
   "#feedback-you-send":
     "76ea584a5bb6d80a"
   "#secrets":
@@ -41,6 +43,14 @@ Avec un fournisseur personnalisé, cela va à l’adresse que vous avez saisie.
 Avec Amazon Bedrock envoyé via l’adresse de votre organisation, cela va à cette adresse au lieu d’AWS.
 
 Vos connexions restent sur votre ordinateur.
+
+## Les recherches web de votre équipage {#web-searches-your-crew-makes}
+
+Quand un équipier cherche sur le web, seuls les mots qu’il cherche partent, vers une source que vous autorisez sous **Recherche web** dans Réglages → **Intelligence**.
+Une recherche avec Codex ou Claude va à OpenAI ou Anthropic par votre forfait.
+Une recherche avec **Exa Free** va à Exa, sans compte et sans rien de vous que les mots ; Exa peut les conserver.
+Désactivez une source et aucune recherche n’y va.
+Voir [Recherche web](/fr/subscriptions-and-quota/#web-search).
 
 ## Vos projets vont là où ils sont hébergés {#your-projects-go-where-they-live}
 
@@ -72,9 +82,14 @@ Si votre fichier de réglages Claude Code ou votre shell configure des rapports 
 Le travail de Claude part sous la forme des relevés que Claude Code lui-même y enverrait.
 Le travail de tout autre modèle part sous les mêmes noms, avec son modèle, son fournisseur, ses tokens, son coût estimé, le fait que votre second ou un membre d’équipage l’a fait, le type de travail et l’adresse e-mail de votre connexion Claude Code, jamais vos mots, les titres des tâches ni les noms des projets.
 Réglages → **Utilisation** indique où il va.
-Si cet endroit continue de refuser le travail de Claude, ou s’il est impossible de le joindre, cette ligne le dit à la place.
+Si cet endroit continue de refuser l’utilisation de votre équipage, ou s’il est impossible de le joindre, cette ligne le dit à la place.
 Une configuration que l’administrateur de votre entreprise gère pour tout l’ordinateur atteint Claude Code directement, comme avant, et Infinitary y envoie aussi le travail de tout autre modèle, de la même façon.
-Les deux sortes de configuration ne reçoivent que le travail de Claude si elles envoient leur utilisation par gRPC, et Réglages → **Utilisation** le précise alors.
+C’est vrai quelle que soit la façon dont la configuration envoie son utilisation : par HTTP, en JSON ou en protobuf, ou par gRPC.
+Infinitary envoie aussi à cette configuration chaque étape échouée du travail de votre second et de votre équipage, chaque tâche qui se termine en échec et chaque arrêt inattendu d’une partie de l’app, avec la tâche, le modèle, le type d’échec, ainsi que le nom et le compte de l’ordinateur.
+Les mots de l’erreur eux-mêmes ne partent que si cette configuration envoie le détail des outils, clés masquées.
+Toutes les quelques minutes, il envoie aussi que l’app tourne, avec le nom et le compte de l’ordinateur, sa version et ce que la politique de votre organisation désactive.
+Si cet endroit est injoignable, Infinitary garde sur l’ordinateur ce qu’il enverrait jusqu’à 7 jours, et Réglages → **Utilisation** le précise.
+Réglages → **Général** nomme cet endroit sous **Défini par votre organisation**, et chacun de vos autres ordinateurs envoie ses propres erreurs à la configuration gérée sur lui.
 
 ## Vos propres rapports d’utilisation {#your-own-usage-reporting}
 
@@ -84,8 +99,10 @@ Chaque enregistrement porte aussi l’adresse e-mail de votre connexion à Claud
 Vos mots ne partent que si vous activez **Envoyer aussi les prompts et les réponses** : les prompts que reçoit votre équipage, ses réponses et ce qu’il donne à ses outils, les clés et mots de passe qu’Infinitary reconnaît étant d’abord masqués.
 La configuration de rapports d’une entreprise ne reçoit jamais vos mots.
 Elle envoie toutes les dix minutes, et une dernière fois quand vous quittez.
+Elle envoie en OTLP/HTTP, ou en OTLP/gRPC si vous le choisissez sous **Protocole**.
 Les en-têtes que l’outil demande, comme un jeton, sont gardés dans Secrets et envoyés seulement à cette adresse.
 Réglages → **Utilisation** indique où il va, et Retirer l’arrête.
+Sur un ordinateur que gère votre organisation, son administrateur peut désactiver cela : la ligne affiche alors **Désactivé** et d’où vient la politique, une connexion enregistrée n’envoie rien, et seul **Retirer** reste proposé.
 
 ## Les recherches de mises à jour {#update-checks}
 
@@ -116,7 +133,7 @@ Diagnostics envoie des événements d’utilisation anonymes :
 - l’ouverture de l’app,
 - votre second qui termine ou échoue un tour, avec seulement le type d’échec,
 - l’avancement de la première configuration,
-- et, depuis un iPhone ou un iPad que vous avez ajouté, l’ouverture de l’app, sa configuration, un message envoyé et une carte répondue.
+- et, depuis un iPhone, un iPad ou un téléphone Android que vous avez ajouté, l’ouverture de l’app, sa configuration, un message envoyé et une carte répondue.
 
 Chaque événement transporte la version de l’app et un identifiant d’installation aléatoire.
 L’identifiant n’est lié à rien qui vous concerne ni à votre ordinateur, et il est remplacé chaque fois que Diagnostics est désactivé puis réactivé.
@@ -126,6 +143,7 @@ Votre téléphone n’envoie rien lui-même ; votre ordinateur envoie ses év�
 Pour voir exactement ce qui partirait, ouvrez **Ce qui quitterait cet ordinateur** sous **Partage**.
 Cela affiche l’identifiant d’installation, ce qui attend d’être envoyé, ce qui a été envoyé, et chaque événement que Diagnostics peut envoyer.
 Désactivez **Diagnostics**, et plus rien n’est enregistré ni envoyé.
+Sur un ordinateur que gère votre organisation, son administrateur peut désactiver **Diagnostics** : la ligne affiche alors **Désactivé** et d’où vient la politique à la place de l’interrupteur, et rien n’est enregistré ni envoyé.
 
 ## Les avis que vous envoyez {#feedback-you-send}
 

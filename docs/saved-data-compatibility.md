@@ -196,6 +196,8 @@ An earlier build refuses a schema 5 collection as it refuses any newer one, so i
 Main database schema 81 refuses earlier notes-writing builds.
 Before agents start, the service carries active preferences with their identifiers, wording, scope, origin and dates, then removes the old tables.
 A quit after the destination commit but before source removal retries only identical rows; a conflict stops startup.
+A direction for everywhere keeps the scope `everywhere` in the same `scope` column, with no schema change.
+An earlier build lists none of them in Knowledge and gives none to a crewmate, since it knows no such scope, while its first mate still reads them with the rest; it keeps every one unchanged, and a later build reads them again as they were.
 All builds purge Knowledge after writers stop; no retired notes source can restore its contents.
 
 ## Activation boundary
@@ -275,12 +277,14 @@ No database migration or saved-data format revision is needed.
 
 ## The reporting connection
 
-The reporting connection saves `<userData>/usage-connection.json` (`docs/usage-report.md`, "The person's reporting connection"): the address, its network class, the format, each header's name and Secrets reference, never a value, and `words: true` only while prompts and replies are on.
+The reporting connection saves `<userData>/usage-connection.json` (`docs/usage-report.md`, "The person's reporting connection"): the address, its network class, the format, `protocol: "grpc"` only over gRPC, each header's name and Secrets reference, never a value, and `words: true` only while prompts and replies are on.
 An older build never reads the file, so it sends nothing there and Settings shows no connection; going back to a newer build sends again.
 Each header's vault record, and its entry in a recovery archive, carries `consumer: "usage-report"` (`docs/secrets.md`, "App sign-ins").
 An older build still opens such a record, since its check covers the stored fields, and lists it as a kept sign-in; its strict recovery-archive schema refuses an archive holding one, as it does one holding `forProgram`.
 A damaged file reads as no connection and forgets no header, since a file that cannot be read names nothing for certain; a field a newer build adds is ignored.
 A file saved before `words` existed reads as off, and a build without it ignores the field and sends no words; its next save drops the field, so going back to a newer build reads the switch as off.
+A file saved before `protocol` existed reads as OTLP/HTTP, and only a connection over gRPC writes `protocol: "grpc"`.
+A build without it ignores the field and posts OTLP/HTTP to the gRPC collector's origin, which turns it away, so its Settings → Usage warns that the crew's usage is not reaching that host; its next save drops the field, so going back to a newer build reads the connection as OTLP/HTTP until the person chooses OTLP/gRPC again.
 The format revision therefore stays at 1.
 
 ## An ask's how-to in waiting asks
@@ -427,6 +431,7 @@ An older build reads the row as before, but refuses the profile on its migration
 `repos.working_branch` stores the branch new work starts from, is brought up to date with, and is offered onto (`docs/forge.md`, "The working branch").
 Null on every existing project, which keeps the host's default branch.
 `RepoRegistry` is the only writer; no published view reads the column.
+A working branch a repository's own settings file sets lays over the column and never writes it ("Settings from a repository's own files").
 Dropping the column reverses it.
 An older build refuses the profile on its migration history ("Before services start").
 
@@ -439,6 +444,11 @@ The appearance it hands a view carries `crewGrouping` only for a view whose hell
 
 The card list view (`docs/renderer.md`, "The list view") is the `card-view` settings row, written only while it is `list`, so a profile with nothing chosen needs no migration and an older build ignores the row and shows the stack.
 The appearance it hands a view carries `cardView` only for a view whose hello lists the `card-view` change (`unreadLook`), since an older view's strict look refuses a field it does not know.
+
+## Side-by-side views
+
+Showing the views side by side on wide windows (`docs/renderer.md`, "Side-by-side views") is the `side-by-side-views` settings row, written only while it is off, so a profile with nothing chosen needs no migration and an older build ignores the row and shows one view.
+The appearance it hands a view carries `sideBySideViews` only for a view whose hello lists the `side-by-side-views` change (`unreadLook`), since an older view's strict look refuses a field it does not know.
 
 ## Self-reported merge-card risk
 
@@ -496,6 +506,9 @@ An older build refuses the profile, because its migration history names a migrat
 The home keeps what each device said it is in its hello - its system and chip - in `devices/systems.json`, a file of its own beside the device list (`docs/devices.md`, "The saved list").
 The list itself keeps its shape, so an older build reads it as before and never reads the new file.
 A `systems.json` this build cannot read is left as it is, and every device reads as a computer until it can.
+An Android phone is kept in `systems.json` as `ios`, a word an older build reads, and named in `devices/android.json` beside it (`ANDROID_FILE`, `src/core/devices/pairingRecords.ts`), a file an older build never opens.
+So an older build, for instance a release beside an alpha that share the folder, reads an Android phone as a phone that only controls, and every other device as before.
+A build that cannot read `android.json` reads each Android phone as an iPhone, still a phone, and leaves the file as it is.
 The format revision therefore stays at 1.
 
 ## A left note with only its device
@@ -580,6 +593,8 @@ An export this build writes carries the binding's conversation on the task's lin
 Migration 99 moves each task's delivery facts out of the delivery column into a `task_delivery_evidence` row and a `task_permissions` row, and its settle that has not run off the task row into the permissions row, in one transaction before any service starts (`docs/task-record.md`, "A task's change evidence and permissions").
 Each value moves exactly as saved, a `null` and a field this build does not know included, and the delivery column keeps the closed policy snapshot and an older result copy.
 A kept merge approval keeps its approved version, its repairs and an attempt whose answer never came, so the boot reads that pull request back and never sends the merge again.
+A newly unbound write keeps an optional `unbound` fact on that same attempt: after restart, an open read cannot permit a resend.
+Older attempts without that fact keep their existing reconciliation behavior.
 The migration makes no consent: a permission is only one the profile already held, and nothing is sent, granted or resumed by the move.
 An unreadable delivery or settle stays where it was saved, read as before.
 An older build refuses the profile, because its migration history names a migration it does not know ("Before services start").
@@ -763,7 +778,7 @@ An older build ignores `readerHolds` and serves no `web_read`.
 
 ## An override citing a direction
 
-A task's standing override (`HoldOverride`, `docs/delivery-rigor.md`, "The override") may carry `direction`, the id and revision of the heard project direction its words are; it rides the existing JSON and adds no migration.
+A task's standing override (`HoldOverride`, `docs/delivery-rigor.md`, "The override") may carry `direction`, the id and revision of the heard direction its words are; it rides the existing JSON and adds no migration.
 An older build ignores `direction` and reads such an override as one the captain's words gave, so it never ends it when the direction is revised or retired; downgrading while one stands is unsupported.
 The next start of a build that knows the field ends it if the direction changed meanwhile.
 Its Activity lines name the holds it passes as a list fill (`docs/i18n.md`, "Saved facts"), which an older build or phone cannot word, so it shows those lines in their saved English.
@@ -784,6 +799,13 @@ A card action's `request_write` effect may carry `pick`, the one Google choice i
 A Google question card left open from a build before `pick` keeps its old Send to Google button, which carries no pick: its click is refused as picking none of Google's choices, nothing runs, and the asker can call again to raise the new card.
 An older build drops `pick` as an unknown field and reads the choice from the card's form, which the new card has none of, so its click is refused the same way and the call stays unrun.
 
+## Google asks
+
+Google's reads and changes start at Always allowed with no saved grant: `placeAsks` computes it, and the person's own Asks you on such an action lives in its own file, `chosen-asks.json`, in the integrations folder (`docs/integrations.md`, "The rules"), so `action-approvals.json` keeps its shape and no migration runs.
+A file that cannot be read leaves every such action at Asks you.
+An older build never reads the file and finds no grant, so those actions ask there, as they did; back on this build they are at Google asks again, unless the person chose Asks you on this build or Always allowed on either.
+An Asks you chosen on an older build is not kept, since that build writes no record of it; an Asks you chosen on a build before this one is not kept either (the captain's answer on INF-10361's plan, "Reads and changes", starts those actions over, as INF-950 did).
+
 ## Always allow here
 
 Always allow here's places live in their own file, `place-approvals.json`, beside `action-approvals.json` in the integrations folder (`docs/integrations.md`, "The rules"), so the older strict files keep their shape and no migration runs.
@@ -803,6 +825,10 @@ An older build reads the rewritten grant as a changed description and forgets it
 A server that declares resources and lists none is named in `integrations/mcp-no-resources.json`, 0600 beside `mcp.json`, which is there only while some server's list is empty; `mcp.json` keeps the shape it had.
 An older build never reads that file, so it still reads `mcp.json` whole, lists every server and keeps every other yes; only such a server's Read a resource is missing there until it lists a resource again.
 This build reads a damaged or missing mark file as marking no server, so such a server's Read a resource is missing until its next listing, which marks it again, and its Always allow is forgotten, so its next read asks once.
+
+A server signed in with an app of the person's own is named in `integrations/mcp-sign-in-apps.json`, 0600 beside `mcp-sign-ins.json`, which is there only while some sign-in used such an app; `mcp-sign-ins.json` keeps the shape it had, and the app's secret is a hidden Secrets entry like the key a registered app gets.
+An older build never reads that file, so it reads every sign-in whole and renews and removes it as before; only its Sign in again registers a new app there, which such a server refuses, so it says the server needs an app of the person's own.
+This build reads a damaged or missing mark file as marking no sign-in, so Sign in again for such a server says the same, until the person connects it again with its app.
 
 ## Asking ahead
 
@@ -906,6 +932,14 @@ A chain saved before the `why` was asked for parses as it was, and `start_plan` 
 Its card's strip words such a need as before, with no reason.
 An older build drops the `why` when it reads the chain and files the part as it did.
 
+## Plan parts saved without a kind
+
+A plan part's `kind` takes the change kinds `implement`, `fix` and `chore` and the answer kinds `research`, `reproduce`, `retrieval` and `plan` (`planPartKindSchema`, `docs/task-graph.md`, "An approved plan's chain"), saved in the plan's kept chain on its `requiredActionOffer` JSON, so no migration marks it and no saved row changes.
+A chain saved before kinds were asked for parses as it was, and `start_plan` files a part with no kind as `implement`, as before: only a new card must name one (`missingKindRefusal`).
+Its card's strip draws such a part as a change part, with its careful review tick.
+An older build reads a saved part's kind without checking it and files the read-only constraint only for `plan`, so it files a part of another answer kind as a change; a computer that runs work never sends such a card to an older home (`plan-part-answer-kinds`).
+`planAnswerParts.test.ts` files a saved part with no kind as `implement`.
+
 ## A task assigned to the first mate
 
 `doer` on a task's shape (`WorkShape.doer`, `docs/task-graph.md`, "A task assigned to the first mate") rides the existing `task_contracts` JSON, so no migration marks it and no existing row changes.
@@ -924,11 +958,12 @@ To undo before any later writes, delete the rules whose `source_repo` is set wit
 
 ## Settings from a repository's own files
 
-A migration (`projectFileSettingsMigration.ts`) adds a nullable `repos.file_settings_json`: the scope, rigor and Require pull request checks a repository's `.infinitary/settings.json` last applied, with that commit and when it applied (`docs/project-files.md`, "Settings").
+A migration (`projectFileSettingsMigration.ts`) adds a nullable `repos.file_settings_json`: the scope, rigor, Require pull request checks and working branch a repository's `.infinitary/settings.json` last applied, with that commit and when it applied (`docs/project-files.md`, "Settings").
 Every repository saved before it keeps null and reads its settings from its own columns, as before.
-The file's values never write `repos.scope`, `rigor` or `no_checks_json`: the app's own values stay beneath, so removing a key from the file, or the column, returns them.
+The file's values never write `repos.scope`, `rigor`, `no_checks_json` or `working_branch`: the app's own values stay beneath, so removing a key from the file, or the column, returns them.
 `RepoRegistry.applyFileSettings`, called only by `ProjectFileRules`, is the column's only writer.
 An older build refuses the profile, because its migration history names a migration it does not know ("Before services start").
+The working branch needs no migration: a build from before it reads a column that names `workingBranch` as none, since it reads the column's settings as a closed set, so while it runs the file's scope, rigor and Require pull request checks fall back to the app's own and it reports the file as faulty; it writes nothing while the file names the branch, so a newer build reads them all again.
 The published `v_repos_v1` reads the file's rigor from the column, so undoing it before any later writes drops the published views first (`docs/ui-plugins.md`), then the column, and removes the migration's history row; the next open re-creates the views, and each repository reads the app's own values.
 
 ## Whether a project's merges need a review

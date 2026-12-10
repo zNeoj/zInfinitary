@@ -3,7 +3,7 @@ source:
   start:
     "db66a3082a8aaf6b"
   "#where-your-secrets-live":
-    "a552c09e0a418aab"
+    "16852abef944707e"
   "#keep-a-secret":
     "b7dcb4bb45ef7e5d"
   "#when-a-crewmate-needs-one-you-have-not-kept":
@@ -11,21 +11,23 @@ source:
   "#copy-a-value":
     "1cc54d3483dc7550"
   "#allow-a-use":
-    "fa2b398d3cc45f71"
+    "e44e53b4cc2703df"
+  "#when-several-runs-wait":
+    "91f56ece7698f8c7"
   "#saved-decisions":
     "764dcaf5f8b2a097"
   "#approve-from-your-phone":
-    "71b70beb032bd45f"
+    "891d80216ffce79a"
   "#move-secrets-from-another-tool":
-    "f14128723a3f230e"
+    "7b2810b82d0fe005"
   "#keys-for-your-integrations":
     "c72fde7454e5ffb9"
   "#use-history-and-backups":
     "b44ee82ee559b556"
   "#when-your-computer-cannot-confirm-you":
-    "ee654e7301e13374"
+    "e25a1622fc331f16"
   "#when-secrets-cannot-open":
-    "bcca90b0ddfadcd4"
+    "8afb7d7f8c1f1271"
   "#signed-in-sites":
     "3555cb855578838e"
   "#when-your-first-mate-moves":
@@ -55,8 +57,10 @@ Geheimnisse bleiben auf dem Computer, auf dem dein erster Offizier lebt.
 Auf einem Computer, der deinen ersten Offizier von woanders aus steuert, zeigen **Einstellungen**, dann **Geheimnisse** dieselben Geheimnisse.
 Dort kannst du ein Geheimnis hinzufügen, ersetzen und vergessen, Zugriff beenden, eine wartende Anfrage prüfen oder abbrechen und den **Nutzungsverlauf** exportieren oder löschen.
 **Entsperren oder erneut prüfen**, **Sichern und Wiederherstellen**, **Neu beginnen** und das Einrichten freigebender Geräte bleiben auf dem Computer, auf dem dein erster Offizier lebt.
+Ist der Geheimnisspeicher deines ersten Offiziers GNOME Keyring unter Linux, kannst du ihn auch von dort aus entsperren oder einrichten ([Wenn Geheimnisse sich nicht öffnen lassen](#when-secrets-cannot-open)).
+Solange dieser Computer nicht bestätigen kann, dass du es bist, richtest du ein freigebendes Gerät stattdessen von einem Computer aus ein, der ihn steuert ([Wenn dein Computer dich nicht bestätigen kann](#when-your-computer-cannot-confirm-you)).
 **Wert kopieren** funktioniert auch in einem verknüpften Mac-Fenster, das für Freigaben eingerichtet ist, nach Bestätigung mit Touch ID auf diesem Mac.
-In einem verknüpften Mac-Fenster, das bereits Freigaben erteilt, kannst du mit Touch ID oder dem Passwort dieses Macs eine gespeicherte Entscheidung entfernen oder die Freigaben eines Geräts beenden.
+In einem verknüpften Fenster eines Macs oder Windows-PCs, das bereits Freigaben erteilt, kannst du mit Touch ID, dem Passwort oder Windows Hello dieses Computers eine gespeicherte Entscheidung entfernen oder die Freigaben eines Geräts beenden.
 Änderungen an Geheimnissen, Zugriff und Nutzungsverlauf erscheinen in **Aktivität** mit dem Namen des Computers.
 
 ## Ein Geheimnis aufbewahren {#keep-a-secret}
@@ -120,24 +124,36 @@ Wähl dann:
 - **Nur dieses Mal** gibt das Geheimnis nur diesem Lauf.
 - **Für diese Aufgabe erlauben** gibt es diesem Lauf und lässt dasselbe Programm, etwa python3, dasselbe Geheimnis für diese Aufgabe erneut nutzen, mit beliebigen Argumenten oder Skripten.
   Das gilt, bis die Aufgabe geschlossen wird, Infinitary neu startet, du das Geheimnis ersetzt oder in Einstellungen → Geheimnisse in der Zeile des Geheimnisses auf **Zugriff beenden** drückst.
-  Es wird nur auf deinem Computer angeboten und nie für ein Geheimnis, das jedes Mal fragen soll.
+  Es wird nur im Fenster des Computers angeboten, auf dem dein erster Offizier läuft, und nie für ein Geheimnis, das jedes Mal fragen soll.
+  Läuft das Programm auf einem anderen Computer, der Arbeit ausführt, gilt es nur für die Läufe dieses Programms aus dieser Aufgabe auf diesem Computer, und die Zeile neben der Schaltfläche nennt den Computer.
 - **Immer erlauben** gibt es diesem Lauf und speichert genau diesen Lauf, für jede Aufgabe: dasselbe Programm, dieselben Dateien, dieselben Argumente und denselben Ordner.
-  Ein Lauf in der Arbeitskopie einer Aufgabe wird mit seinem Ort im Projekt gespeichert, sodass eine andere Aufgabe desselben Projekts ihn unverändert ausführen kann.
+  Ein Lauf in der Arbeitskopie einer Aufgabe wird mit seinem Ort im Projekt gespeichert, sodass eine andere Aufgabe desselben Projekts ihn unverändert ausführen kann, auf diesem Computer oder auf jedem Computer, der deine Arbeit ausführt.
   Alles andere fragt erneut.
 - **Nicht jetzt** lehnt ab, und der nächste Lauf fragt erneut.
 
 Eine Zeile über den Schaltflächen sagt, wie weit jede reicht.
 
 Jedes Erlauben bittet dich zuerst um eine Bestätigung: auf einem Mac mit Touch ID oder deinem Passwort, unter Linux mit deinem Passwort und unter Windows mit Windows Hello oder deinem Windows-Passwort.
+Wo Windows Hello eingerichtet ist, fragt Windows nach deinem Gesicht, deinem Fingerabdruck oder deiner PIN statt nach deinem Passwort.
 Was ein Geheimnis erhält, kann es behalten.
 Erlauben bestätigt nie eine eigene Handlung, etwa ein Deployment oder das Senden von etwas.
 Das Crewmitglied erfährt, wann sein Programm startet, damit es weiterarbeitet, und ob der Lauf zu Ende gegangen ist, nie, was er ausgegeben hat.
 Eine Anfrage wartet auf dich, solange ihre Aufgabe offen ist, du kannst sie also auch Stunden später beantworten.
 Hat sich inzwischen etwas geändert, das sie nutzen würde, etwa das Programm oder das Geheimnis, führt Infinitary nichts aus, und das Crewmitglied fragt erneut.
-Fragt ein Crewmitglied erneut nach demselben Geheimnis, aktualisiert es die wartende Karte, statt eine neue hinzuzufügen.
+Fragt ein Crewmitglied erneut nach demselben Programm mit denselben Geheimnissen, aktualisiert es seinen wartenden Lauf, statt einen neuen hinzuzufügen.
 Schließt sich Infinitary, während eine Anfrage wartet oder ihr Programm läuft, erfährt das Crewmitglied beim nächsten Öffnen von Infinitary, wie es ausgegangen ist.
 
 Solange eine Anfrage wartet, zeigt Einstellungen → Geheimnisse sie ganz oben, mit **Anfrage prüfen**, um ihre Karte zu öffnen.
+
+### Wenn mehrere Läufe warten {#when-several-runs-wait}
+
+Fragen Crewmitglieder gleichzeitig nach mehreren Läufen, aus einer Aufgabe oder aus vielen, zeigt eine Karte jeden Lauf als eigene Zeile, mit der Aufgabe, die gefragt hat.
+Jede Zeile ist schon angehakt, und die Zahl über den Schaltflächen sagt, wie viele du erlaubst; nimm den Haken bei einem Lauf weg, den du nicht willst.
+Eine Bestätigung erlaubt jeden angehakten Lauf, jeden genau so, wie seine Zeile ihn zeigt, und ein Lauf ohne Haken wird abgelehnt, was sein Crewmitglied erfährt.
+**Für jede Aufgabe erlauben** und **Immer erlauben** erscheinen nur, wenn jeder Lauf auf der Karte sie bekommen könnte, und jeder Lauf behält seine eigene Erlaubnis.
+Ein Lauf, der fragt, während die Karte offen ist, kommt dazu, und ein Klick auf die Karte, wie sie vorher war, bewirkt nichts; lies sie also noch einmal und wähle.
+Eine Anfrage, die Infinitary für sich selbst stellt und nicht für ein Crewmitglied, behält eine eigene Karte.
+Ein Telefon, ein Mac oder ein Windows-PC, der für diesen Computer bestätigt, erlaubt pro Klick einen angehakten Lauf.
 
 ## Gespeicherte Entscheidungen {#saved-decisions}
 
@@ -160,6 +176,8 @@ Von da an bietet die Karte einer Anfrage auf dem Telefon **Nur dieses Mal** und 
 Jedes Erlauben fragt nach Face ID, Touch ID oder dem Code des Telefons.
 Eine Entscheidung, die einen Lauf immer oder für eine Aufgabe erlaubt, triffst du nur auf deinem Computer.
 Ein Mac, der deinen ersten Offizier von woanders aus steuert, kann Nutzungen ebenfalls freigeben, auf dieselbe Weise eingerichtet in seiner Zeile.
+Ein Windows-PC kann das ebenfalls, mit Windows Hello für jedes Erlauben.
+Ist Windows Hello auf diesem PC nicht eingerichtet, sagt seine Zeile, dass du es dort zuerst einrichten sollst; dein Windows-Passwort gibt nie an seiner Stelle frei.
 
 Zum Beenden schalte den Schalter aus oder wähl **Freigaben beenden** unter **Freigebende Geräte** in **Zugriff, Verlauf & Wiederherstellung**.
 
@@ -176,7 +194,7 @@ Infinitary führt den Befehl selbst aus oder liest die Datei selbst und behält 
 Bei einer Datei wie einer .env-Datei listet **Datei lesen** zuerst die Namen auf, die sie enthält.
 Das Crewmitglied bekommt Namen, nie einen Wert, und die Kopie im anderen Werkzeug bleibt, wie sie ist.
 Du kannst sie im Fenster von Infinitary auf dem Computer wählen, auf dem dein erster Offizier lebt, oder auf der Karte auf deinem iPhone oder iPad.
-Wenn der Befehl einen Schlüssel braucht, den Geheimnisse aufbewahrt, etwa den Entsperrschlüssel deines Tresors, bittet dich **In Geheimnisse übernehmen** dort um Bestätigung, wo du es wählst, wie eine Erlaubnis: Auf einem Telefon oder Mac muss dafür zuerst **Gibt Geheimnisse frei** eingeschaltet sein.
+Wenn der Befehl einen Schlüssel braucht, den Geheimnisse aufbewahrt, etwa den Entsperrschlüssel deines Tresors, bittet dich **In Geheimnisse übernehmen** dort um Bestätigung, wo du es wählst, wie eine Erlaubnis: Auf einem Telefon, Mac oder Windows-PC muss dafür zuerst **Gibt Geheimnisse frei** eingeschaltet sein.
 
 Wenn das Werkzeug auf einem anderen deiner Computer liegt, der Arbeit ausführt, nenn diesen Computer in deiner Anfrage, und ein Crewmitglied dort übernimmt die Geheimnisse von ihm.
 Die Karte erscheint trotzdem auf dem Computer, auf dem dein erster Offizier lebt, mit einer Zeile **Auf Computer**, die den Computer nennt, auf dem der Befehl läuft.
@@ -208,11 +226,19 @@ Bewahre sie getrennt auf: Wer beides hat, kann die gespeicherten Werte lesen, un
 Manche Computer können nicht bestätigen, dass du es bist, etwa ein Linux-Computer, der das AppImage ausführt.
 Dort bewahrt Geheimnisse weiter die Anmeldungen in **Integrationen** auf, aber keine neue Nutzung deiner Crew kann erlaubt werden.
 Ein Hinweis oben im Bereich Geheimnisse sagt das und wie du es änderst, etwa indem du das .deb-, .rpm- oder Arch-Paket installierst.
-**Geheimnis hinzufügen** und **Aus einem anderen Werkzeug übernehmen** sind aus, ebenso **Gibt Geheimnisse frei** in Einstellungen → **Geräte**, **entfernen** in **Gespeicherte Entscheidungen** und **Freigaben beenden**.
+**Geheimnis hinzufügen** und **Aus einem anderen Werkzeug übernehmen** sind aus, ebenso **Gibt Geheimnisse frei** in Einstellungen → **Geräte** auf diesem Computer, **entfernen** in **Gespeicherte Entscheidungen** und **Freigaben beenden**.
 Eine Nutzung, die du mit **Immer erlauben** gespeichert hast, läuft weiter.
-Wenn ein Telefon oder Mac schon Geheimnisse freigibt, nennt der Bereich es: Erlaube jede Nutzung einmal von dort, und **Geheimnis hinzufügen** und **Aus einem anderen Werkzeug übernehmen** bleiben an.
-Wenn ein verknüpftes Mac-Fenster Freigaben erteilen kann, sind Entfernen und Freigaben beenden in den Geheimniseinstellungen des ersten Offiziers wieder verfügbar.
-Beantworte dort die Frage und öffne dann Geheimnisse auf dem genannten Mac, um mit dessen Touch ID oder Passwort zu bestätigen.
+Wenn ein Telefon, Mac oder Windows-PC schon Geheimnisse freigibt, nennen der Bereich und jede wartende Nutzung es: Erlaube jede Nutzung einmal von dort, und **Geheimnis hinzufügen** und **Aus einem anderen Werkzeug übernehmen** bleiben an.
+Wenn ein verknüpftes Fenster eines Macs oder Windows-PCs Freigaben erteilen kann, sind Entfernen und Freigaben beenden in den Geheimniseinstellungen des ersten Offiziers wieder verfügbar.
+Beantworte dort die Frage und öffne dann Geheimnisse auf dem genannten Computer, um mit dessen Touch ID, Passwort oder Windows Hello zu bestätigen.
+
+Um ein freigebendes Gerät einzurichten, nutze einen Mac, Windows-PC oder Linux-Computer, der deinen ersten Offizier steuert:
+
+1. Schalte in Einstellungen → **Geräte** auf diesem Computer **Gibt Geheimnisse frei** in der Zeile des Telefons, Macs oder Windows-PCs ein, das freigeben soll.
+2. Wenn die Karte erscheint, prüf, ob ihr Code mit dem übereinstimmt, den dieses Gerät zeigt.
+3. Wähl auf der Karte am Computer, den du gerade nutzt, **Bestätigen und erlauben**; er fragt nach seiner eigenen Touch ID, Windows Hello oder seinem Passwort.
+
+**Aktivität** nennt dann den Computer, der es bestätigt hat.
 
 ## Wenn Geheimnisse sich nicht öffnen lassen {#when-secrets-cannot-open}
 
@@ -222,6 +248,11 @@ Anfragen warten weiter, bis er sich öffnet.
 Unter Linux zeigt Geheimnisse **Kein Schlüsselbund** mit **Schlüsselbund einrichten**, wenn der Geheimnisspeicher noch keinen Schlüsselbund hat: Dein System fragt direkt auf dem Linux-Computer nach dem Passwort des neuen Schlüsselbunds; wähle dein Anmeldepasswort, damit sich der Schlüsselbund bei jeder Anmeldung öffnet.
 Läuft kein Geheimnisspeicher, zeigt Geheimnisse **Kein Geheimnisspeicher**: Installiere GNOME Keyring oder schalte den Geheimnisspeicher in KWallet oder KeePassXC ein und drücke dann **Erneut prüfen**.
 Eine Karte, die dich bittet, ein Geheimnis hinzuzufügen, zeigt denselben Schritt anstelle von **Geheimnis speichern**.
+
+Lebt dein erster Offizier auf einem Linux-Computer ohne Bildschirm, kann sich die Abfrage des Geheimnisspeichers nirgends zeigen.
+Ist dieser Speicher GNOME Keyring, öffne **Einstellungen**, dann **Geheimnisse** auf dem Computer, von dem aus du deinen ersten Offizier steuerst: **Schlüsselbund einrichten** fragt zweimal nach einem neuen Schlüsselbund-Passwort, und **Entsperren** fragt nach dem Schlüsselbund-Passwort.
+Das Passwort geht einmal an den Computer ohne Bildschirm und wird nirgends aufbewahrt.
+Bei einem anderen Geheimnisspeicher sagt Geheimnisse, dass ihn nur der eigene Bildschirm dieses Computers öffnet.
 
 Wenn Infinitary nicht mehr lesen kann, was es aufbewahrt hat, zeigt Geheimnisse **Wiederherstellung nötig** und erlaubt keine Nutzung.
 **Wiederherstellungsoptionen** öffnet **Sichern und Wiederherstellen**, um aus einer Sicherung wiederherzustellen.

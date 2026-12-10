@@ -62,6 +62,32 @@ describe("action permissions and channel parity", () => {
     expect(invite.lineOn?.("win32")).not.toContain("recommending the address");
   });
 
+  // INF-9920's spec, part 2: the first mate's add-a-computer card for a computer that only takes
+  // work, or only controls, opens + A computer with only that switch on, whichever way was asked.
+  it("offers + A computer with one switch on for a computer that only takes work or only controls", () => {
+    const invite = ACTIONS["device-invite"];
+    for (const how of ["link", "command", "address"] as const) {
+      expect(
+        invite.offer?.({ how, name: "Mac mini", can: "work" }, [], { platform: "darwin" }),
+      ).toMatchObject({
+        title: "Add your Mac mini to only take work",
+        paragraphs: [
+          "Your first mate stays on this computer. That computer runs only the projects you give it and cannot control your first mate.",
+          "Open the form here with only that switch on, then add it by its address, a link or a command.",
+        ],
+        label: "Open the form",
+        arrival: { addFormCan: "work" },
+      });
+    }
+    expect(invite.offer?.({ can: "control" }, [], { platform: "win32" })).toMatchObject({
+      title: "Add a computer that only controls your first mate",
+      arrival: { addFormCan: "control" },
+    });
+    for (const how of ["phone", "another-user"] as const)
+      expect(() => invite.offer?.({ how, can: "work" }, [], { platform: "darwin" })).toThrow();
+    expect(invite.line).toContain('pass can "work" or "control"');
+  });
+
   // INF-3116, answer A: the first mate only offers the app's Allow card for
   // a private site; the captain's click on it adds the checked name.
   it("offers a private site on the app's Allow card, checked, and never one already listed", () => {
@@ -133,6 +159,15 @@ describe("action permissions and channel parity", () => {
       decline: "今はしない",
     });
   });
+  // INF-10361, the captain's answer "Reads and changes: Infinitary asks only before sends".
+  it("integration-add's Connect card for Google says Google asks before reads and changes and Infinitary before each send", () => {
+    const add = ACTIONS["integration-add"];
+    const view = { integrations: [], addable: [{ kind: "google", name: "Google" }] };
+    expect(add.offer?.({ kind: "google" }, view, { platform: "darwin" })?.paragraphs).toEqual([
+      "Your first mate and your crew can then reach Google with your sign-in. Google asks you itself before they read or change what others own or see, and Infinitary asks you on a card before each message they send.",
+      "Open Integrations to sign in to Google.",
+    ]);
+  });
   it("INF-5348: integration-add for the inbox opens the Infinitary command's switch, never a server key form", () => {
     const add = ACTIONS["integration-add"];
     const view = { integrations: [], addable: [] };
@@ -175,6 +210,31 @@ describe("action permissions and channel parity", () => {
         },
       ),
     ).toThrow("already added");
+  });
+  // INF-8274's part 1: the first mate's integration-add of Slack opens Slack's setup on a card and never starts a sign-in.
+  it("integration-add for Slack's address opens Slack's setup by the name asked, never the MCP form or a sign-in", () => {
+    const add = ACTIONS["integration-add"];
+    const view = { integrations: [], addable: [{ kind: "mcp", name: "MCP server" }] };
+    const offer = add.offer?.(
+      { kind: "mcp", name: "Slack Acme", runs: "https://mcp.slack.com/mcp/" },
+      view,
+      { platform: "darwin" },
+    );
+    expect(offer).toMatchObject({
+      title: "Add Slack Acme",
+      arrival: { section: "integrations", item: "slack?name=Slack+Acme" },
+    });
+    expect(offer?.arrival).not.toHaveProperty("signIn");
+    expect(
+      add.offer?.(
+        { kind: "mcp", name: "Not Slack", runs: "https://mcp.slack.com.example/mcp" },
+        view,
+        { platform: "darwin" },
+      )?.arrival,
+    ).toEqual({
+      section: "integrations",
+      item: "mcp?name=Not+Slack&runs=https%3A%2F%2Fmcp.slack.com.example%2Fmcp",
+    });
   });
   it("changes an OpenRouter decision pick without creating outbound consent", () => {
     const answerer = { kind: "openrouter" as const, model: "jaredpalmer/kev-4b" };

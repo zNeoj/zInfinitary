@@ -28,12 +28,13 @@ import {
   dropStartedRefusal,
 } from "@shared/recordDrop";
 import { assignedToFirstmate } from "@shared/routingPolicy";
+import type { BacklogStart } from "@shared/taskQueue";
 import {
   queueMissingRefusal,
   queueStartedBacklogRefusal,
   queueStartedRefusal,
 } from "@shared/taskQueue";
-import { isUnstartedWork } from "@shared/tasks";
+import { type CrewStop, isUnstartedWork } from "@shared/tasks";
 import { FIRSTMATE_RECIPIENT } from "../storage/inboxStore";
 import type { TaskRecord } from "../storage/taskRecords";
 import { FIRSTMATE_TASK_CLOSE_WORDS } from "../tasks/firstmateTasks";
@@ -83,8 +84,14 @@ function tagWaitRefusal(handle: string, audience: "tool" | "captain"): string {
 }
 
 /** The one line a Start puts before what waited on a started task's lane in the backlog. */
-export function backlogLeftLine(actor: "captain" | "firstmate"): string {
-  return `This task left the backlog: ${actor === "captain" ? "the captain" : "the first mate"} started it again. Carry on from where you stopped, with anything that waited on this task while it was there.`;
+export function backlogLeftLine(actor: "captain" | "firstmate", basis?: BacklogStart): string {
+  // i18n-exempt: served to the crewmate's model, never shown to a person
+  const on = !basis
+    ? ""
+    : "words" in basis
+      ? `, citing the captain: "${basis.words.trim()}"`
+      : ` because ${basis.reason.trim().replace(/[.!?]+$/, "")}`;
+  return `This task left the backlog: ${actor === "captain" ? "the captain" : "the first mate"} started it again${on}. Carry on from where you stopped, with anything that waited on this task while it was there.`;
 }
 
 /**
@@ -125,7 +132,9 @@ export class HostOps {
     decline: (arg: string | undefined) => void;
     inspect: (repoId: string) => Promise<void>;
   } | null = null;
-  private secretsDecision: ((offer: string) => Promise<void>) | undefined;
+  private secretsDecision:
+    | ((offer: string, answers?: readonly CardAnswer[]) => Promise<void>)
+    | undefined;
   private eventScreen: ((arg: string | undefined) => void) | undefined;
   private declineOffer: ((arg: string | undefined) => void) | undefined;
 
@@ -149,7 +158,9 @@ export class HostOps {
   }
 
   /** Only an app-authored Secrets card can spend its private, one-use offer. */
-  setSecretsDecision(decide: (offer: string) => Promise<void>): void {
+  setSecretsDecision(
+    decide: (offer: string, answers?: readonly CardAnswer[]) => Promise<void>,
+  ): void {
     this.secretsDecision = decide;
   }
 
@@ -216,7 +227,8 @@ export class HostOps {
         void this.fseventsdOff?.start(effect.arg);
         return {};
       case "secrets-decision":
-        if (effect.arg) void this.secretsDecision?.(effect.arg);
+        // A use card's rows are read off the click's answers (docs/secrets.md, "Uses that wait together").
+        if (effect.arg) void this.secretsDecision?.(effect.arg, answers);
         return {};
       case "secrets-bring":
       case "secrets-keep":
@@ -369,7 +381,7 @@ export class HostOps {
       case "spent-start-answer": {
         // The spent-start card's choice (`SpentStarts`): `arg` is the
         // computer, the level and the model to run its work on until the
-        // reset, empty for Leave them.
+        // reset, empty for Wait.
         const [deviceId, bucket, model] = effect.arg?.split("|") ?? [];
         const level = slotSchema.safeParse(bucket);
         if (level.success) this.core.starts.spent.answer(deviceId ?? "", level.data, model ?? "");
@@ -378,7 +390,10 @@ export class HostOps {
       case "continue-task":
         // The stall card's Continue: the ladder's nudge again, now with the
         // captain's authority - a new turn, which ends the episode.
-        if (effect.arg) this.continueStuckTask(effect.arg, "card");
+        if (effect.arg) {
+          const refused = this.continueStuckTask(effect.arg, "card");
+          if (refused) this.reportCardEffectFailure(effect.arg, new Error(refused));
+        }
         return {};
       case "backlog-task": {
         // The stall card's Back to backlog (INF-3143, direction A): the
@@ -507,8 +522,7 @@ export class HostOps {
       case "start-task":
         return this.startOnRequest(taskId, TASK_CARD_VIA, panel);
       case "continue-task":
-        this.continueStuckTask(taskId, TASK_CARD_VIA, panel);
-        return undefined;
+        return this.continueStuckTask(taskId, TASK_CARD_VIA, panel);
       case "stop-task":
         return this.dropStarted(taskId, TASK_CARD_VIA, panel);
     }
@@ -692,9 +706,58 @@ export class HostOps {
   }
 
   /**
+   * A stop the crew declared (INF-10347's plan, part crew-stop; docs/task-board.md,
+   * "A stop the crew declared"): the started task goes back to the backlog
+   * as the crew's own move, with the stop's why and until on its line, and
+   * waits there for a recorded start like any task in the backlog. A
+   * review's stop moves the change it reads and stops its running turn, as
+   * any move to the backlog does; the task's own crewmate declares its stop
+   * in its report, so its turn ends with that report and is left to end.
+   */
+  crewStop(taskId: string, stop: CrewStop): { ok: boolean; text: string } {
+    const record = this.core.options.tasks.get(taskId);
+    if (!record) return { ok: false, text: queueMissingRefusal(taskId) };
+    const key = record.key || record.id;
+    const result = this.core.options.tasks.starts.setQueued(taskId, "unqueue-task", {
+      actor: "crewmate",
+      reason: stop.why.trim(),
+      stop,
+    });
+    if (!result.ok) return result;
+    if (!result.changed)
+      return {
+        ok: true,
+        // i18n-exempt: the report tool's receipt, served only to the crewmate
+        text: `${key} already waits in the backlog, so the stop changed nothing: it waits for a start there.`,
+      };
+    // What an earlier send let through waits for the start too, as a move to the backlog's interrupt does.
+    this.core.facts.revokeSends(record.id);
+    this.core.ladder.withdrawStallCard(taskId);
+    if (stop.by === "review")
+      void this.core.sessions
+        .interruptCrewmate(taskId, "interrupt", {
+          actor: "crewmate",
+          via: "tool",
+          decision: null,
+          backlog: true,
+        })
+        .catch((caught: unknown) => {
+          console.warn("[crew] the crew's stop could not stop the turn:", caught);
+        });
+    this.core.facts.broadcastCrewCounts();
+    this.core.intake.graphChanged();
+    return {
+      ok: true,
+      // i18n-exempt: the report tool's receipt, served only to the crewmate
+      text: `${key} moved to the backlog with your stop. It goes to no review and hears no review handoff until a recorded start: the captain's Start, or the first mate's start citing the captain's words or the reason that cleared.`,
+    };
+  }
+
+  /**
    * Start on a started task in the backlog (INF-2062): it leaves the
    * backlog, and its crewmate hears everything that waited on its lane,
-   * with one line that it left, in the same conversation.
+   * with one line that it left, in the same conversation. A first mate's
+   * start names what it rested on (`basis`), on the record and in that line.
    */
   startFromBacklog(
     record: TaskRecord,
@@ -702,15 +765,20 @@ export class HostOps {
     from?: typeof TASK_CARD_VIA,
     panel?: string,
     handle = `${record.key || record.id} "${record.title}"`,
+    basis?: BacklogStart,
   ): string {
+    // The crash hold keeps the lane's rows back, so the left line waits too.
+    const crashHeld = this.core.options.inbox.stuck(record.id)?.crashes !== undefined;
     const left = this.core.options.tasks.starts.leaveBacklog(record.id, {
       actor,
       ...(from ? { via: from } : {}),
       ...(panel ? { panel } : {}),
+      crashHeld,
+      ...(basis ? { basis } : {}),
     });
     if (!left) return `${handle} is not in the backlog.`;
     this.core.steer.announceReach(record.id);
-    const line = this.core.options.inbox.enqueue(record.id, backlogLeftLine(actor));
+    const line = this.core.options.inbox.enqueue(record.id, backlogLeftLine(actor, basis));
     this.core.facts.admit(record.id, line);
     const task = this.core.tasks.get(record.id);
     if (task?.session && !task.turn.closing) {
@@ -732,6 +800,9 @@ export class HostOps {
     }
     this.core.facts.broadcastCrewCounts();
     this.core.intake.graphChanged();
+    if (crashHeld)
+      // i18n-exempt: served to the first mate's start tools; the captain's Start reads nothing back
+      return `${handle} left the backlog. The app stopped unexpectedly twice during its turn, so the turn stays held until your first mate steers it, restarts it or moves it.`;
     return `Started ${handle} again from the backlog. Its crewmate carries on in the same conversation.`;
   }
 
@@ -1147,13 +1218,17 @@ export class HostOps {
   /**
    * The ladder's nudge with the captain's authority. The stall card's names
    * its card; the task card's names where it came from, so the two clicks
-   * read apart on the record and neither is listed twice.
+   * read apart on the record and neither is listed twice. It refuses a turn
+   * the app stopped under twice, whichever button sent it: Continue would run
+   * that turn again, and the first mate answers the hold (docs/inbox.md,
+   * "A turn the app stops under twice").
    */
   private continueStuckTask(
     taskId: string,
     from: "card" | typeof TASK_CARD_VIA,
     panel?: string,
-  ): void {
+  ): string | undefined {
+    if (this.core.options.inbox.stuck(taskId)?.crashes !== undefined) return m.taskMoveCrashHeld();
     void this.core.steer
       .steerCrewmate(
         taskId,
@@ -1164,6 +1239,7 @@ export class HostOps {
           : { via: from, ...(panel ? { panel } : {}) },
       )
       .catch((caught: unknown) => this.reportCardEffectFailure(taskId, caught));
+    return undefined;
   }
 
   /** A stall card's effect that could not run: one feed line, as a card choice's does. */

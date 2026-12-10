@@ -49,7 +49,11 @@ export const ACTION_EXCEPTIONS: Partial<Record<CoreInvokeChannel, ActionExceptio
   ],
   "inf:secrets:enroll": [
     "credential",
-    "A phone offers its approval key; nothing changes until the captain confirms on the home",
+    "A phone offers its approval key; nothing changes until the captain confirms on the home, or on a computer that controls it while the home cannot confirm",
+  ],
+  "inf:secrets:enroll-confirm": [
+    "credential",
+    "Sets up an approving device once a computer that controls the first mate confirmed the person with its own system confirmation, while the home cannot; asked only by that computer's program, never a page, a phone or a command",
   ],
   "inf:secrets:decide": [
     "consent",
@@ -166,6 +170,10 @@ export const ACTION_EXCEPTIONS: Partial<Record<CoreInvokeChannel, ActionExceptio
     "Sign-in interaction: the browser's return from the computer the captain is at, handed once to the waiting sign-in",
   ],
   "inf:devices:stop": ["credential", "Closes the captain's own open link; nothing is set"],
+  "inf:devices:added-address:add": [
+    "other-computer",
+    "A paired window gives the address it reached its first mate at with that computer's key; only that window gives it",
+  ],
   "inf:devices:push": [
     "other-computer",
     "A paired phone handing where its cards are pushed; not an app setting, and only that phone hands it",
@@ -426,6 +434,10 @@ export const ACTION_EXCEPTIONS: Partial<Record<CoreInvokeChannel, ActionExceptio
     "window",
     "The captain's own keys, changed in Keyboard settings; the first mate never changes a key",
   ],
+  "inf:settings:web-search:set": [
+    "consent",
+    "The captain's own yes to where the crew's searches go, an outside company among them; a model cannot grant it",
+  ],
   "inf:runbooks:folder": [
     "window",
     "The captain's click on a runbook's folder button; it makes the folder ready and answers its path, and nothing is set",
@@ -466,6 +478,7 @@ export const ACTION_EXCEPTIONS: Partial<Record<CoreInvokeChannel, ActionExceptio
   "inf:work:secret-use": WORK_REQUEST,
   "inf:work:secret-take": WORK_REQUEST,
   "inf:work:secret-ask": WORK_REQUEST,
+  "inf:work:web-search-usage": WORK_REQUEST,
   "inf:work:secret-bring": WORK_REQUEST,
   "inf:work:sign-in": [
     "other-computer",
@@ -474,6 +487,10 @@ export const ACTION_EXCEPTIONS: Partial<Record<CoreInvokeChannel, ActionExceptio
   "inf:work:sign-ins": [
     "other-computer",
     "A computer's own sign-ins, told to its home; not an app setting",
+  ],
+  "inf:work:policy": [
+    "other-computer",
+    "A computer's administrator policy, told to its home; no one changes it in the app",
   ],
 };
 
@@ -490,6 +507,10 @@ export const ACTION_FIELD_EXCEPTIONS: Partial<
     attempt: [
       "not-a-setting",
       "The window's own name for its sign-in wait, so a refilled form ends only that wait; the first mate's add starts no sign-in",
+    ],
+    app: [
+      "credential",
+      "The ID and secret of an app the captain registered at the server, typed into the MCP form for a browser sign-in; the first mate's add never passes it, and integration-add hands the captain the form",
     ],
   },
   "inf:settings:appearance:set": {
@@ -578,6 +599,7 @@ export const ACTION_FIELD_EXCEPTIONS: Partial<
     device: ["destructive", "The computer a forget ends"],
     paired: ["credential", "The phone the captain approves on"],
     pass: ["credential", "The pass code the captain types"],
+    password: ["credential", "The keyring password the captain types for a screenless home"],
     proof: [
       "consent",
       "The approving Mac’s signature binds the captain’s confirmation to one removal",
@@ -621,6 +643,10 @@ export const HOST_ACTION_EXCEPTIONS: Partial<Record<HostInvokeChannel, ActionExc
     "window",
     `Which first mate the window on this ${COMPUTER.one} shows; the first mate's tools do not reach that window`,
   ],
+  "inf:devices:reach-at": [
+    "window",
+    `The window of a ${COMPUTER.one} out of reach of its first mate dials another address from there; the first mate's tools do not reach that window`,
+  ],
   "inf:devices:set-up-work": [
     "window",
     `The window of a ${COMPUTER.one} sets up its own work half there; device-fix-work asks it from the first mate's computer`,
@@ -636,6 +662,10 @@ export const HOST_ACTION_EXCEPTIONS: Partial<Record<HostInvokeChannel, ActionExc
   "inf:devices:open-sharing": [
     "window",
     `Opens the Sharing settings on the ${COMPUTER.one} whose window asked, to turn on Remote Login there`,
+  ],
+  "inf:devices:control-from-here": [
+    "window",
+    `The window of a ${COMPUTER.one} whose Can control was turned back on follows that first mate, switching only itself`,
   ],
   "inf:devices:follow-added": [
     "window",

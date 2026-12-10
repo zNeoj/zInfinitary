@@ -259,8 +259,10 @@ export const FRAME_BASE_STYLE = `
   /* The states take the room the reference leaves, which keeps it at the far end. */
   .inf-foot-states { flex: 1 1 auto; display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-1) var(--space-5); min-width: 0; }
   /* A state reads on one line; one wider than the card is cut by an ellipsis, never widening the card.
-     Its padding, taken back by its margin, keeps the focus ring clear of its words. */
-  .inf-foot-state { max-width: 100%; overflow: hidden; text-overflow: ellipsis; padding: 0 3px; margin: 0 -3px; font-size: var(--text-sm); color: var(--fg-2); white-space: nowrap; border-radius: var(--radius-s); }
+     Its padding, taken back by its margin, keeps the focus ring clear of its words. The row counts
+     only the words when it decides whether the reference fits beside the states, so the cap holds
+     the words, not the padded box, which would cut a state the row kept room for (INF-10868). */
+  .inf-foot-state { box-sizing: content-box; max-width: 100%; overflow: hidden; text-overflow: ellipsis; padding: 0 3px; margin: 0 -3px; font-size: var(--text-sm); color: var(--fg-2); white-space: nowrap; border-radius: var(--radius-s); }
   /* What fails or warns reads first: it is sorted first and takes the primary text color. */
   .inf-foot-state[data-level="problem"], .inf-foot-state[data-level="warn"] { color: var(--fg-1); font-weight: 500; }
   .inf-foot-state .inf-fact-dot { margin-right: 6px; }
@@ -293,10 +295,14 @@ export const FRAME_BASE_STYLE = `
   .inf-foot-needs > .inf-check-outside { min-width: 0; margin: -2px 0 0 13px; font-size: var(--text-sm); color: var(--fg-2); max-width: 76ch; overflow-wrap: anywhere; }
   .inf-followups { margin: var(--space-3) 0 0; }
   .inf-followups-k { font-size: var(--text-xs); color: var(--fg-3); letter-spacing: var(--tracking-label); text-transform: uppercase; margin-bottom: 2px; }
-  .inf-followup { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: baseline; column-gap: var(--space-2); font-size: var(--text-sm); line-height: 1.8; }
-  .inf-followup-key { font-family: var(--font-mono); font-size: var(--text-xs); color: var(--fg-3); }
-  .inf-followup-title { color: var(--fg-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .inf-followup-word { color: var(--fg-3); white-space: nowrap; }
+  /* A row stays one line while the title keeps at least 8em beside the word;
+     on a narrower card, such as a phone's, only the word moves to a line of
+     its own under the title, at the row's end, since the longest words run
+     past 300 px in some languages. */
+  .inf-followup { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: var(--space-2); font-size: var(--text-sm); line-height: 1.8; }
+  .inf-followup-key { flex: none; font-family: var(--font-mono); font-size: var(--text-xs); color: var(--fg-3); }
+  .inf-followup-title { flex: 1 1 0; min-width: 8em; color: var(--fg-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .inf-followup-word { margin-inline-start: auto; text-align: end; color: var(--fg-3); }
   .inf-followup[data-followup="hold"] .inf-followup-word { color: var(--warn); }
   /* When each part and step of a plan starts, drawn by the host as a chart after the plan's own words (planPartsStrip):
      each row's words beside a track, a bar where it starts, and each wait a dashed line drawn row by row, so the rows

@@ -10,6 +10,7 @@ import {
   SECRET_STATE_WORDS,
   SECRETS_AREAS,
   SECRETS_CREW_OFF_WORDS,
+  SECRETS_KEYRING_WORDS,
   SECRETS_RECOVERY_WORDS,
   SECRETS_WORDS,
   type SecretAction,
@@ -33,6 +34,7 @@ import { useShellStore } from "../app/store";
 import { Badge, Button, Input, SecretField } from "../design";
 import { thisDesktop } from "../design/core/desktop";
 import { isView } from "../devices/viewWords";
+import { KeyringPasswordForm } from "./KeyringPasswordForm";
 import { SecretQuestion } from "./SecretQuestion";
 import { startSecretsMove } from "./secretsMove";
 import { LABEL_GAP, ROW_GAP, SECTION_GAP, SectionLabel, SettingError } from "./settingRows";
@@ -355,6 +357,8 @@ function SecretsPage() {
   const recoveryCannotConfirm = view ? secretsRecoveryCannotConfirm(view) : false;
   const problem = setup ? SETUP_PROBLEM[setup]() : view ? PROBLEM[view.availability] : undefined;
   const setupWords = setup ? SECRET_ASK_CARD_WORDS.setup(setup, false) : undefined;
+  // A GNOME Keyring there opens with its password typed in this window (docs/secrets.md, "From a window on another computer").
+  const keyringHere = there !== null && view?.keyringPassword === true;
   const entryNote = setUpThere
     ? onlyThere(there)
     : !canWrite
@@ -444,20 +448,34 @@ function SecretsPage() {
                 {setupWords ? (
                   <div className="fm-secrets-setup">
                     <p className="fm-secrets-setup-title">{setupWords.title}</p>
-                    <p>{setupWords.how}</p>
+                    {/* The prompt these words name shows only on the first mate's computer. */}
+                    {!keyringHere && <p>{setupWords.how}</p>}
                   </div>
                 ) : (
                   <p>{m.settingsSecretsUnlockToUse()}</p>
                 )}
-                <Button
-                  variant="secondary"
-                  onClick={() => void act({ kind: "unlock" })}
-                  pending={busy}
-                  off={there !== null}
-                  note={onlyThere(there)}
-                >
-                  {setupWords ? setupWords.button : m.settingsSecretsUnlockAgain()}
-                </Button>
+                {keyringHere && there !== null ? (
+                  <KeyringPasswordForm
+                    there={there}
+                    create={setup === "no-keyring"}
+                    busy={busy}
+                    onSend={(password) => act({ kind: "unlock", password })}
+                  />
+                ) : (
+                  <Button
+                    variant="secondary"
+                    onClick={() => void act({ kind: "unlock" })}
+                    pending={busy}
+                    off={there !== null}
+                    note={
+                      there !== null && setup !== "no-store"
+                        ? SECRETS_KEYRING_WORDS.screenThere(there)
+                        : onlyThere(there)
+                    }
+                  >
+                    {setupWords ? setupWords.button : m.settingsSecretsUnlockAgain()}
+                  </Button>
+                )}
                 {view.message && (
                   <p role="status" className="fm-secrets-locked-said">
                     {view.message}
@@ -787,10 +805,16 @@ function SecretRow({
       {allowances.map((kept) => (
         <div key={kept.id} className="fm-secrets-key-read">
           <span>
-            {m.settingsSecretsAllowedForTaskRow({
-              program: kept.program,
-              task: kept.task,
-            })}
+            {kept.computer
+              ? m.settingsSecretsAllowedForTaskRowOn({
+                  program: kept.program,
+                  task: kept.task,
+                  computer: kept.computer,
+                })
+              : m.settingsSecretsAllowedForTaskRow({
+                  program: kept.program,
+                  task: kept.task,
+                })}
           </span>
           <Button
             variant="secondary"
@@ -1398,7 +1422,13 @@ function History({ asking, refresh }: { asking: Asking; refresh: () => Promise<v
               {item.approval ? ` · ${SECRET_APPROVAL_WORDS[item.approval]}` : ""}
               {item.signIn ? ` · ${SECRETS_WORDS.yourSignIn}` : ""}
               {item.given ? ` · ${m.settingsSecretsAddedWithProgram()}` : ""}
-              {item.forTask ? ` · ${m.settingsSecretsAllowedForItsTask()}` : ""}
+              {item.forTask
+                ? ` · ${
+                    item.computer
+                      ? m.settingsSecretsAllowedForItsTaskOn({ computer: item.computer })
+                      : m.settingsSecretsAllowedForItsTask()
+                  }`
+                : ""}
               {item.brought ? ` · ${m.settingsSecretsBroughtFrom({ tool: item.brought })}` : ""}
               {item.reconciled && !item.recoveredFrom
                 ? ` · ${SECRETS_RECOVERY_WORDS.reconciledAfterRestart}`

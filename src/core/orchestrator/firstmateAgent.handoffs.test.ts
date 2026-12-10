@@ -1,5 +1,6 @@
 import { ACTIONS } from "@shared/actions";
 import type { Card } from "@shared/cards";
+import { cardChannels } from "@shared/channels/cards";
 import { inLanguage } from "@shared/i18n/current";
 import * as m from "@shared/i18n/messages.generated";
 import { wordedCardText, wordSaidMarks } from "@shared/i18n/said";
@@ -196,6 +197,45 @@ describe("FirstmateAgent", () => {
     await tick();
   });
 
+  // docs/devices.md, "What a computer can do": the first mate's offer to turn a switch off opens
+  // that computer's row with its question, through the card click and the window's reading of it.
+  it("hands turning off a computer's switch to Settings -> Devices, carrying the switch through the click", async () => {
+    const { agent, session, specs, supervisor } = setup();
+    const devices = [
+      {
+        id: "studio-1",
+        kind: "mac",
+        name: "Studio",
+        pairedAt: 1,
+        abilities: { control: { on: true }, work: { on: true } },
+      },
+    ];
+    const asked: string[] = [];
+    agent.bindAppDispatch(async (channel) => {
+      asked.push(channel);
+      return (channel === "inf:devices:list" ? devices : true) as never;
+    });
+    await agent.converse("stop Studio controlling my first mate");
+    const appChange = specs[0]?.tools.find((entry) => entry.name === "app_change");
+    if (!appChange) throw new Error("Missing app_change");
+    const value = { deviceId: "studio-1", ability: "control", on: false };
+    expect(
+      (await appChange.run({ action: "device-ability", value, evidence: "the captain asked" }))
+        .text,
+    ).toMatch(/offered on/);
+    const offered = supervisor.cards
+      .snapshot()
+      .find((card) => card.title === "Stop Studio controlling your first mate?") as Card;
+    const open = offered.actions.find((action) => action.default);
+    const answer = supervisor.cardActions.act(offered.id, open?.id ?? "");
+    expect(answer).toEqual({ effect: { kind: "open", target: "devices", ability: value } });
+    expect(cardChannels["inf:cards:act"].response.parse(answer)).toEqual(answer);
+    expect(asked).not.toContain("inf:devices:set-ability");
+    session.emitTurnEnd("Offered.");
+    session.resolveNextPrompt();
+    await tick();
+  });
+
   it("hands adding a Mac by its address, and updating Firstmate on any computer, to Settings -> Devices", async () => {
     const { agent, session, specs, supervisor } = setup();
     const devices = [
@@ -380,9 +420,26 @@ describe("FirstmateAgent", () => {
       label: m.devicesAddressFormNotNow(),
     });
     const openForm = form.actions.find((action) => action.default);
-    expect(supervisor.cardActions.act(form.id, openForm?.id ?? "")).toEqual({
-      effect: { kind: "open", target: "devices", addressForm: true },
+    const formAnswer = supervisor.cardActions.act(form.id, openForm?.id ?? "");
+    expect(formAnswer).toEqual({ effect: { kind: "open", target: "devices", addressForm: true } });
+    // What reaches the view, through the channel's own answer shape.
+    expect(cardChannels["inf:cards:act"].response.parse(formAnswer)).toEqual(formAnswer);
+    // INF-9920's spec, part 2: a computer asked to only take work opens the form with that
+    // switch alone on, and the click carries it to Settings -> Devices.
+    expect(
+      (await change("device-invite", { how: "link", name: "Mac mini", can: "work" })).text,
+    ).toMatch(/offered on/);
+    const workOnly = card(m.devicesAddWorkOnlyTitleNamed({ device: "Mac mini" }));
+    const openWorkOnly = workOnly.actions.find((action) => action.default);
+    expect(openWorkOnly).toMatchObject({
+      label: m.devicesAddressFormOpenButton(),
+      effect: { kind: "open", target: "devices", addFormCan: "work" },
     });
+    const workOnlyAnswer = supervisor.cardActions.act(workOnly.id, openWorkOnly?.id ?? "");
+    expect(workOnlyAnswer).toEqual({
+      effect: { kind: "open", target: "devices", addFormCan: "work" },
+    });
+    expect(cardChannels["inf:cards:act"].response.parse(workOnlyAnswer)).toEqual(workOnlyAnswer);
 
     session.emitTurnEnd("Offered.");
     session.resolveNextPrompt();

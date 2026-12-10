@@ -92,6 +92,8 @@ export type SteerSource = {
   filesBlock?: string;
   /** The text files the captain sent with it, by name and size, which its timeline event names. */
   files?: readonly SentFile[];
+  /** A review handoff's typed facts, which its timeline event keeps for the record's sentence. */
+  handoff?: SteerEventData["handoff"];
   /** The captain's messages a first mate steer names, accepted on the task as its row is recorded (`TaskCapture.acceptAsks`). */
   named?: {
     asks: readonly string[];
@@ -132,7 +134,8 @@ export type PlacementRecord = {
 };
 
 export type InterruptSource = {
-  actor: "firstmate" | "captain";
+  /** The crewmate's only interrupt is a review's stop of the change it reads (`HostOps.crewStop`). */
+  actor: "firstmate" | "captain" | "crewmate";
   via: InterruptEventData["via"];
   decision: string | null;
   /** The panel the captain moved it from, by its title (a panel's Drop task on started work). */
@@ -154,6 +157,11 @@ export type MoveAsk = {
   model?: string;
   from?: string;
   offered?: string;
+  /**
+   * An account switch handed it on (`switchTaskAccount`), not a move asked
+   * for this task: a crash hold stays (`InboxStore.movedProvider`).
+   */
+  keepCrashHold?: true;
 };
 
 export type MoveTarget = {
@@ -306,6 +314,8 @@ export type TaskRuntime = {
    * (`CrewSteer.readInput`), oldest first.
    */
   handedInputs?: HandedInput[];
+  /** The lane rows of this turn's inputs its session said it read (`CrewSteer.readInput`). */
+  heardRows?: Set<number>;
   /** How many prompts its session was handed (`CrewSteer.handPrompt`). */
   handedTurns?: number;
   /**
@@ -331,6 +341,13 @@ export type TaskRuntime = {
    * current set. Kept in memory, so a restart of this app sends them once.
    */
   directions?: HeldDirections;
+  /**
+   * The review assignment and the pending-requests snapshot this conversation holds, held the same
+   * way: a turn sends each again only when it changed, or the conversation never read it, started
+   * over or folded (issue #703: every retry re-added both).
+   */
+  heldAssignment?: HeldDirections;
+  heldPending?: HeldDirections;
   /** A fold of this conversation its next input still tells (`crewFolds.ts`). */
   fold?: FoldToTell;
   /** The fold line steered into the running turn, which a turn's end never hands back as guidance. */
@@ -363,10 +380,12 @@ export type TaskRuntime = {
   servedAssignment?: string;
   /** `lastTurnError` is the model refusing the conversation, as the backend typed it. */
   lastTurnRefused?: { category?: string };
-  /** `lastTurnError` is a Claude Code policy that turned permission bypass off, as the backend typed it. */
+  /** `lastTurnError` is a Claude Code policy that left the client in neither permission bypass nor auto mode, as the backend typed it. */
   lastTurnBypassWithheld?: true;
   /** `lastTurnError` is the stop or crash of the computer that ran the turn (`turn_failed`'s `cut`). */
   lastTurnCut?: true;
+  /** Beside `lastTurnCut`: that computer ended without its stop (`turn_failed`'s `unexpected`). */
+  lastTurnUnexpected?: true;
   /**
    * This conversation is the one fresh conversation a context-limit failure
    * opened (`CrewRenewals.recoverContext`), and no turn in it has ended clean

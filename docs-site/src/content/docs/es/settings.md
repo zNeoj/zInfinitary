@@ -7,11 +7,11 @@ source:
   "#general":
     "dc60d6e31ea377f5"
   "#appearance":
-    "ab2db7813aa64607"
+    "026a5639e1a08b73"
   "#fonts":
     "1aabbfb466bd221d"
   "#language":
-    "7af8f07f49c88f79"
+    "525df963d359e5a4"
   "#sound":
     "ce8c318fad843683"
   "#runbooks":
@@ -91,6 +91,7 @@ Con **Tus paneles** desactivado, la lista aparece debajo del interruptor en **Aj
 - **Tamaño predeterminado de las tarjetas** elige cómo se abren las tarjetas: **Habitual**, **Ancha**, **Completa** o **Maximizada**.
   Aun así puedes cambiar el tamaño de cada tarjeta.
 - **Mantener las tarjetas maximizadas** mantiene maximizada cada tarjeta después de que maximizas una, hasta que restauras una.
+- **Mostrar las vistas lado a lado en ventanas anchas** está activado de forma predeterminada y muestra la lista de tarjetas, la tarjeta y la conversación como columnas en una ventana ancha.
 - **Nombres de los modelos de la tripulación** muestra los nombres de los modelos mientras tus tripulantes usan una sola órbita.
 - **Agrupar la animación de la tripulación por proyecto** junta a los tripulantes de cada proyecto en la animación de la tripulación, sea cual sea la computadora que los ejecuta.
   Viene desactivado y aparece mientras tengas dos proyectos o más.
@@ -118,7 +119,7 @@ Cada una ofrece la fuente propia de Infinitary, **Fuente de esta computadora**, 
 
 **Idioma** define las palabras que muestra Infinitary, y el idioma en el que te escriben tu primer oficial y tu tripulación.
 El inglés es el predeterminado.
-Los demás son chino simplificado, chino tradicional, japonés, coreano, español, francés, alemán, portugués como se escribe en Brasil, vietnamita y árabe, cada uno nombrado en su propio idioma.
+Los demás son chino simplificado, chino tradicional, japonés, coreano, español, francés, alemán, portugués como se escribe en Brasil, vietnamita, árabe y ruso, cada uno nombrado en su propio idioma.
 Algunas partes de Infinitary todavía se muestran en inglés.
 
 ### Sonido {#sound}

@@ -888,6 +888,7 @@ export class KeptApproval {
             removalAnswer(delivery, head, handed.removed) !== undefined,
         };
       },
+      markUnbound: () => this.markUnbound(taskId, sent),
       beforeDispatch: (dispatchHead, mark) => {
         const record = this.host.tasks.get(taskId);
         const now = standingAuthorization(record?.delivery);
@@ -919,6 +920,30 @@ export class KeptApproval {
       },
     };
     return guard;
+  }
+
+  private markUnbound(taskId: string, token: string | undefined): void {
+    const top = this.host.tasks.get(taskId)?.delivery?.mergeAuthorization;
+    if (!token || !top) return;
+    let changed = false;
+    const attempt = (value: NonNullable<MergeAuthorization["attempt"]>) => {
+      if (value.token !== token || value.unbound) return value;
+      changed = true;
+      return { ...value, unbound: true as const };
+    };
+    const mark = (value: MergeAuthorization): MergeAuthorization => ({
+      ...value,
+      ...(value.attempt ? { attempt: attempt(value.attempt) } : {}),
+      ...(value.unsettled
+        ? {
+            unsettled: value.unsettled.map((send) => ({ ...send, attempt: attempt(send.attempt) })),
+          }
+        : {}),
+      ...(value.queued ? { queued: value.queued.map(mark) } : {}),
+    });
+    const marked = mark(top);
+    if (changed)
+      this.host.tasks.delivery.recordPermissionRecords(taskId, { mergeAuthorization: marked });
   }
 
   /** The forge kind a managed project configured for a host's address. */
@@ -1195,7 +1220,7 @@ export class KeptApproval {
     return (
       !review &&
       repo !== undefined &&
-      ownsBatches(deliveryForRecord(record, repo.delivery), repo) === true
+      ownsBatches(deliveryForRecord(record, repo.delivery, repo), repo) === true
     );
   }
 
@@ -1211,7 +1236,7 @@ export class KeptApproval {
     const head = record?.delivery?.headSha;
     return record &&
       head &&
-      deliveryForRecord(record, repo?.delivery) === "queue-pr" &&
+      deliveryForRecord(record, repo?.delivery, repo) === "queue-pr" &&
       failedBatch(record.delivery, head)
       ? FAILED_BATCH_NOTE
       : undefined;

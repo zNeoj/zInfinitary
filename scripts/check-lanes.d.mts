@@ -12,6 +12,12 @@ export type JourneyGroup = { lane: "desktop" | "parallel"; shard: number; groups
 export const TEST_GROUPS: readonly TestGroup[];
 export const JOURNEY_GROUPS: readonly JourneyGroup[];
 export const PARALLEL_GROUPS: readonly string[];
+export const DESKTOP_GROUPS: readonly string[];
+export const PROJECT_MAC_GROUP: string;
+export const PROJECT_DESKTOP_GROUPS: readonly string[];
+export const MAC_NATIVE: string;
+export const MAC_UNIT: string;
+export const OLD_MAC_NATIVE: string;
 export const MAIN_LANES: readonly string[];
 export const JOURNEY_LANES: readonly string[];
 export function testGroupName(group: Pick<TestGroup, "tests" | "shard" | "shards">): string;
@@ -19,6 +25,7 @@ export function testGroupName(group: Pick<TestGroup, "tests" | "shard" | "shards
 export function selectLanes(
   lanes: readonly string[],
   parallel?: readonly string[],
+  desktop?: readonly string[],
 ): { lanes: string[]; tests: Omit<TestGroup, "lane">[]; journeys: JourneyGroup[] };
 /** The lanes `jobs` passed, read by their names from before the trigger-first rename. */
 export function lanesPassed(

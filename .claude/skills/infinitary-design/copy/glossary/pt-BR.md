@@ -30,13 +30,15 @@ The plural forms are "one", "many" and "other"; "many" repeats the "other" wordi
 | branch | branch | GitHub's Portuguese docs keep "branch"; masculine ("o branch principal"). |
 | bring up to date | atualizar | Replaces rebase and conflict; "não foi possível atualizá-la". |
 | browser | navegador | |
+| budget (an account's spending budget) | orçamento, orçamento de gastos | An amount in US dollars per day, week or month; kept apart from "franquia" (a plan's allowance) and "limite de custo". |
 | builder (the crewmate whose change a review reads) | quem construiu a mudança | The crewmate whose change a review reads; "o provedor de quem construiu a mudança". |
 | built in place | feito no local | |
 | Calendar, Drive, Docs, Sheets (Google's products) | Agenda, Drive, Documentos, Planilhas | Google's own Brazilian names; Gmail stays Gmail. |
 | call (one request an integration action sends) | chamada | "O {place} parou a chamada". |
+| Can run your first mate, Runs your first mate (a computer's switches) | Pode executar seu imediato; Executa seu imediato | Same verb as the runner's fixed reason. |
 | captain | capitão | The usual word a ship's crew uses; masculine default form, see Register; lowercase in the middle of a sentence, also as a form of address. |
 | card | cartão | |
-| Chat (card button) | Chat | The button is shown in English in every language; pages name it as shown. |
+| Chat (card button) | Chat | The established word in Brazilian software; pages name it as the button shows. |
 | claim (a recorded relationship) | afirmação | "Afirmação registrada". |
 | clipboard | área de transferência | Where Copy value puts a secret's value. |
 | clone | clonar | "clonado", never "copiado". |
@@ -116,6 +118,7 @@ The plural forms are "one", "many" and "other"; "many" repeats the "other" wordi
 | Only this time (secrets approval button) | Só desta vez | Gives the secret to one run. |
 | out of reach | fora de alcance | |
 | Overruled (the Wrapped number) | Corrigidas | |
+| pace (the crew's work, to a budget) | ajustar o ritmo | "ajusta o ritmo da tripulação a um valor que você escolhe". |
 | panel | painel | |
 | part (of a task) | parte | Feminine: "todas as partes". |
 | passcode (iOS) | código | iOS says "Face ID e Código". |
@@ -129,6 +132,7 @@ The plural forms are "one", "many" and "other"; "many" repeats the "other" wordi
 | PR #N | PR #N | Stays as it is, in mono. |
 | Premium / Hard / Normal / Simple (a task's level), Difficulty | Premium / Difícil / Normal / Simples, Dificuldade | How hard the task is, never a reasoning word. |
 | preset (keyboard) | predefinição | As in Apple's Brazilian Portuguese. |
+| priority: urgent / high / normal / low (a task's) | Urgente / Alta / Normal / Baixa | The record's Priority cell and the priority mark's label; normal is never shown. |
 | private sites; signed-in sites | sites privados; sites com login | Settings → Secrets and the browser page use the same words. |
 | project | projeto | |
 | prompt (an automation's) | pedido | What the first mate is told on a schedule, as in "Pedido da tarefa". |
@@ -200,6 +204,7 @@ The plural forms are "one", "many" and "other"; "many" repeats the "other" wordi
 | Use this client for an AI-powered agent (Google Cloud's checkbox) | “Use this client for an AI-powered agent” | Google's console shows its own translation, which the app cannot check, so the label stays English in quotes. |
 | user (another user account on this computer) | usuário | "as {user}" is "como {user}", as in "Rodando como outro usuário". |
 | waiting on others (sub-line under Working) | aguardando outras pessoas | |
+| web search (Settings > Intelligence list) | pesquisa na web | Exa Free keeps its own name. |
 | where the project lives | onde o projeto fica | "o host do projeto" where the English says the project's host. |
 | window wash | véu da janela | The theme color laid over the blurred background. |
 | working copy | cópia de trabalho | |

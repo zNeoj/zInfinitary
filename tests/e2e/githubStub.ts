@@ -251,6 +251,9 @@ export async function startGitHubStub(
     }
   };
 
+  // External merges keep a distinct endpoint so receipt checks cannot pass on the source head.
+  const mergedShaOf = (pull: StubPull) => pull.mergedSha ?? `squash-${headOfPull(pull)}`;
+
   const pullJson = (pull: StubPull, owner: string, name: string) => ({
     number: pull.number,
     title: pull.title,
@@ -978,7 +981,7 @@ export async function startGitHubStub(
             ...pullJson(pull, owner, name),
             state: pull.merged || pull.closed ? "closed" : "open",
             merged: pull.merged === true,
-            merge_commit_sha: pull.merged ? `squash-${headOfPull(pull)}` : null,
+            merge_commit_sha: pull.merged ? mergedShaOf(pull) : null,
             draft: pull.draft === true,
             node_id: `PR_${number}`,
             user: { login: "octo-crew" },
@@ -1212,7 +1215,7 @@ export async function startGitHubStub(
           if (pull.merged || (ordinary && hostQueue.has(number))) {
             send(200, {
               status: pull.merged ? "merged" : "enqueued",
-              details: pull.merged ? { sha: `squash-${headOfPull(pull)}` } : {},
+              details: pull.merged ? { sha: mergedShaOf(pull) } : {},
             });
             return;
           }
@@ -1263,13 +1266,14 @@ export async function startGitHubStub(
                 bypass: true,
               });
             pull.merged = true;
+            pull.mergedSha = body.sha;
             if (ordinary) pull.headSha = body.sha;
             onPutIn(body.sha);
             asyncResults.set(uuid, {
               status: "merged",
               details: {
                 uuid,
-                sha: ordinary ? body.sha : `squash-${body.sha}`,
+                sha: body.sha,
                 message: "Pull request merged",
               },
             });
@@ -1336,6 +1340,7 @@ export async function startGitHubStub(
             message: body.commit_message ?? "",
           });
           pull.merged = true;
+          pull.mergedSha = body.sha;
           pull.headSha = body.sha;
           onPutIn(body.sha);
           send(200, { merged: true, sha: body.sha });
@@ -1409,6 +1414,7 @@ export async function startGitHubStub(
       pull.merged = true;
       if (head) {
         pull.headSha = head;
+        pull.mergedSha = head;
         onPutIn(head);
       }
     },

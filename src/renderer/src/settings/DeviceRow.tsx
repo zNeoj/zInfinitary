@@ -1,10 +1,6 @@
 import { appFollowLine } from "@shared/appFollow";
-import {
-  offersAddressChange,
-  offersHomeMove,
-  offersRestart,
-  offersStandby,
-} from "@shared/deviceActs";
+import type { DeviceAbility } from "@shared/deviceAbilities";
+import { offersAddressChange, offersRestart } from "@shared/deviceActs";
 import { HERE } from "@shared/deviceNames";
 import {
   appBehind,
@@ -30,6 +26,7 @@ import { Fragment, useState } from "react";
 import { Button, GroupedPills, Input, RowMenu, type RowMenuItem } from "../design";
 import { sshMustBeOn } from "../devices/NearbyList";
 import { useHereAs } from "../devices/useFirstMatePlace";
+import { abilitiesLead, DeviceAbilities, type FirstMateSwitches } from "./DeviceAbilities";
 import { TailscaleWayRow } from "./DevicesLinks";
 import type { CarryAsk, DevicesTabViewProps } from "./devicesState";
 import {
@@ -48,7 +45,10 @@ import {
   wayBack,
   workSetupLine,
 } from "./devicesWords";
+import { tailnetStanding } from "./deviceTailnet";
+import { LocalTailscaleRow } from "./LocalTailscaleRow";
 import { PhoneApprovals } from "./PhoneApprovals";
+import { PhoneTailscaleRow } from "./PhoneTailscaleRow";
 import { StandbyLine } from "./Standby";
 
 /** One thing on a row that needs the captain: its sentence, and the one button that answers it. */
@@ -94,10 +94,8 @@ export function DeviceRow({
   onUpdateNow,
   onRestart,
   onAskChangeAddress,
-  onAskMoveHome,
   standby,
-  onKeepCopy,
-  onAskStandbyReady,
+  firstMate,
   onAskRename,
   selfDeviceId,
   deviceTailscales,
@@ -105,23 +103,26 @@ export function DeviceRow({
   onToggleDeviceTailscale,
   onLogoutDeviceTailscale,
   onOpenExternal,
+  tailnets,
+  homePlace,
+  askAbility,
+  onAbilityAsked,
 }: DevicesTabViewProps & {
   device: DeviceView;
+  /** A card's button arrived to turn this switch off: its question opens on the row. */
+  askAbility?: DeviceAbility | undefined;
   /** Opens Rename's question in place of the row; absent where the home cannot rename. */
   onAskRename?: (deviceId: string) => void;
-  /** Opens the Ready list for moving the first mate there; absent in a window of another computer. */
-  onAskMoveHome?: (deviceId: string) => void;
   /** Where its copy of the first mate stands; undefined while it keeps none. */
   standby?: StandbyView | undefined;
-  /** Keep a copy here; absent where copies cannot be kept. */
-  onKeepCopy?: (deviceId: string) => void;
-  /** Opens its Ready to take over list. */
-  onAskStandbyReady?: (deviceId: string) => void;
+  /** Can run and Runs your first mate; absent in a window of another computer. */
+  firstMate?: FirstMateSwitches | undefined;
 }) {
   const here = useHereAs();
   const label = deviceLabel(device);
   const works = deviceRunsWork(device.kind);
   const peerTailscale = deviceTailscales?.[device.id];
+  const home = homePlace ?? m.placeThisComputer();
   const own = signIns.find((entry) => entry.deviceId === device.id);
   // Its crew's work being saved before its update is part of that update, whichever window asked it.
   const saving = works && device.updateWork?.state === "saving";
@@ -243,10 +244,6 @@ export function DeviceRow({
   const acts = rowActs({
     device,
     settling,
-    standby,
-    moveHome: onAskMoveHome !== undefined,
-    keepCopy: onKeepCopy !== undefined,
-    readyList: onAskStandbyReady !== undefined,
     rename: onAskRename !== undefined,
   });
   const picks: Record<Exclude<RowAct, "remove">, { label: string; onSelect: () => void }> = {
@@ -254,15 +251,6 @@ export function DeviceRow({
     address: {
       label: m.settingsDevicesChangeAddress(),
       onSelect: () => onAskChangeAddress(device.id),
-    },
-    "home-move": { label: m.settingsDevicesMoveHere(), onSelect: () => onAskMoveHome?.(device.id) },
-    "standby-ready": {
-      label: m.settingsDevicesStandbyReady(),
-      onSelect: () => onAskStandbyReady?.(device.id),
-    },
-    "standby-keep": {
-      label: m.settingsDevicesStandbyKeep(),
-      onSelect: () => onKeepCopy?.(device.id),
     },
   };
   // Remove stands last, in the danger tone, behind a separator when anything comes before it.
@@ -304,6 +292,8 @@ export function DeviceRow({
                   : deviceSummary(device, own),
       )
     : deviceSummary(device, undefined);
+  const lead = abilitiesLead(device.abilities, standby !== undefined);
+  const shownSummary = lead ? [lead, summary].filter(Boolean).join(" · ") : summary;
   return (
     <div
       className="fm-devices-row fm-devices-entry"
@@ -349,9 +339,9 @@ export function DeviceRow({
         <span className="fm-devices-detail" data-device-identity="">
           <DetailParts text={here(deviceIdentity(device, now))} />
         </span>
-        {summary && (
+        {shownSummary && (
           <span className="fm-devices-summary" role={settling ? "status" : undefined}>
-            {summary}
+            {shownSummary}
           </span>
         )}
         {!saving && workLine && (
@@ -364,9 +354,24 @@ export function DeviceRow({
             {here(versions)}
           </span>
         )}
-        {standby && <StandbyLine view={standby} now={now} />}
+        {standby && !firstMate && <StandbyLine view={standby} now={now} />}
         {approvesSecretUses(device) && <PhoneApprovals paired={device.id} name={label} />}
       </div>
+      {device.abilities && (
+        <DeviceAbilities
+          device={device}
+          abilities={device.abilities}
+          firstMate={
+            firstMate && (device.removal !== undefined || settling)
+              ? { ...firstMate, held: device.removal !== undefined ? "removing" : "settling" }
+              : firstMate
+          }
+          keepsCopy={standby !== undefined}
+          askFirst={askAbility}
+          onAskedFirst={onAbilityAsked}
+          onAskRemove={onAskRemove}
+        />
+      )}
       {works && onRestart && offersRestart(device, settling) && (
         <div className="fm-devices-row-acts">
           <Button
@@ -403,9 +408,20 @@ export function DeviceRow({
                 onLogoutDeviceTailscale ? () => onLogoutDeviceTailscale(device.id) : undefined
               }
               onOpenExternal={onOpenExternal}
+              standing={tailnets ? tailnetStanding(tailnets.of(device), home, label) : undefined}
             />
           </div>
         )}
+      {isPhone(device) && tailnets && (
+        <PhoneTailscaleRow tailnet={tailnets.of(device)} home={home} phone={label} />
+      )}
+      {!isPhone(device) && device.id === selfDeviceId && (
+        <LocalTailscaleRow
+          standing={
+            tailnets ? tailnetStanding(tailnets.of(device), home, m.placeThisComputer()) : undefined
+          }
+        />
+      )}
       {notices.length > 0 && (
         <div className="fm-devices-notices">
           {notices.map((notice) => (
@@ -429,37 +445,26 @@ export function DeviceRow({
 }
 
 /**
- * The ⋯ menu's actions for a device: Rename on every row, then each under
- * `@shared/deviceActs`'s own rule for when it is offered: Change address,
- * Move your first mate here, Ready to take over while it keeps a copy or
- * Keep a copy here, then Remove, which waits while a removal waits or the
- * row is settling. A phone or a Mac that only controls offers Rename and
- * Remove alone.
+ * The ⋯ menu's actions for a device: Rename on every row, then Change
+ * address under `@shared/deviceActs`'s own rule for when it is offered,
+ * then Remove, which waits while a removal waits or the row is settling.
+ * Moving the first mate and keeping a copy are the row's own switches
+ * (`DeviceAbilities`), never menu items. A phone or a Mac that only
+ * controls offers Rename and Remove alone.
  */
 export function rowActs({
   device,
   settling,
-  standby,
-  moveHome,
-  keepCopy,
-  readyList,
   rename,
 }: {
   device: DeviceView;
   settling: boolean;
-  standby: StandbyView | undefined;
-  /** Whether this window can move the first mate, or keep a copy, or open the Ready list, or rename. */
-  moveHome: boolean;
-  keepCopy: boolean;
-  readyList: boolean;
+  /** Whether this window can rename it. */
   rename: boolean;
 }): RowAct[] {
   const acts: RowAct[] = rename ? ["rename"] : [];
   if (!deviceRunsWork(device.kind)) return [...acts, "remove"];
   if (offersAddressChange(device, settling)) acts.push("address");
-  if (moveHome && offersHomeMove(device, settling)) acts.push("home-move");
-  if (standby && readyList) acts.push("standby-ready");
-  else if (keepCopy && offersStandby(device, standby !== undefined)) acts.push("standby-keep");
   if (device.removal !== "when-back" && !settling) acts.push("remove");
   return acts;
 }

@@ -22,8 +22,15 @@ const releaseNeeds = {
   ...Object.fromEntries(
     ["notes", "verify", "linux", "phone", "release", "update"].map((id) => [id, pass]),
   ),
-  // windows.yml's build, which lists the one round its check runs.
-  build: { ...pass, outputs: { rounds: "[1]" } },
+  // windows.yml's build, which lists the one round its check runs and its two journeys.
+  build: {
+    ...pass,
+    outputs: {
+      rounds: "[1]",
+      round_count: "1",
+      checks: '["card-overlay-windows","installed-windows"]',
+    },
+  },
 };
 // A main check that waited for the alpha cut from main run 204, as run
 // 42232009514 did, so the wait's own jobs are named too (alpha-wait.yml).
@@ -227,9 +234,102 @@ const SCENARIOS: { file: string; trigger: string; scenario: Scenario }[] = [
     trigger: "Manual request",
     scenario: {
       github: { event_name: "workflow_dispatch" },
-      needs: { build: { result: "success", outputs: { rounds } } },
+      needs: {
+        build: {
+          result: "success",
+          outputs: {
+            rounds,
+            round_count: String(JSON.parse(rounds).length),
+            checks: '["card-overlay-windows","installed-windows"]',
+          },
+        },
+      },
     },
   })),
+  // The Android check on request: its build job, its chooser and two dealt emulator jobs.
+  {
+    file: "android.yml",
+    trigger: "Manual request",
+    scenario: {
+      github: { event_name: "workflow_dispatch" },
+      inputs: { journeys: true },
+      needs: {
+        request: {
+          result: "success",
+          outputs: {
+            count: "2",
+            jobs: JSON.stringify([
+              {
+                number: 1,
+                parts: "words",
+                classes: "com.getinfinitary.app.journeys.WordsOnDeviceJourney",
+              },
+              {
+                number: 2,
+                parts: "join-read",
+                classes: "com.getinfinitary.app.journeys.JoinAndReadJourney",
+              },
+            ]),
+          },
+        },
+      },
+    },
+  },
+  // The Android check's cache refill on main (android-cache.yml): a push that changes what Gradle downloads, its weekly
+  // run and a request, each calling android.yml's build job alone, here a fill that failed, whose Gradle cache the
+  // last job discards.
+  ...(
+    [
+      ["Main push", "push"],
+      ["Weekly", "schedule"],
+      ["Manual request", "workflow_dispatch"],
+    ] as const
+  ).map(([trigger, event_name]) => ({
+    file: "android-cache.yml",
+    trigger,
+    scenario: {
+      github: { event_name, sha: "a".repeat(40) },
+      needs: { fill: { result: "failure" } },
+    },
+  })),
+  // The Android app's Play release (android-release.yml, docs/android.md "Releases on Google Play"): an upload, whose
+  // call of android.yml runs every journey part, and a move.
+  {
+    file: "android-release.yml",
+    trigger: "Requested Play upload",
+    scenario: {
+      github: { event_name: "workflow_dispatch" },
+      inputs: { version: "0.1.0", move: "none" },
+      needs: {
+        resolve: { result: "success", outputs: { mode: "upload" } },
+        lane: { result: "success" },
+        bundle: { result: "success" },
+        internal: { result: "success" },
+        request: {
+          result: "success",
+          outputs: {
+            count: "1",
+            jobs: JSON.stringify([
+              {
+                number: 1,
+                parts: "words",
+                classes: "com.getinfinitary.app.journeys.WordsOnDeviceJourney",
+              },
+            ]),
+          },
+        },
+      },
+    },
+  },
+  {
+    file: "android-release.yml",
+    trigger: "Requested Play move",
+    scenario: {
+      github: { event_name: "workflow_dispatch" },
+      inputs: { version: "0.1.0", move: "closed", build: "3" },
+      needs: { resolve: { result: "success", outputs: { mode: "closed" } } },
+    },
+  },
   {
     file: "replay.yml",
     trigger: "Manual request",
@@ -723,20 +823,26 @@ describe("CI job names (INF-2410 scheme A, trigger first)", () => {
         "Main push · Desktop checks / Main push · Unit tests (Linux; group 1/3)",
         "Main push · Desktop checks / Main push · Unit tests (Linux; group 2/3)",
         "Main push · Desktop checks / Main push · Unit tests (Linux; group 3/3)",
-        "Main push · Desktop checks / Main push · Integration tests (Linux; group 1/2)",
-        "Main push · Desktop checks / Main push · Integration tests (Linux; group 2/2)",
+        "Main push · Desktop checks / Main push · Integration tests (Linux; group 1/3)",
+        "Main push · Desktop checks / Main push · Integration tests (Linux; group 2/3)",
+        "Main push · Desktop checks / Main push · Integration tests (Linux; group 3/3)",
         "Main push · Desktop checks / Main push · Environment checks (Linux; group 1/2)",
         "Main push · Desktop checks / Main push · Environment checks (Linux; group 2/2)",
         "Main push · Desktop checks / Main push · Browser tests (Linux)",
         // On GitHub's Macs, which a project with no Mac queues of its own
-        // reaches, the parallel journeys are four groups beside the native job.
-        "Main push · Desktop checks / Main push · Native tests, replay and package (Mac)",
-        "Main push · Desktop checks / Main push · Parallel journeys (Mac; group 1/4)",
-        "Main push · Desktop checks / Main push · Parallel journeys (Mac; group 2/4)",
-        "Main push · Desktop checks / Main push · Parallel journeys (Mac; group 3/4)",
-        "Main push · Desktop checks / Main push · Parallel journeys (Mac; group 4/4)",
-        "Main push · Desktop checks / Main push · Desktop journeys (Mac; group 1/2)",
-        "Main push · Desktop checks / Main push · Desktop journeys (Mac; group 2/2)",
+        // reaches, the parallel journeys are seven groups beside the replay
+        // and package job and the Mac's unit tests job, and the desktop
+        // journeys ten (INF-10880).
+        "Main push · Desktop checks / Main push · Replay and package (Mac)",
+        "Main push · Desktop checks / Main push · Unit tests (Mac)",
+        ...[1, 2, 3, 4, 5, 6, 7].map(
+          (group) =>
+            `Main push · Desktop checks / Main push · Parallel journeys (Mac; group ${group}/7)`,
+        ),
+        ...[1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map(
+          (group) =>
+            `Main push · Desktop checks / Main push · Desktop journeys (Mac; group ${group}/10)`,
+        ),
       ]),
     );
     const run = {
@@ -764,13 +870,14 @@ describe("CI job names (INF-2410 scheme A, trigger first)", () => {
       runId: 1,
       journeys: false,
     });
-    // A missing Mac lane is still an incomplete check, and so is any one of its seven jobs.
+    // A missing Mac lane is still an incomplete check, and so is any one of its
+    // nineteen jobs: two native, seven parallel and ten desktop groups.
     const short = jobs.filter((job) => !job.name.includes("(Mac"));
     expect(() => verifyMainEvidence(run, short, "infinitary-labs/infinitary-apps", source)).toThrow(
       "every full-check owner",
     );
     const macJobs = jobs.filter((job) => job.name.includes("(Mac"));
-    expect(macJobs).toHaveLength(7);
+    expect(macJobs).toHaveLength(19);
     for (const missing of macJobs)
       expect(
         () =>
@@ -787,7 +894,7 @@ describe("CI job names (INF-2410 scheme A, trigger first)", () => {
     const linux = names.filter((name) =>
       /^Main push · Desktop checks \/ .* \(Linux(; group \d+\/\d+)?\)$/.test(name),
     );
-    expect(linux).toHaveLength(9);
+    expect(linux).toHaveLength(10);
     for (const name of linux) {
       const without = jobs.filter((job) => job.name !== name);
       expect(
@@ -818,7 +925,7 @@ describe("CI job names (INF-2410 scheme A, trigger first)", () => {
   });
 
   // The batch run's own job names, and the proof they give, are held in
-  // tests/batch-pull.test.ts.
+  // tests/batch-pull.alpha.test.ts.
   it("names a covered push so the alpha follows it to the batch run", () => {
     const covered = runJobNames("main.yml", SCENARIOS[3]!.scenario).map((name) => ({
       name,

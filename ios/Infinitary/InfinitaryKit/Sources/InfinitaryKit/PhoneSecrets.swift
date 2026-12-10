@@ -83,6 +83,9 @@ public struct PhoneApprovals: Decodable, Sendable, Equatable {
     }
     /// Nil from a computer before signed brings.
     public let brings: [Bring]?
+    /// While the computer cannot confirm the person, the name of each phone or Mac set up to allow there, so the phone
+    /// names them instead of sending the person to that computer. Nil while it can confirm, and from an older computer.
+    public let approvers: [String]?
 }
 
 /// This phone's side of Secrets approvals: its key, its enrollment on the home and its decisions. The home
@@ -131,7 +134,21 @@ public struct PhoneApprovals: Decodable, Sendable, Equatable {
         return enrolled.key == key?.publicKey ? .enrolled : .replaced
     }
 
-    public func use(card: String) -> PhoneApprovals.Use? { approvals?.waiting.first { $0.card == card } }
+    /// The use a press on this card answers. A card listing several uses answers its oldest row the press did not
+    /// read unticked, one per press, until approving devices answer several rows at once (docs/secrets.md, "Uses that
+    /// wait together").
+    public func use(card: String, answers: [PhoneJSON] = []) -> PhoneApprovals.Use? {
+        approvals?.waiting.first { use in
+            guard use.card == card else { return false }
+            guard let box = answers.first(where: { $0["name"].text == PhoneDecision.rowField + use.request }) else { return true }
+            let values = box["values"].list
+            return values.count == 1 && values[0].text == PhoneDecision.rowValue
+        }
+    }
+
+    /// Whether this card lists more than one waiting use. Its Not now is then the card's own choice, sent as any card's
+    /// choice is, which refuses every row the card listed; the phone's own refusal names one use only.
+    public func shares(card: String) -> Bool { (approvals?.waiting.filter { $0.card == card }.count ?? 0) > 1 }
 
     /// The bring on this card that gives kept keys to its program, as the computer last said.
     public func keyBring(card: String) -> PhoneApprovals.Bring? { approvals?.brings?.first { $0.card == card } }
@@ -154,6 +171,14 @@ public struct PhoneApprovals: Decodable, Sendable, Equatable {
     /// Whether this phone can allow this use itself: it is enrolled and the home gave it this use's challenge.
     public func allows(_ use: PhoneApprovals.Use) -> Bool { standing == .enrolled && use.nonce != nil }
 
+    /// The line under a use's choices: what Allow asks here, or where else it can be allowed. A computer that cannot
+    /// confirm the person can neither allow nor set this phone up, so the line names the devices that can, and none
+    /// when no device can, since the computer's card already says so (docs/secrets.md, "Saved decisions").
+    public func note(_ use: PhoneApprovals.Use, computer: String) -> String? {
+        if allows(use) { return PhoneMessages.phoneCardsApprovalAsks(confirmation: ApprovalKey.confirmation) }
+        return Choice.setUpFirst.notice(computer: computer, approvers: approvals?.approvers)
+    }
+
     /// What a press on one of a use card's own choices does here (docs/secrets.md, "Remote decisions").
     public enum Choice: Equatable, Sendable {
         /// The phone confirms the person and signs an Only this time with its own key.
@@ -165,11 +190,15 @@ public struct PhoneApprovals: Decodable, Sendable, Equatable {
         /// A lasting or short allowance, which only the computer's own confirmation saves.
         case onComputer
 
-        /// What a press says instead of deciding, for a choice made elsewhere.
-        public func notice(computer: String) -> String? {
+        /// What a press says instead of deciding, for a choice made elsewhere. `approvers` is the computer's list
+        /// while it cannot confirm the person (`PhoneApprovals.approvers`): then only those devices can allow.
+        public func notice(computer: String, approvers: [String]? = nil) -> String? {
             switch self {
             case .allow, .deny: return nil
-            case .setUpFirst: return PhoneMessages.phoneCardsApprovalTurnOn(computer: computer)
+            case .setUpFirst:
+                guard let approvers else { return PhoneMessages.phoneCardsApprovalTurnOn(computer: computer) }
+                return approvers.isEmpty ? nil
+                    : PhoneMessages.phoneCardsApprovalOnDevices(computer: computer, devices: PhoneFormats.list(approvers, or: true))
             case .onComputer: return PhoneMessages.phoneCardsDoThisOn(computer: computer)
             }
         }

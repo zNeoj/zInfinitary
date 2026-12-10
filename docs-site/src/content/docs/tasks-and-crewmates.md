@@ -59,6 +59,10 @@ A task split into parts lists its parts under it.
 Once one of its parts starts, the task lists under Working, with its open parts under it.
 A queued task keeps its Queued mark there, while a task in your backlog whose parts do the work takes the mark of its most pressing open part, such as Waiting on you while a part's card waits.
 
+While a task is open or working, an urgent, high or low priority adds a mark beside its status mark: <svg class="task-mark task-mark-hot" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 8.5 8 4.5 12 8.5 M4 12.5 8 8.5 12 12.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg> **Urgent**, <svg class="task-mark" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 10 8 6 12 10" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg> **High**, <svg class="task-mark task-mark-dim" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 6 8 10 12 6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg> **Low**.
+A task at normal priority shows none.
+Its board tile and its cards show the same mark, its record names its priority, and resting the pointer on the mark shows its word.
+
 To read a task's status and its reason in words, rest the pointer on its row, or move to the row with the keyboard.
 
 ## The task board
@@ -83,6 +87,11 @@ To move a task, drag its tile to another column, or use its ⋯ menu:
 
 A move that would start work or drop it asks once first.
 The board never merges anything: a merge happens only on the task's merge card.
+
+A crewmate can stop its own task when the project's instructions, a check or your words say to pause before its review goes on.
+The task goes back to the backlog, and its status names who stopped it and why.
+Nothing goes back to review until you press **Start**, or your first mate starts it on your words or once what it waited for has cleared.
+Its **Activity** says who started it again and on what.
 
 ## A task's card
 
@@ -166,6 +175,8 @@ The task's **Review** fact then reads "same files as this version".
 A push that brings the task up to date with its main branch keeps the code review when the change itself reads the same, and the reviewer judges whether the proof still holds.
 A push that rebuilds the change on other approved changes merging with it keeps the code review the same way: only the change's own lines count, and files the project marks as generated are left out.
 A push that changes files gets a review of what changed, and the crewmate runs again the checks that change reaches.
+Each step between the review and the crewmate reads on the task's **Activity** as one line, such as "Review round 2 at 7551832 found 8 things to fix; the app sent them to the crewmate.", and the words the crewmate was sent stay in its **Crewmate** tab.
+A line from a review round also says how big the change was at that version, such as "The change at 7551832 counts +4,621 −0 lines.", with files the project marks as generated counted apart, so you can see a change grow from one round to the next.
 
 ### Which model reviews
 

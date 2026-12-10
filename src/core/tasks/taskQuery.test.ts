@@ -96,6 +96,33 @@ describe("the tasks query's named choices", () => {
     tasks.updateFields("effort", { reasoning: null }, "firstmate");
     expect(query({ key: "effort" }).rows[0]).not.toHaveProperty("reasoning");
   });
+
+  // Review INF-10247, F4: the first mate reads the branch a task goes into before an update_task.
+  it("reads back the branch a task's work goes into, and nothing once it is cleared", () => {
+    const { tasks, query } = setup();
+    tasks.create({ id: "hotfix", title: "Patch the export", prompt: "p", repoId: null });
+    tasks.updateFields("hotfix", { into: "release-2" }, "firstmate");
+    expect(query({ key: "hotfix" }).rows[0]).toMatchObject({ into: "release-2" });
+    tasks.updateFields("hotfix", { into: "" }, "firstmate");
+    expect(query({ key: "hotfix" }).rows[0]).not.toHaveProperty("into");
+  });
+
+  // INF-10622 part combine-parts: the parts a program part combines, in the order listed.
+  it("reads back the parts a program part combines, in the order its script listed them", () => {
+    const { tasks, query } = setup();
+    tasks.create({ id: "gauge", title: "Cap the gauge", prompt: "p", repoId: null });
+    tasks.create({ id: "meter", title: "Cap the meter", prompt: "p", repoId: null });
+    const keys = [tasks.get("meter")?.key, tasks.get("gauge")?.key] as string[];
+    tasks.create({
+      id: "both",
+      title: "Combine the caps",
+      prompt: "p",
+      repoId: null,
+      shape: { kind: "chore", merge_from: keys },
+    });
+    expect(query({ key: "both" }).rows[0]?.merge_from).toEqual(keys);
+    expect(query({ key: "meter" }).rows[0]).not.toHaveProperty("merge_from");
+  });
 });
 
 describe("the tasks query by key (Task B)", () => {

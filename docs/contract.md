@@ -13,7 +13,7 @@ A view offers Highest cost only when its home lists that change, and otherwise s
 
 `card-current-update-seen` adds optional `currentUpdateId` and `currentUpdateSeen` snapshot fields and a separate `inf:cards:seen-update(cardId, lifecycleId, updateId)` request.
 The existing two-argument `inf:cards:seen` request and lifecycle-wide `Card.seen` retain their meanings; legacy reports cannot acknowledge an unidentifiable newer answer.
-Updated views use the new request with a home on `CARD_SEEN_UPDATE_SINCE` (major 13) or later, read from the healthcheck's `protocolVersion`, or with an older home that lists the named change through the connection welcome or the healthcheck's optional `changes` list (`readsSeenUpdate`, `src/shared/contractFeatures.ts`).
+Updated views use the new request with a home on `CARD_SEEN_UPDATE_SINCE` (major 13) or later, or with an older home that lists the named change, read from the connection welcome (a view's `thisMac.seenUpdates`) or, in the window on the first mate's own computer, from the healthcheck's `protocolVersion` and optional `changes` list (`readsSeenUpdate`, `src/shared/contractFeatures.ts`).
 Any other home keeps the legacy path, and an older phone ignores the new fields.
 Older desktop card decoders are strict, so the connection omits the added snapshot fields for a desktop on an earlier major that did not advertise the named change, on list replies, live pushes and replay alike.
 This compatibility projection changes neither permissions nor access.
@@ -267,7 +267,8 @@ The hello and the welcome carry the optional `spellings`, the channel-name spell
 A side that lists none reads only `fm` and is written Firstmate 3000's names, and the update, download and progress orders keep one name in every spelling (`FROZEN_CHANNELS`).
 The published file names channels in `inf:`, except those frozen orders, and a client written against it says it reads `inf`, as `scripts/contract-client.ts` does.
 
-The pair request (`POST /pair`, `docs/devices.md`, "Joining") takes an optional `system`, and a phone that says `ios` joins as a view whichever link it used.
+The pair request (`POST /pair`, `docs/devices.md`, "Joining") takes an optional `system`, and a phone that says `ios` or `android` joins as a view whichever link it used.
+A home refuses `android` as malformed unless its welcome lists `android-system` (`src/shared/contract-changes/android-system.md`).
 A phone always sends it, since a first join can read no version: the welcome comes after pairing and `/pair` exposes none.
 A phone reads a `malformed` answer to its pair request as a Mac that needs updating, and says so.
 
@@ -306,7 +307,9 @@ A task's browser on a computer that runs work (`docs/task-browser.md`, "On anoth
 The home gives a task there a browser only when that computer's roster says `browsers`.
 
 A crewmate there runs the integrations command (`docs/integrations.md`, "On a computer that runs work") over the `inf:work:integrations` read, its list and show, and the `inf:work:use-integration` change, its call, and the placed spec's `integrations`.
-The home sends `integrations` only to a computer whose roster says `browsers`, since the command rides the same task channel, and runs the current contract major.
+The home sends `integrations` only to a computer that runs the current contract major and reports `taskCommands`.
+When that field is absent, the home uses the older `browsers` flag for both capabilities.
+A worker that predates browser policy cannot revoke just one capability from an existing key; the home revokes that key and holds browser-capable sessions until it can enforce the policy.
 
 A crewmate there lists the home's Secrets catalog (`docs/secrets.md`, "Current command seam") over the metadata-only `inf:work:secrets` read and the placed spec's `secrets`; no work request asks for a use.
 The home sends `secrets` on the same terms as `integrations`, and its transport is included in the current work major.

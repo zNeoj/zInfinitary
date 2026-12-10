@@ -252,6 +252,22 @@ export type SessionSpec = {
    * build it; a computer that runs work refuses it.
    */
   fenced?: true;
+  /**
+   * The provider's own web search with the coding set (Claude's client
+   * WebSearch, the Pi factory's Codex `web_search`): false takes it away, as
+   * when its row of the Web search list is off or the app's routed
+   * `web_search` serves the session instead (docs/web-search.md). A function
+   * is asked before each of Claude's searches, so a switch turned off reaches
+   * a session already open; on a computer that runs work it asks the home.
+   * Absent keeps it.
+   */
+  providerSearch?: false | (() => boolean | Promise<boolean>);
+  /**
+   * A one-shot Claude session that searches for the app (docs/web-search.md,
+   * "Claude for other crewmates"): its only tool is the client's WebSearch,
+   * and each search's output is handed to `onResult`.
+   */
+  clientSearch?: { onResult(output: unknown): void };
   /** Opt-in to personal instructions and skills: this user's own, or `personalRoot`'s. */
   personalResources?: boolean;
   /**
@@ -260,6 +276,18 @@ export type SessionSpec = {
    * each computer").
    */
   personalRoot?: string;
+  /**
+   * An administrator's policy turned off the skills of the person's Claude
+   * Code plugins (`disableClaudePluginSkills`, docs/managed-policy.md): the
+   * personal reader serves none, from the home's setting or a kept set.
+   */
+  noClaudePluginSkills?: true;
+  /**
+   * An administrator's policy turned off the working copy's own skills
+   * (`disableRepositorySkills`): its AGENTS.md or CLAUDE.md still loads, and
+   * no provider lists or stages a skill from it.
+   */
+  noRepositorySkills?: true;
   runbookSkills?: RunbookSkillFiles[];
   tools: readonly BoundTool[];
   /**
@@ -284,6 +312,8 @@ export type SessionSpec = {
    * Pi's own shell, the Claude client and whatever it runs - gets it.
    */
   shell?: TaskShell;
+  /** Eligible for a placed browser route even while policy refuses its commands. */
+  browserEligible?: true;
   /** The role has declared heavy runs on its execution computer. */
   load?: boolean;
   /** The role's shell keeps its task's stops on its execution computer (docs/leftover-programs.md). */

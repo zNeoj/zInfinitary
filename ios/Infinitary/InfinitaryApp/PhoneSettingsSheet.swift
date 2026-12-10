@@ -8,10 +8,9 @@ import SwiftUI
 /// words (docs/ios.md, "Settings pages in the computer's words"); signing in stays on the computer.
 struct PhoneSettingsSheet: View {
     let session: ReadOnlySession
-    /// Where a panel's `point.openSettings` opens the sheet, read once as it opens; nil opens the list.
-    var opening: PhoneSettingsPlace?
-    /// Opens the sheet at Your computer instead, as Command-I and the reach line do.
-    var openingComputer = false
+    /// Where the sheet is asked to show: read as it opens, and again on each later ask while it shows, such as a
+    /// panel's `point.openSettings`, Command-Comma for the list and Command-I or the reach line for Your computer.
+    let request: PhoneSettingsRequest
     let model: PhoneModel
     /// What Your computer's choices do once Settings has closed (`PhoneComputerPage`).
     let leave: (ReadOnlySession) -> Void
@@ -27,6 +26,7 @@ struct PhoneSettingsSheet: View {
     @State private var groupingProblem: String?
     @FocusState private var themeFocused: Bool
     @FocusState private var languageFocused: Bool
+    @FocusState private var swipeFocused: Bool
     @FocusState private var foldFocused: Bool
     @FocusState private var pencilFocused: Bool
     @FocusState private var groupingFocused: Bool
@@ -126,6 +126,12 @@ struct PhoneSettingsSheet: View {
                     }
                 }
         }
+        // The bar's Command-Comma behind the sheet does not answer while the sheet shows, so the sheet keeps its own
+        // for docs/ios.md's rule that Command-Comma opens the list from any page.
+        .background {
+            Button(PhoneMessages.phoneCommonSettings()) { arrive(PhoneSettingsRequest(place: .list)) }
+                .keyboardShortcut(",", modifiers: .command).hidden()
+        }
         // INF-3454: Integrations shows once the computer answered its connections; one that cannot hides it.
         .task(id: session.contact) { await google?.refresh() }
         .task(id: watch) { await follow() }
@@ -133,7 +139,8 @@ struct PhoneSettingsSheet: View {
         .onChange(of: shown) { _, shown in
             if let section, !shown.contains(section), !waiting(section) { path = []; settings?.closeRule(); self.section = nil }
         }
-        .onAppear(perform: arrive)
+        .onAppear { arrive(request) }
+        .onChange(of: request) { _, request in arrive(request) }
         .font(PhoneFont.body).foregroundStyle(PhoneTheme.text).tint(PhoneTheme.accent)
         // Ten sections do not fit half a screen: Settings opens at full height, with no half stop on the way down.
         .presentationDragIndicator(.visible).phoneSheetSurface()
@@ -445,10 +452,18 @@ struct PhoneSettingsSheet: View {
         section.live != nil ? settings?.read != true : section == .integrations && google?.read != true
     }
 
-    /// Opens Your computer, or the section and page a panel named (`opening`), as the captain's own taps there would.
-    private func arrive() {
-        if openingComputer { open(.computer); return }
-        guard let opening, let place = Section(rawValue: opening.section.rawValue) else { return }
+    /// Shows the list, Your computer, or the section and page a panel named, as the captain's own taps there would.
+    private func arrive(_ request: PhoneSettingsRequest) {
+        settings?.problem = nil
+        if !path.isEmpty { path = []; settings?.closeRule() }
+        section = nil
+        let opening: PhoneSettingsPlace
+        switch request.place {
+        case .list: return
+        case .computer: open(.computer); return
+        case .place(let place): opening = place
+        }
+        guard let place = Section(rawValue: opening.section.rawValue) else { return }
         open(place)
         switch opening.detail {
         case .rule(let id): open(.rule(id))
@@ -488,6 +503,7 @@ struct PhoneSettingsSheet: View {
             .onAppear { themeFocused = true }
             textSize
             language
+            swipeToDecide(appearance)
             if appearance.foldSeen { foldSplit(appearance) }
             if appearance.pencilSeen { pencilTop(appearance) }
             if groupingShown { crewGrouping }
@@ -562,7 +578,7 @@ struct PhoneSettingsSheet: View {
                     .focusable().focused($foldFocused)
                     .onKeyPress(.return) { appearance.splitAtFold.toggle(); return .handled }
                     .onKeyPress(.space) { appearance.splitAtFold.toggle(); return .handled }
-                    .onKeyPress(.upArrow) { languageFocused = true; return .handled }
+                    .onKeyPress(.upArrow) { swipeFocused = true; return .handled }
                     .onKeyPress(.downArrow) {
                         guard appearance.pencilSeen else { return .ignored }
                         pencilFocused = true; return .handled
@@ -592,7 +608,7 @@ struct PhoneSettingsSheet: View {
                     .onKeyPress(.return) { appearance.pencilTop.toggle(); return .handled }
                     .onKeyPress(.space) { appearance.pencilTop.toggle(); return .handled }
                     .onKeyPress(.upArrow) {
-                        if appearance.foldSeen { foldFocused = true } else { languageFocused = true }
+                        if appearance.foldSeen { foldFocused = true } else { swipeFocused = true }
                         return .handled
                     }
                     .overlay { if pencilFocused { Capsule().strokeBorder(PhoneTheme.accent, lineWidth: 1.5).padding(-3) } }
@@ -623,13 +639,40 @@ struct PhoneSettingsSheet: View {
                 .onKeyPress(.space) { openLanguage(); return .handled }
                 .onKeyPress(.upArrow) { themeFocused = true; return .handled }
                 .onKeyPress(.downArrow) {
-                    if appearance?.foldSeen == true { foldFocused = true; return .handled }
-                    guard appearance?.pencilSeen == true else { return .ignored }
-                    pencilFocused = true; return .handled
+                    swipeFocused = true; return .handled
                 }
                 .accessibilityIdentifier("phone-language")
             }
             .overlay { if languageFocused { RoundedRectangle(cornerRadius: PhoneTheme.cardRadius, style: .continuous).strokeBorder(PhoneTheme.accent, lineWidth: 1.5) } }
+        }
+    }
+
+    /// INF-9611: Swipe to decide is this device's own switch (`PhoneSwipeToDecide`), off by default, saved beside
+    /// Theme and never sent to the computer. Tab or the down arrow from Language reaches it; Return or Space flips it.
+    private func swipeToDecide(_ appearance: PhoneAppearance) -> some View {
+        @Bindable var appearance = appearance
+        return VStack(alignment: .leading, spacing: PhoneTheme.space2) {
+            HStack(spacing: PhoneTheme.space3) {
+                Text(PhoneMessages.phoneSettingsSwipeToDecide()).font(PhoneFont.headline)
+                Spacer(minLength: 0)
+                Toggle(PhoneMessages.phoneSettingsSwipeToDecide(), isOn: $appearance.swipeToDecide)
+                    .labelsHidden().tint(PhoneTheme.accent)
+                    .focusable().focused($swipeFocused)
+                    .onKeyPress(.return) { appearance.swipeToDecide.toggle(); return .handled }
+                    .onKeyPress(.space) { appearance.swipeToDecide.toggle(); return .handled }
+                    .onKeyPress(.upArrow) { languageFocused = true; return .handled }
+                    .onKeyPress(.downArrow) {
+                        if appearance.foldSeen { foldFocused = true; return .handled }
+                        guard appearance.pencilSeen else { return .ignored }
+                        pencilFocused = true; return .handled
+                    }
+                    .overlay { if swipeFocused { Capsule().strokeBorder(PhoneTheme.accent, lineWidth: 1.5).padding(-3) } }
+                    .accessibilityIdentifier("phone-swipe-to-decide")
+            }
+            .padding(.top, PhoneTheme.space3)
+            Text(PhoneMessages.phoneSettingsSwipeToDecideScope(device: label))
+                .font(PhoneFont.callout).foregroundStyle(PhoneTheme.secondary).fixedSize(horizontal: false, vertical: true)
+                .accessibilityIdentifier("phone-swipe-to-decide-scope")
         }
     }
 

@@ -75,6 +75,8 @@ export type HostNotifications = {
    */
   show: (notification: {
     title: string;
+    /** Which first mate it is from, while this computer keeps more than one (docs/view.md, "Notifications"). */
+    subtitle?: string;
     body: string;
     cardId?: string;
     opening?: () => Promise<boolean>;
@@ -603,8 +605,25 @@ export type HostSecretsRecovery = {
   chooseRestore: () => Promise<import("./secrets/recoveryArchive").RecoveryFiles | undefined>;
 };
 
+/** A process of the app's own that ended, as the host reports it. */
+export type ProcessGone = {
+  /** The host's kind of process, such as `renderer`, `Utility` or `GPU`. */
+  type: string;
+  /** Why it ended, in the host's words, such as `clean-exit`, `crashed`, `oom` or `abnormal-exit`. */
+  reason: string;
+  /** The utility process's own name, when it has one. */
+  name?: string;
+  exitCode?: number;
+};
+
 export type HostCapabilities = {
   readonly app: HostAppInfo;
+  /**
+   * Hands the listener each process of the app's own that ends: every
+   * window's and task browser's renderer and every utility or GPU process
+   * (docs/usage-report.md, "Errors"). Absent on a host that cannot tell.
+   */
+  processesGone?: (hear: (gone: ProcessGone) => void) => void;
   /** Opens an already-vetted url in the user's default browser. */
   openExternal: (url: string) => Promise<void>;
   /**
@@ -669,6 +688,18 @@ export type HostCapabilities = {
     authentication?: FreshAuthentication;
     /** The person's explicit Unlock gesture; ordinary reads must never prompt. */
     unlock?: () => Promise<boolean>;
+    /**
+     * GNOME Keyring's own password methods (docs/secrets.md, "From a window
+     * on another computer"), which Unlock and Set up keyring use with a
+     * password typed in a window on another computer; only Linux composes it.
+     */
+    keyringPassword?: import("./secrets/custody").KeyringPassword;
+    /**
+     * Whether the store's prompt has a screen to show on now, asked at each
+     * Unlock and ask card: on Linux, whether this user's desktop session has
+     * a display. Absent where there always is one.
+     */
+    screen?: () => Promise<boolean>;
     recovery?: HostSecretsRecovery;
     /**
      * The private clipboard writer Copy value uses (docs/secrets.md, "Copying

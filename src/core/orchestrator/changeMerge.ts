@@ -17,7 +17,7 @@ import {
 } from "@shared/presentationDestination";
 import { type KeptPullReview, type PullReview, reviewHolds, reviewWho } from "@shared/pullReview";
 import { deliveryForRecord, opensPullRequest, type RepoView } from "@shared/repos";
-import { resolvedWorkBranch } from "@shared/workingBranch";
+import { branchWorkGoesInto, resolvedWorkBranch } from "@shared/workingBranch";
 import { appTool } from "../axi/appToolWords";
 import {
   BATCH_WAITING_WORDS,
@@ -29,6 +29,7 @@ import {
   type ForgePull,
   type ForgeReadiness,
   type ForgeRuleset,
+  ForgeWriteError,
   forkStoryForge,
   isRedCheckState,
   isSignInForgeFailure,
@@ -101,7 +102,7 @@ export type MergeAttempt = PrOutcome & {
   transient?: boolean;
   dispatched?: boolean;
   baseMoved?: boolean;
-  /** A merge request whose answer never came on a host whose merge names no version: never sent again. */
+  /** An uncertain sent write cannot be retried from a failed confirmation reading. */
   noResend?: boolean;
 };
 
@@ -396,7 +397,14 @@ export class ChangeMerge {
       const repo =
         elsewhere ?? (record?.repoId ? this.options.repos.get(record.repoId) : undefined);
       const dir = own
-        ? await this.context.validateRange(record, change.branch, forge, change.headSha)
+        ? await this.context.validateRange(
+            record,
+            change.branch,
+            forge,
+            change.headSha,
+            undefined,
+            change.base,
+          )
         : (repo?.path ?? record?.repoDir ?? "");
       if (!fork && hasChangeRequests(forge.kind))
         requireNamed(change.title ?? "", "pull request title", this.options.namingRule?.() ?? null);
@@ -534,22 +542,25 @@ export class ChangeMerge {
       }
       const message = caught instanceof Error ? caught.message : String(caught);
       const repoId = this.options.tasks.get(taskId)?.repoId;
-      const stop = guard
+      // A failed confirmation read cannot undo a write that already left.
+      const sent = dispatched && !(caught instanceof ForgeError && caught.beforeSend);
+      const unbound = sent && caught instanceof ForgeWriteError && caught.outcome === "uncertain";
+      if (unbound) guard?.markUnbound?.();
+      const refusal = guard
         ? await this.refusalStop(forge, guard, caught, message, taskId)
         : undefined;
+      const stop = unbound ? "outcome" : refusal;
       // The main branch moved while the host merged: tried again unless the
       // pull request's own state already says why it cannot merge.
       const baseMoved =
         caught instanceof ForgeBaseMoved && (stop === undefined || stop === "computing");
-      // A request the host says never left sent nothing, whatever was marked.
-      const sent = dispatched && !(caught instanceof ForgeError && caught.beforeSend);
       return {
         ok: false,
         text: `Cannot merge: ${message}`,
         problem: message,
         ...(isTransientForgeFailure(caught) ? { transient: true } : {}),
         ...(sent ? { dispatched: true } : {}),
-        ...(sent && forge.mergeNamesNoVersion && isTransientForgeFailure(caught)
+        ...(unbound || (sent && forge.mergeNamesNoVersion && isTransientForgeFailure(caught))
           ? { noResend: true }
           : {}),
         ...(caught instanceof ForgeMergeUnconfirmed && caught.mergeTask
@@ -691,6 +702,7 @@ export class ChangeMerge {
         change.headSha,
         // Only the batch applies a held batch's fix as its own difference from the held version.
         record && change.branch === record.branch ? taskId : undefined,
+        change.base,
       );
       // A change that still has a pull request of its own carries that
       // pull request's story; a pushed branch carries the one confirmed on it.
@@ -1095,7 +1107,7 @@ export class ChangeMerge {
     const pinned = place ? this.pinnedRepo(record, place) : undefined;
     if (place && !pinned) return undefined;
     const repo = record.repoId ? this.options.repos.get(record.repoId) : undefined;
-    if (!pinned && (!repo || !opensPullRequest(deliveryForRecord(record, repo.delivery))))
+    if (!pinned && (!repo || !opensPullRequest(deliveryForRecord(record, repo.delivery, repo))))
       return undefined;
     // Reading a named pull request needs the project's saved host identity,
     // not a local branch or folder (nor an in-reach work computer): the
@@ -1270,8 +1282,10 @@ export class ChangeMerge {
     | { ok: false; text: string; stop?: MergeStop }
   > {
     const place = forge.place ?? "GitHub";
-    const repoId = this.options.tasks.get(taskId)?.repoId;
-    const work = repoId ? this.options.repos.get(repoId)?.workingBranch : undefined;
+    const task = this.options.tasks.get(taskId);
+    const work = task?.repoId
+      ? branchWorkGoesInto(task, this.options.repos.get(task.repoId))
+      : undefined;
     const destination = await resolvedWorkBranch(work, () => forge.defaultBranch()).catch(
       () => undefined,
     );

@@ -3,6 +3,7 @@
  * the options `TaskBrowsers` is built with and what its wakes carry
  * (docs/task-browser.md).
  */
+import type { TaskBrowserHandle } from "@shared/taskBrowser";
 import type { HostBrowserFrame, HostTaskBrowser } from "../host";
 import type { ConnectionGuardHandle, ConnectionGuardOptions, GuardLookup } from "./connectionGuard";
 import type {
@@ -35,6 +36,8 @@ export type CrewmateBrowser = {
 
 export type TaskBrowsersOptions = {
   host: HostTaskBrowser;
+  /** The effective policy of this browser’s home and the computer where it runs. */
+  disabled?: () => boolean;
   /** Where a task's pictures go: its evidence folder, outside the working copy. */
   evidenceDir: (taskId: string) => string;
   /**
@@ -136,12 +139,19 @@ export type ProjectPage = { folder: string; path: string };
 
 /** The captain handed a task's browser back: what its crewmate's one wake says. */
 export type BrowserReturned = {
+  /** The policy revoked this page, rather than the captain returning it. */
+  cancelled?: TaskBrowserHandle;
   /** The page's host and port, as the captain read it. */
   site: string;
   /** What the crewmate said it would do once control came back, when it asked. */
   after?: string;
   /** The captain let it use the signed-in site, rather than signing in. */
   saved?: true;
+  /**
+   * With `saved`, the kept sign-in the captain chose when it is not the
+   * page's own site, such as one offered on a shared sign-in page.
+   */
+  kept?: string;
   /** This return's own name: the run, the browser and how many returns it has had. */
   once: string;
 };

@@ -183,6 +183,19 @@ Its judgment's one home is the `about:` line of the turn the captain wrote under
 The host refuses it, writing nothing (`firstmateSignOffRefusal`): on anyone else's card, on an `asking` or `continues` card, on a card with a merge, settle, write or host action such as a required action's Confirm, or a browser hand-off, when it names a message other than the one the card waits on, and beside a body.
 Every message the card was shown for takes it as its answer, where `close_card` would withdraw it and leave them without one.
 
+## Why a card is off the stack
+
+An open card the stack does not show is not one the captain can find, so the agents' reads of it say so (INF-10798).
+The first mate's `open_work` index row, its overview and its card read carry `off_stack`, and the crew's card read (`tasks card`, `CardService.cardRead`) carries `offStack`, only while the stack holds the card back.
+Both read one typed fact, `stackHold` (`stackHold.ts`), from the card's saved wait and its `StageHold`, and say it in words (`stackHoldWords`):
+
+- `merge`: a story note held until its task's merge has a result (`StageHold.forMerge`; "When a card reaches the stage");
+- `close-out`: written on and waiting for its writer's close-out, named as the first mate's turn end or the crewmate on its task reporting or ending its turn (`StageHold.writer`, else the card's author);
+- `answer`: a card an older version sent away on a reply, waiting for its author's answer;
+- `aside`: the captain put it aside (`Card.minimized`, `StageHold.aside`).
+
+The reads change nothing: the stack, the phone's stack and the holds themselves stay as they are.
+
 ## A merge card behind its change
 
 The captain never reads an outdated merge card as if it were current (INF-4031).
@@ -401,7 +414,8 @@ Two bounded facts reach it on whatever turn comes next:
 - **"thread activity since your last turn"** - a context-block section beside `renderCaptainResolutions`, one line per card: who wrote last, the first ~120 characters, how many messages, and who owes an answer now.
   That last fact is `CardService`'s typed `ThreadOwed`, read from the same current `answer` hold as the whose-turn rule (`CardStore.awaitingAuthor`), never from who wrote last.
   The line ends `awaiting the author` while an open card holds for its author, `awaiting your answer` when the first mate is the one that answers (its own card, or a note a done task kept), `no answer owed` on an open card without the hold, and `card closed, no answer owed` once the card is resolved.
-  So a captain message a withdrawn or reopened card kept reads as owing nothing.
+  An ended card still on the captain's screen keeps no hold, since its row is resolved; it owes its answerer's answer while the captain's newest line under it came after it ended and no line answers it (`CardThreads.endedQuestion`; `docs/card-authoring.md`, "A card its author ended while the captain had seen it").
+  So a captain message a withdrawn or reopened card kept from before it ended reads as owing nothing.
   Bounded exactly like the resolutions (8 lines, 6 h), with the same watermark, so a busy conversation cannot swell the block.
 - **`thread:` on the task's crew line** - `2 messages, last from captain`, from `CardService.threadFacts`; `crew_status` carries the same field.
   The roster visits the open card stack once and reads counts, last authors and their timestamps in one batch scoped to its tasks, without hydrating message bodies.
@@ -426,7 +440,8 @@ For card and thread sizing, stage width is the window minus twice the larger exp
 Thread `clamp(0.4 × stage, 288, 360)`, card `min(W, stage − 32 − thread)`, where W is the card's own width - 560 for a regular card, more for a wide or full one or one the captain dragged (`docs/card-authoring.md` "Card width").
 
 When the pair would leave the card under 400px the docked panels FOLD (tweak 2): `html[data-rails-folded]` gives the rails' width back to the stage and a 4px edge tab at each folded side says the panels are one click away - the click collapses the thread, which returns them.
-Collapsed panel headers stay visible but reserve no card clearance.
+Collapsed panel headers stay visible but reserve no card clearance; a panel folded only because its rail ends above the input reserves it as an expanded one does (`docs/renderer.md`, "Docked rails and the input's room").
+A panel held on a header-only rail reserves it too (`docs/renderer.md`, "The header-only fallback").
 The create-your-own-panel slot reserves it as an expanded panel does, so a wide card never covers it.
 The rails keep their panels while folded, which is why `--rail-docked-*` (what they ask for) is a different variable from `--occupied-rail-*` (what they take): reading the effective one would make the ladder circular and the pair would oscillate.
 
@@ -615,8 +630,12 @@ A line without it - a handoff, a comment, the host's `revised:` - ends nothing, 
 The answer is saved on the line (`card_messages.answers_message`), so when the card's own answerer, queued behind the steer, comes to the same question, the host tells it who already answered and with what (`CardService.answeredByContributor`), and its own line is kept as a comment.
 A response a crewmate's `reply` correlates with the line is saved once with it (`crew_responses.card_message_id`), so a report naming the same response notifies nobody a second time (`docs/inbox.md`), and, on an open card, the captain's message the request was asked for ends on that line's card.
 
-A closed card takes a dated clarification alone: a reply that is marked as written after the card closed, reopens nothing and changes no choice.
-A revision or an `answers_message` on a closed card is refused.
+A closed card takes a dated clarification: a reply that is marked as written after the card closed, reopens nothing and changes no choice.
+A revision on a closed card is refused.
+An ended card still on the captain's screen is the exception for lines: it takes a line and an `answers_message` as an open card does, so its author answers what the captain wrote from its field, and the card stays ended.
+Any other closed card often closed seconds after the captain replied under it - their own click, a returned browser - so a line naming the captain's newest message on the card's latest showing still answers it, as a dated clarification (`CardThreads.endedAnswerRefusal`).
+An `answers_message` naming an older message there, or one from an earlier showing, is refused with what passes: the line without it.
+The crewmate's wake for a reply typed under a card that has already ended says so, so it answers with `reply` and never shows the card again to answer.
 
 A write the stage holds from someone else, a revision of a card the stage shows or an answer that names the captain's question, reaches the captain with its writer's own turn.
 The host keeps that writer (`StageHold.writer`) and releases the card when it closes out, as an author's own revision waits for its close-out, never with an unrelated turn of the card's author.
@@ -645,6 +664,7 @@ Arrow keys move through the body parts, Enter opens an annotation popover, and E
 With Point at off, selecting text shows two small buttons under the words, Copy and then Annotate, drawn by the host outside the frame, and opens no popover, so the native selection and usual Copy are untouched.
 Copy shows the copy key (⌘C, or Ctrl+C on Windows and Linux) and copies the selected words whole, through the window's own copy command on the card's frame, the one the key runs (`inf:window:copy`); a press on it leaves the frame's focus and selection in place, never writes the note's shortened excerpt, and reads Copied for a moment.
 Words in a choice's label can be selected and annotated like any other words, and the note is a text note on the choice's question: dragging across them leaves the choice as it was, while a click on them, a double-click's first click included, still picks it.
+Words in a link, a task key the body links among them, a button or a section's summary are annotated the same way, as a text note on the part around them, while a press on them keeps its own action; only words inside a field the person types in offer no Annotate.
 Annotate shows ⏎ as its key: a click on it, or Enter or Tab in the frame while the words are selected, opens the popover with the caret in its comment.
 Words can be selected by keys alone with Select words in the card, v in Vim and tmux, and the buttons follow them as they grow (`docs/keyboard.md`, "Selecting words by keys"); ⇧V there points at the part holding them.
 The buttons leave when a press in the card or the window clears the selection, and on Escape.

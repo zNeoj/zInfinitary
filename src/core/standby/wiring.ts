@@ -1,5 +1,6 @@
 import { join } from "node:path";
 import { deviceLabel, deviceRunsWork } from "@shared/devices";
+import { lastSwitch } from "@shared/firstMateRoles";
 import type { HomeMoveGap } from "@shared/homeMove";
 import { catalogEntry } from "@shared/providers";
 import {
@@ -80,6 +81,8 @@ export function standbyCopies(
           name: deviceLabel(device),
           runsWork: deviceRunsWork(device.kind),
           mac: device.system === "macos",
+          control: device.abilities?.control.on ?? true,
+          work: device.abilities?.work.on ?? true,
         }
       : undefined;
   };
@@ -127,6 +130,7 @@ export function standbyCopies(
     read: Promise<Awaited<ReturnType<OutgoingHomeMove["takeOverFacts"]>> | null>;
   } | null = null;
   const stream = new StandbyStream({
+    ...(services.step ? { step: services.step } : {}),
     userData,
     claudeDir: defaultClaudeConfigDir(hostEnv()),
     stagingDir: join(userData, STANDBY_STAGING),
@@ -190,9 +194,15 @@ export function standbyCopies(
   }
   // A computer no longer on the list keeps no copy: removed, or the
   // computer this first mate now runs on after a move.
+  // While what each computer may do cannot be read, a computer whose take
+  // work was off reads as one that only controls, so nothing listed is
+  // forgotten for its kind then (docs/devices.md, "What a computer can do").
   const sweep = () => {
-    for (const deviceId of stream.listed())
-      if (!computer(deviceId)?.runsWork) stream.forget(deviceId);
+    const kindsKnown = !services.devices.abilitiesUnreadable();
+    for (const deviceId of stream.listed()) {
+      const found = computer(deviceId);
+      if (!found || (kindsKnown && !found.runsWork)) stream.forget(deviceId);
+    }
     void secrets.sweep();
   };
   const views = (): StandbyViews => {
@@ -241,7 +251,12 @@ export function standbyCopies(
     wayBack = wayBack.then(async () => {
       try {
         if (stream.named().length === 0) services.devices.dropReturning();
-        else services.devices.returningIdentity(await back.ownName());
+        else {
+          const ownName = await back.ownName();
+          // Stopped while the name was read: the devices list is closed, or the record moved.
+          if (disposed) return;
+          services.devices.returningIdentity(ownName);
+        }
       } catch (error) {
         console.warn(`[standby] could not keep this home's way back: ${String(error)}`);
       }
@@ -289,6 +304,15 @@ export function standbyCopies(
       const found = computer(deviceId);
       const name = found?.name ?? deviceId;
       if (on && !found?.runsWork) return { ok: false, text: STANDBY_WORDS.notWork(name) };
+      // A listed computer keeps at least one of Can control, Can take work and Can run your
+      // first mate: its row asks to remove it instead, and the first mate's or a panel's
+      // copy-stop is held here by the same rule.
+      if (
+        !on &&
+        found &&
+        lastSwitch({ control: found.control, work: found.work, run: true }, "run")
+      )
+        return { ok: false, text: STANDBY_WORDS.lastSwitch(name) };
       stream.name(deviceId, on);
       keepWayBack();
       if (!on) {

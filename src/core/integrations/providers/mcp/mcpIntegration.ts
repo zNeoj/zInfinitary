@@ -16,13 +16,18 @@ import {
 } from "@modelcontextprotocol/client";
 import { StdioClientTransport } from "@modelcontextprotocol/client/stdio";
 import * as m from "@shared/i18n/messages.generated";
-import { INTEGRATION_KIND_NAMES, integrationMcpAddSchema } from "@shared/integrations";
+import {
+  INTEGRATION_KIND_NAMES,
+  integrationMcpAddSchema,
+  MCP_OWN_APP_PORT,
+  mcpOwnAppReturn,
+} from "@shared/integrations";
+import { isSlackAddress, SLACK_USER_SCOPES } from "@shared/slack";
 import { cutText, cutTextEnd } from "@shared/textCut";
 import { z } from "zod";
 import { type HttpCredential, httpSecretBroker } from "../../../secrets/httpBroker";
 import { type ProgramStarted, programSecretBroker } from "../../../secrets/programBroker";
 import type { UseState } from "../../../secrets/requests";
-import type { SignInReturnTo } from "../../../signInReturns";
 import { findOnPath, isExecutable } from "../../../userBin";
 import {
   type IntegrationActionSpec,
@@ -36,14 +41,16 @@ import {
 } from "../../binding";
 import { type IntegrationKeys, REDACTED } from "../../secrets";
 import {
+  followsLoopbackRule,
   guardedMcpFetch,
   guardedSignInFetch,
   holdMcpDestination,
   McpAddressError,
   type McpFetch,
-  type McpResolver,
   readMcpDestination,
 } from "./guardedFetch";
+import type { McpIntegrationOptions } from "./mcpIntegrationOptions";
+import { addClient, exchangeForm, ownAppOf } from "./ownApp";
 import { type McpRuns, McpRunsError, parseRuns, runsWithKeys, STAYS_ON_LINE } from "./runs";
 import {
   expiryOf,
@@ -52,6 +59,8 @@ import {
   SIGN_IN_REQUEST_MS,
   signInToServer,
 } from "./signIn";
+import { SLACK_ABOUT, slackChannelScope, slackEffect, slackRateWaits, slackScoped } from "./slack";
+import { isSlackEvent, SLACK_EVENTS, slackApiReach, slackEventLooks } from "./slackEvents";
 import {
   type McpSavedResource,
   type McpSavedServer,
@@ -98,32 +107,7 @@ import {
  * signed out until the person signs in again.
  */
 
-export type McpIntegrationOptions = {
-  /** The integrations' folder (`userData/integrations/`); the servers live in its `mcp.json`. */
-  root: string;
-  /** Every program's environment (`hostEnv()`). */
-  env: () => NodeJS.ProcessEnv;
-  /** The command to spawn so a program runs below the UI (`atUtilityQos`). */
-  belowUi: (file: string, args: readonly string[]) => { file: string; args: string[] };
-  cwd: () => string;
-  /** The app's version, which the client gives as its own. */
-  version: string;
-  /** Something a row shows changed: a server's tools, or its health. */
-  changed: () => void;
-  /** DNS for an address's checks; tests answer it themselves. */
-  resolve?: McpResolver;
-  /** How long a program may sit unused before it is stopped. */
-  idleMs?: number;
-  /** Where a server's keys are kept; a run without Secrets keeps a line's values as written. */
-  keys?: IntegrationKeys;
-  /**
-   * Opens a server's sign-in page in the person's browser, saying the port
-   * the browser comes back to and when the sign-in stops waiting; without
-   * it no server signs in.
-   */
-  open?: (url: string, to: SignInReturnTo) => Promise<void>;
-  now?: () => number;
-};
+export type { McpIntegrationOptions } from "./mcpIntegrationOptions";
 
 export const MCP_RESOURCE_EVENT = "resource_changed";
 /** The action that reads a resource, beside the server's own tools. */
@@ -173,6 +157,8 @@ type Link = {
   /** The end of what the program wrote to stderr, for the words when it fails to start. */
   stderr: string;
   closed: boolean;
+  /** It reaches Slack's MCP server, whose refusals have words of their own. */
+  slack?: true;
 };
 
 /** A server could not be reached or started; the message says why in the person's words. */
@@ -183,8 +169,19 @@ export class McpSignedOutError extends McpConnectError {}
 
 export function mcpIntegration(
   options: McpIntegrationOptions,
-): IntegrationBinding & { moveKeys: () => Promise<void> } {
+): IntegrationBinding & { moveKeys: () => Promise<void>; policyChanged: () => Promise<void> } {
   const store = new McpServerStore(options.root);
+  const restrict = () => options.restrictLoopback?.() === true;
+  /** A saved server on this computer at an address the policy's rule refuses: listed, never started. */
+  const heldByPolicy = (server: Pick<McpSavedServer, "runs" | "network">): boolean => {
+    if (!restrict() || server.network !== "local") return false;
+    try {
+      const runs = parseRuns(server.runs);
+      return runs.kind === "address" && !followsLoopbackRule(new URL(runs.url));
+    } catch {
+      return false;
+    }
+  };
   // Undefined when the file is there but not read whole: then no key is
   // forgotten for seeming unnamed.
   const launched = store.read();
@@ -193,6 +190,7 @@ export function mcpIntegration(
   const editing = new Map<string, string>();
   const idleMs = options.idleMs ?? IDLE_MS;
   const now = options.now ?? Date.now;
+  const ownAppPort = options.ownAppPort ?? MCP_OWN_APP_PORT;
   const signInStore = new McpSignInStore(options.root);
   // Undefined when the file is there but not read whole: then no sign-in is
   // forgotten for seeming to have no server.
@@ -211,8 +209,18 @@ export function mcpIntegration(
     string,
     { signIn: McpSavedSignIn; name: string; network: NonNullable<McpSavedServer["network"]> }
   >();
+  /**
+   * Sign-ins again with the person's own app whose code the broker trades
+   * for keys, adding the app's secret kept in Secrets: the sign-in it
+   * replaces, and the token address the server's documents name now.
+   */
+  const exchanging = new Map<string, { signIn: McpSavedSignIn; token: string }>();
   /** The network class each sign-in address the broker sends to was reached under. */
   const brokerNetworks = new Map<string, NonNullable<McpSavedServer["network"]>>();
+  const slackWaits = slackRateWaits(now);
+  /** The address a saved line's address is reached at: Slack's stand-in in a run that names one. */
+  const reachOf = (address: string): string =>
+    options.slackReach && isSlackAddress(address) ? options.slackReach : address;
 
   const save = (next: McpSavedServer[]) => {
     store.write(next);
@@ -283,8 +291,14 @@ export function mcpIntegration(
   ): Transport => {
     const runs = parseRuns(server.runs);
     if (runs.kind === "address") {
-      const destination = holdMcpDestination(runs.url, server.network ?? "public");
-      const guarded = guardedMcpFetch(destination, options.resolve);
+      const destination = holdMcpDestination(
+        reachOf(runs.url),
+        server.network ?? "public",
+        restrict(),
+      );
+      const reached = guardedMcpFetch(destination, options.resolve);
+      if (isSlackAddress(runs.url)) link.slack = true;
+      const guarded = link.slack ? slackWaits.watch(server.id, reached) : reached;
       // Listening for a sign-in's ask sends no key: it is what a server says
       // before anyone has signed in.
       if (heard) {
@@ -386,15 +400,24 @@ export function mcpIntegration(
     return undefined;
   };
 
+  /** Two servers sending to one sign-in address under different classes: the strictest. */
+  const sendsUnder = (url: string, network: NonNullable<McpSavedServer["network"]>) => {
+    const href = new URL(url).href;
+    const sent = brokerNetworks.get(href);
+    brokerNetworks.set(href, sent && sent !== network ? "public" : network);
+  };
+
   let signInRegistered = false;
   /**
    * The sign-in broker: a server's lasting key, in the renewal's
    * refresh_token field or the revocation's token field, sent to the token
    * or revocation address its sign-in named and nowhere else, with the
-   * client's own key where the sign-in gave one. Signing in to the server
-   * in Settings is the consent, so it declares the app's own sign-in and
-   * Secrets runs each renewal, and the revoke at removal, without asking
-   * (docs/secrets.md, "App sign-ins").
+   * client's own key where the sign-in gave one; and, signing in again with
+   * the person's own app, that app's kept secret added to the code's trade
+   * for keys, sent only to the token address saved with the sign-in.
+   * Signing in to the server in Settings is the consent, so it declares the
+   * app's own sign-in and Secrets runs each renewal, each such trade and the
+   * revoke at removal without asking (docs/secrets.md, "App sign-ins").
    */
   const registerSignIn = (keys: IntegrationKeys) => {
     if (signInRegistered) return;
@@ -407,7 +430,9 @@ export function mcpIntegration(
         resolve: (input) => {
           if (!input || typeof input !== "object" || Array.isArray(input)) return undefined;
           const { server: id, op } = input;
-          if (typeof id !== "string" || (op !== "renew" && op !== "revoke")) return undefined;
+          if (typeof id !== "string") return undefined;
+          if (op === "exchange") return exchangeRequest(id, input.form);
+          if (op !== "renew" && op !== "revoke") return undefined;
           // Only a sign-in this binding holds; never a reference a caller made up.
           const held = forgetting.get(id);
           const signIn = op === "renew" ? signInOf(id) : held?.signIn;
@@ -427,23 +452,9 @@ export function mcpIntegration(
               delivery: { kind: "form", name: op === "renew" ? "refresh_token" : "token" },
             },
           };
-          if (signIn.clientAuth === "client_secret_basic" && signIn.clientKey)
-            credentials.client = {
-              ref: signIn.clientKey,
-              // i18n-exempt: the HTTP authorization scheme's own name
-              delivery: { kind: "header", name: "authorization", prefix: "Basic " },
-            };
-          else form.client_id = signIn.clientId;
-          if (signIn.clientAuth === "client_secret_post" && signIn.clientKey)
-            credentials.client = {
-              ref: signIn.clientKey,
-              delivery: { kind: "form", name: "client_secret" },
-            };
+          addClient(signIn, form, credentials);
           const network = op === "renew" ? networkOf(id) : (held?.network ?? "public");
-          const href = new URL(url).href;
-          // Two servers sending to one sign-in address under different classes: the strictest.
-          const sent = brokerNetworks.get(href);
-          brokerNetworks.set(href, sent && sent !== network ? "public" : network);
+          sendsUnder(url, network);
           return {
             url,
             method: "POST",
@@ -462,12 +473,78 @@ export function mcpIntegration(
           };
         },
         send: (url, init) =>
-          guardedSignInFetch(brokerNetworks.get(url) ?? "public", options.resolve)(url, {
+          guardedSignInFetch(
+            brokerNetworks.get(url) ?? "public",
+            options.resolve,
+            restrict(),
+          )(url, {
             ...init,
             signal: AbortSignal.timeout(SIGN_IN_REQUEST_MS),
           }),
       }),
     );
+  };
+
+  /**
+   * The code a sign-in again with the person's own app brought back, traded
+   * for keys with the app's secret from Secrets: only for a sign-in again
+   * this binding is making, only the fields such a trade sends, only back to
+   * its own return address, and only at the token address saved with the
+   * sign-in it replaces, whatever the server's documents name now.
+   */
+  const exchangeRequest = (id: string, sent: unknown) => {
+    const held = exchanging.get(id);
+    const form = held && exchangeForm(sent, held.signIn, mcpOwnAppReturn(ownAppPort), held.token);
+    if (!held || !form) return undefined;
+    const credentials: Record<string, HttpCredential> = {};
+    addClient(held.signIn, form, credentials);
+    const name = nameOf(id);
+    sendsUnder(held.token, networkOf(id));
+    return {
+      url: held.token,
+      method: "POST",
+      headers: { accept: "application/json" },
+      form,
+      credentials,
+      operation: m.integrationsMcpSignInOperation({ name }),
+      read: false,
+      result: m.integrationsMcpSignInResult({ name }),
+    };
+  };
+
+  /**
+   * A sign-in again with the person's own app: its code traded for keys
+   * through Secrets, which adds the app's secret the person gave at first.
+   */
+  const exchangeKept = async (
+    id: string,
+    name: string,
+    held: { signIn: McpSavedSignIn; token: string },
+    form: URLSearchParams,
+  ): Promise<Response> => {
+    const keys = options.keys;
+    if (!keys?.shown())
+      throw new McpSignInError(
+        `${name} keeps its app's secret in Secrets, which this computer does not offer.`,
+      );
+    registerSignIn(keys);
+    exchanging.set(id, held);
+    try {
+      const used = await keys.use({
+        id: randomUUID(),
+        reason: m.integrationsMcpSignInReason({ name }),
+        broker: SIGN_IN_BROKER,
+        input: { server: id, op: "exchange", form: Object.fromEntries(form) },
+      });
+      if (used.state === "completed" && used.result instanceof Response) return used.result;
+      throw new McpSignInError(
+        used.state === "unavailable"
+          ? `${name} could not finish its sign-in: Secrets is locked. Unlock it in Settings → Secrets.`
+          : `${name} could not finish its sign-in with your app's secret.`,
+      );
+    } finally {
+      if (exchanging.get(id) === held) exchanging.delete(id);
+    }
   };
 
   /** Trade a server's lasting key for a new access key, inside Secrets; one renewal at a time. */
@@ -558,7 +635,11 @@ export function mcpIntegration(
     const keys = options.keys;
     if (signIn.revoke) {
       if (token && signIn.clientAuth === "none")
-        await guardedSignInFetch(network, options.resolve)(signIn.revoke, {
+        await guardedSignInFetch(
+          network,
+          options.resolve,
+          restrict(),
+        )(signIn.revoke, {
           method: "POST",
           headers: { "content-type": "application/x-www-form-urlencoded" },
           body: new URLSearchParams({
@@ -584,11 +665,21 @@ export function mcpIntegration(
     }
     if (keys)
       for (const ref of [signIn.key, signIn.clientKey])
-        if (ref) await keys.forgetHidden(ref).catch(() => false);
+        if (ref && !stillNamed(ref)) await keys.forgetHidden(ref).catch(() => false);
   };
 
   /**
-   * Sign in to a server at `url` in the person's browser, keep its keys -
+   * A Secrets entry a kept or pending sign-in still names, such as the
+   * person's own app's secret, which a sign-in again shares with the one
+   * it replaces.
+   */
+  const stillNamed = (ref: string) =>
+    [...signIns, ...pendingSignIns.values()].some(
+      (entry) => entry.key === ref || entry.clientKey === ref,
+    );
+
+  /**
+   * Sign in to the server saved at `url` in the person's browser, keep its keys -
    * the lasting key and any client key in Secrets, the access key in
    * memory - and hold the sign-in as pending under `id` until it is saved.
    * It answers this attempt's own sign-in, which `dropPending` undoes.
@@ -600,6 +691,8 @@ export function mcpIntegration(
     network: NonNullable<McpSavedServer["network"]>,
     challenge: McpChallenge,
     handle: IntegrationSignInHandle,
+    /** The sign-in with the person's own app this one replaces, whose app it uses again. */
+    earlier?: McpSavedSignIn,
   ): Promise<PendingSignIn> => {
     const open = options.open;
     const keys = options.keys;
@@ -607,14 +700,22 @@ export function mcpIntegration(
       throw new McpConnectError(
         `${name} asks for a sign-in, which Infinitary keeps in Secrets. Secrets is not offered on this computer.`,
       );
+    const again = earlier?.ownApp ? earlier : undefined;
+    const app = ownAppOf(handle.app, again, (signIn, token, form) =>
+      exchangeKept(id, name, { signIn, token }, form),
+    );
     const issued = await signInToServer({
       name,
-      server: url,
+      server: reachOf(url),
       network,
       challenge,
       signal: handle.signal,
       now,
       ...(options.resolve ? { resolve: options.resolve } : {}),
+      restrictLoopback: restrict(),
+      ...(app ? { app } : {}),
+      appPort: ownAppPort,
+      ...(isSlackAddress(url) ? { declared: SLACK_USER_SCOPES } : {}),
       open: async (page, to) => {
         await open(page, to);
         handle.opened({ page, again: () => open(page, to) });
@@ -639,12 +740,15 @@ export function mcpIntegration(
             : issued.clientSecret,
         )
       : undefined;
+    // A sign-in again with the person's app shares its secret's entry with the one it replaces.
+    const appKey = app?.kept ? again?.clientKey : clientKey;
     const record: McpSavedSignIn = {
       id,
       ...issued.facts,
-      ...(clientKey ? { clientKey } : {}),
+      ...(appKey ? { clientKey: appKey } : {}),
       ...(key ? { key } : {}),
       signedInAt: now(),
+      ...(app ? { ownApp: true as const } : {}),
     };
     if ((issued.refreshToken && !key) || (issued.clientSecret && !clientKey)) {
       for (const ref of kept) await keys.forgetHidden(ref).catch(() => false);
@@ -810,6 +914,12 @@ export function mcpIntegration(
 
   const linkOf = async (id: string): Promise<() => Link> => {
     const server = serverOf(id);
+    // Held by the policy: refused with its words, and the row's health stays
+    // as it was, so turning the key off starts it again as before.
+    if (heldByPolicy(server)) {
+      await stop(id);
+      throw new McpConnectError(m.integrationsMcpLoopbackRule());
+    }
     // A signed-out row asks for nothing until the person signs in again.
     if (server.health === "needs_reauth" && signInOf(id)) {
       await stop(id);
@@ -998,15 +1108,30 @@ export function mcpIntegration(
     return moving;
   };
 
+  const { look: slackLook } = slackEventLooks(now, nameOf, signedOut, {
+    reach: slackApiReach(options.slackReach, networkOf, options.resolve),
+    auth: (id) => (signInOf(id) && serverOf(id).health !== "needs_reauth" ? authOf(id) : undefined),
+  });
+  const slackServer = (server: Pick<McpSavedServer, "runs">): boolean => {
+    try {
+      const runs = parseRuns(server.runs);
+      return runs.kind === "address" && isSlackAddress(runs.url);
+    } catch {
+      return false;
+    }
+  };
+
   const connectionOf = (server: McpSavedServer): IntegrationConnection => ({
     id: server.id,
     account: null,
     health: server.health,
+    ...(heldByPolicy(server) ? { held: "loopback-policy" as const } : {}),
     name: server.name,
     runs: server.runs,
     ...(!isAddress(server.runs) ? { canEditRuns: true as const } : {}),
-    actions: actionsOf(server),
-    ...(server.subscribe && server.resources.length > 0 ? { events: [eventOf()] } : {}),
+    actions: actionsOf(server, slackServer(server)),
+    ...(slackServer(server) ? { about: SLACK_ABOUT } : {}),
+    ...eventsOf(server, slackServer(server)),
     ...(signIns.some((entry) => entry.id === server.id) ? { signIn: true as const } : {}),
     ...(isAddress(server.runs) ? { fence: MCP_DATA_FENCE } : {}),
   });
@@ -1039,8 +1164,8 @@ export function mcpIntegration(
             "Runs names a key kept in Secrets: write the key itself, and Infinitary keeps it in Secrets for this server.",
           );
         if (parsed.kind === "address") {
-          network = (await readMcpDestination(parsed.url, options.resolve)).mode;
           address = parsed.url;
+          network = (await readMcpDestination(reachOf(address), options.resolve, restrict())).mode;
         }
       } catch (error) {
         throw new McpConnectError(wordsOf(error));
@@ -1208,7 +1333,7 @@ export function mcpIntegration(
       access.delete(id);
       let mine: PendingSignIn | undefined;
       try {
-        mine = await signInFor(id, server.name, url, network, challenge, handle);
+        mine = await signInFor(id, server.name, url, network, challenge, handle, earlier);
         const link = await connectSignedIn(server);
         try {
           handle.signal.throwIfAborted();
@@ -1281,6 +1406,9 @@ export function mcpIntegration(
       }
       const tool = server.tools.find((entry) => entry.action === action);
       if (!tool) return { text: `${server.name} has no action ${action}.`, refused: "invalid" };
+      const slack = slackServer(server);
+      const waiting = slack ? slackWaits.refusal(id, tool.tool) : undefined;
+      if (waiting) return waiting;
       // The service checked this tool's current declaration and either a
       // persistent grant or the captain's once-only choice before reaching it.
       const linked = await linkOf(id);
@@ -1296,14 +1424,21 @@ export function mcpIntegration(
         const out = signedOutBy(id, error);
         if (out) throw out;
         if (error instanceof McpConnectError) throw error;
+        // Slack refused the call for its rate: the tool did not run, and waits out its Retry-After.
+        const waited =
+          slack && SdkHttpError.isInstance(error) && error.status === 429
+            ? slackWaits.limited(id, tool.tool)
+            : undefined;
+        if (waited) return waited;
         // The call left for the server: whether its tool acted is not known.
         throw new IntegrationOutcomeUnknown(error instanceof Error ? error.message : String(error));
       }
       return toolAnswer(result);
     },
 
-    look: async (id, event, cursor): Promise<IntegrationLook> => {
+    look: async (id, event, cursor, filter): Promise<IntegrationLook> => {
       const server = serverOf(id);
+      if (slackServer(server) && isSlackEvent(event)) return slackLook(id, event, cursor, filter);
       if (event !== MCP_RESOURCE_EVENT || !server.subscribe || server.resources.length === 0)
         throw new McpConnectError(`${server.name} tells of nothing called ${event}.`);
       const linked = await linkOf(id);
@@ -1339,6 +1474,12 @@ export function mcpIntegration(
     },
 
     moveKeys,
+
+    /** The policy changed: a server it now holds stops at once, and every row says where it stands. */
+    policyChanged: async () => {
+      await Promise.all(servers.filter(heldByPolicy).map((server) => stop(server.id)));
+      options.changed();
+    },
   };
 }
 
@@ -1489,14 +1630,21 @@ export function actionName(tool: string, taken: Set<string>): string {
 
 const looseInput = z.record(z.string(), z.unknown());
 
-function actionsOf(server: McpSavedServer): IntegrationActionSpec[] {
+/**
+ * The server's tools as actions: each reads when the server marks it
+ * read-only and changes otherwise, except at Slack's address, where the
+ * binding's own table says what each does and a send's yes covers one
+ * conversation (`./slack.ts`).
+ */
+function actionsOf(server: McpSavedServer, slack: boolean): IntegrationActionSpec[] {
   const actions: IntegrationActionSpec[] = server.tools.map((tool) => ({
     name: tool.action,
     label: clip(tool.title ?? tool.tool, 64),
-    effect: tool.readOnly ? "reads" : "changes",
+    effect: slack ? slackEffect(tool.tool) : tool.readOnly ? "reads" : "changes",
     description: tool.description ?? `The server's ${tool.tool} tool.`,
     input: looseInput,
     schema: tool.schema,
+    ...(slack && slackScoped(tool.tool) ? { scope: slackChannelScope } : {}),
   }));
   if (server.resources.length > 0 || server.noResources) {
     const named = server.resources
@@ -1526,13 +1674,16 @@ function actionsOf(server: McpSavedServer): IntegrationActionSpec[] {
   return actions;
 }
 
-function eventOf(): IntegrationEventSpec {
-  return {
-    name: MCP_RESOURCE_EVENT,
-    label: "A resource changed",
-    description: `Fires when the server says one of its resources changed; each item names the resource's address, and ${MCP_READ_RESOURCE} reads what it holds now.`,
-    every: 1,
-  };
+function eventsOf(server: McpSavedServer, slack: boolean): { events?: IntegrationEventSpec[] } {
+  const events = [...(slack ? SLACK_EVENTS : [])];
+  if (server.subscribe && server.resources.length > 0)
+    events.push({
+      name: MCP_RESOURCE_EVENT,
+      label: "A resource changed",
+      description: `Fires when the server says one of its resources changed; each item names the resource's address, and ${MCP_READ_RESOURCE} reads what it holds now.`,
+      every: 1,
+    });
+  return events.length > 0 ? { events } : {};
 }
 
 function titleOf(resource: Pick<McpSavedResource, "name" | "title">): string {
@@ -1623,6 +1774,9 @@ function wordsOf(error: unknown, link?: Link): string {
     return `The server asks for a sign-in, which an ${INTEGRATION_KIND_NAMES.mcp} added here cannot give yet.`;
   if (SdkHttpError.isInstance(error) && error.status === 404)
     return "Nothing answers at that address.";
+  // Slack answers 400 to every request from an app whose MCP switch is off.
+  if (link?.slack && SdkHttpError.isInstance(error) && error.status === 400)
+    return m.integrationsSlackMcpOff();
   const code = (error as NodeJS.ErrnoException | undefined)?.code;
   if (code === "ENOENT") return "That program could not be found on this computer.";
   if (code && /CERT|SELF_SIGNED|UNABLE_TO_VERIFY|ALTNAME/.test(code))

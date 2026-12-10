@@ -4,7 +4,7 @@ import { ACTION_NAMES, ACTIONS, type ActionActor, type ActionName } from "@share
 import { APP_FOLLOW_ONLY } from "@shared/appFollow";
 import { isCustomApiProvider } from "@shared/customApi";
 import { HERE } from "@shared/deviceNames";
-import { computerPresenceOf, deviceRunsWork } from "@shared/devices";
+import { computerPresenceOf } from "@shared/devices";
 import { settingFrom } from "@shared/envSettings";
 import { isFeedbackRequest } from "@shared/feedback";
 import { forgeOf } from "@shared/forge";
@@ -26,15 +26,17 @@ import { type AuthPromptView, providerServesRole } from "@shared/providers";
 import { releaseNoteToShow } from "@shared/releaseTracking";
 import type { RemoteLoginRefusedAnswer } from "@shared/remoteLogin";
 import { opensPullRequest, repoRemovalRefusal } from "@shared/repos";
-import { resolveWorkComputer } from "@shared/workComputer";
+import { resolveTakingWork } from "@shared/workComputer";
 import { WORK_SETUP_ONLY } from "@shared/workSetup";
-import { asAView, askedFromAView } from "./askedFromAView";
+import { asAView, askedFromAView, askingView, askingViewLists } from "./askedFromAView";
 import { batchesViewOf } from "./batches/viewSources";
+import { browserPolicyResult, withoutBrowserAttachment } from "./browser/browserPolicy";
 import { type BrowserViewer, BrowserViews } from "./browser/browserViews";
 import { privateSiteChannels } from "./browser/privateSites";
 import { prepareComposerTurn } from "./composerTurn";
-import { CONTRACT_CHANGES } from "./connection/contractChanges";
+import { CONTRACT_CHANGES, contractChange } from "./connection/contractChanges";
 import type { CoreServices } from "./coreServices";
+import { setDeviceAbility } from "./devices/abilityChanges";
 import { isCaptainInput } from "./devices/captainPlaces";
 import { RemoteLoginRefusedError } from "./devices/remoteLogin";
 import { accountHandlers } from "./dispatcher/accountHandlers";
@@ -96,6 +98,9 @@ import { projectPageFile } from "./workspace/projectPage";
  * pairing its socket proved.
  */
 export type CoreActor = ActionActor | { kind: "device"; deviceId: string };
+
+/** A Crewmate tab read answered with the lines from the first one that moved (`crewmate-transcript-tails.md`). */
+const CREWMATE_TRANSCRIPT_TAILS = contractChange("crewmate-transcript-tails");
 
 /** What a task browser command answers on a core that keeps none (an installed build). */
 const NO_TASK_BROWSERS = `${HERE.This} keeps no task browsers.`;
@@ -202,6 +207,13 @@ export type CoreDispatcherOptions = {
 
 export function createCoreDispatcher(options: CoreDispatcherOptions): CoreDispatch {
   const { services, host, emit, ownWindow } = options;
+  const readBrowserData = () => services.browserData ?? services.browsers;
+  const withoutDisabledBrowser = <
+    T extends Parameters<typeof withoutBrowserAttachment>[0] & { taskId?: string | undefined },
+  >(
+    card: T,
+  ): T =>
+    card.taskId && services.browserDisabled?.(card.taskId) ? withoutBrowserAttachment(card) : card;
   const browserViews = new BrowserViews(() => services.browsers);
   const customApiFile = () => {
     if (!options.customApiFile) throw new Error("This computer reads no connection file.");
@@ -441,7 +453,7 @@ export function createCoreDispatcher(options: CoreDispatcherOptions): CoreDispat
             });
           });
         }
-        if (result.created && spec.project) services.tasks.invalidatePresentation(); // the board's project names its repositories
+        if (result.created && spec.project) services.tasks.invalidatePresentation("projects"); // the board's project names its repositories
         const projectId =
           result.created && !spec.project
             ? services.repos.projectOf(result.repo.id)?.id
@@ -504,7 +516,7 @@ export function createCoreDispatcher(options: CoreDispatcherOptions): CoreDispat
       if (tasks.length > 0) throw new Error(repoRemovalRefusal(repo.name, tasks));
       await services.projectContributions.clearPushAddress(repo.id);
       services.repos.unregister(repo.id);
-      services.tasks.invalidatePresentation(); // its project may hold one fewer, or take its last one's name
+      services.tasks.invalidatePresentation("projects"); // its project may hold one fewer, or take its last one's name
       return { id: repo.id, name: repo.name };
     },
     "inf:repos:move": (repoIds, target, expected) =>
@@ -593,6 +605,8 @@ export function createCoreDispatcher(options: CoreDispatcherOptions): CoreDispat
     "inf:devices:remove": (deviceId, when) => services.computers.remove(deviceId, when),
     "inf:devices:own-name": () => services.devices.names.ownNames(services.ownComputerName),
     "inf:devices:rename": (...a) => services.devices.rename(...a, services.ownComputerName),
+    "inf:devices:set-ability": (deviceId, ability, on) =>
+      setDeviceAbility(services, deviceId, ability, on, askingView()),
     // Answered in `Computers.foldAsked`, which knows the window that asked.
     "inf:devices:fold": () => Promise.reject(new Error("Only a Mac's own window folds its entry.")),
     "inf:devices:keep": (deviceId) => services.computers.keep(deviceId),
@@ -600,6 +614,7 @@ export function createCoreDispatcher(options: CoreDispatcherOptions): CoreDispat
     "inf:devices:restart": (deviceId) => services.computers.restart(deviceId),
     "inf:devices:carry-on": (from, to) => services.computers.carryOn(from, to),
     "inf:devices:push": phoneOnly("inf:devices:push"),
+    "inf:devices:phone-tailscale": phoneOnly("inf:devices:phone-tailscale"),
     // This Mac's own SSH connection to a computer it added by its address
     // (docs/devices.md, "Through the home's SSH"): the captain's Try again,
     // and his Change address.
@@ -661,6 +676,11 @@ export function createCoreDispatcher(options: CoreDispatcherOptions): CoreDispat
     // its firewall again first (docs/devices.md, "A home's firewall").
     "inf:devices:addresses": () => services.devices.addressesAfterLook(),
     "inf:devices:address:set": (address) => services.devices.setAddress(address),
+    "inf:devices:added-address:remove": (address) => services.devices.removeAddedAddress(address),
+    // Answered below, where the window that gave it is known.
+    "inf:devices:added-address:add": () => {
+      throw new Error("Only a paired window gives an address.");
+    },
     "inf:devices:tailscale:get": () => services.tailscale.status(),
     "inf:devices:tailscale:devices": () => deviceTailscale.list(),
     "inf:devices:tailscale:set": ({ enabled, deviceId }) =>
@@ -671,12 +691,7 @@ export function createCoreDispatcher(options: CoreDispatcherOptions): CoreDispat
     "inf:devices:runs-on": (repoId, deviceId) => {
       try {
         const resolved =
-          deviceId === null
-            ? null
-            : resolveWorkComputer(
-                deviceId,
-                services.devices.list().filter((device) => deviceRunsWork(device.kind)),
-              );
+          deviceId === null ? null : resolveTakingWork(deviceId, services.devices.list());
         return services.repos.setRunsOn(repoId, resolved === "this-mac" ? null : resolved);
       } catch (caught) {
         // A refused change is a feed line, as a refused project setting is.
@@ -737,7 +752,7 @@ export function createCoreDispatcher(options: CoreDispatcherOptions): CoreDispat
     "inf:devices:custom:recheck": (deviceId, accountId) =>
       signInActions["inf:accounts:custom:recheck"](accountId, deviceId),
 
-    "inf:cards:list": () => services.supervisor.cards.ended.stack(),
+    "inf:cards:list": () => services.supervisor.cards.ended.stack().map(withoutDisabledBrowser),
 
     // INF-2553: a captain's choice or close goes out to every view before its
     // result does, so a view settling its prediction on the next snapshot
@@ -825,6 +840,7 @@ export function createCoreDispatcher(options: CoreDispatcherOptions): CoreDispat
       if (!repo) return { refusal: "This page's project is no longer in Settings → Projects." };
       const found = projectPageFile(repo.path, page.path);
       if ("refusal" in found) return { refusal: found.refusal };
+      if (services.browserDisabled?.(page.taskId)) return { refusal: browserPolicyResult().text };
       if (!services.browsers) return { refusal: NO_TASK_BROWSERS };
       const opened = await services.browsers.openPage(page.taskId, {
         folder: repo.path,
@@ -1000,6 +1016,12 @@ export function createCoreDispatcher(options: CoreDispatcherOptions): CoreDispat
       return { purgedTasks };
     },
 
+    // Settings' rows Set by your organization (docs/managed-policy.md).
+    "inf:policy:get": () => services.policy.current(),
+
+    // Settings' rows on a Claude Code policy (docs/harness-policies.md).
+    "inf:claude-policy:get": () => services.claudePolicy(),
+
     "inf:retention:scope": () => ({
       knowledge: services.knowledge !== undefined,
       kept: services.integrations.kept(),
@@ -1047,7 +1069,13 @@ export function createCoreDispatcher(options: CoreDispatcherOptions): CoreDispat
     "inf:tasks:detail": (taskId) => services.taskProtocol.detail(taskId),
 
     // The task card's Crewmate tab (docs/task-card-tabs.md, "The Crewmate tab").
-    "inf:tasks:crewmate": (taskId) => services.taskProtocol.crewmate(taskId),
+    // The window on this computer applies a tail itself; a paired view or phone only once its hello lists it.
+    "inf:tasks:crewmate": (taskId, held) =>
+      services.taskProtocol.crewmateRead(
+        taskId,
+        held,
+        !askedFromAView() || askingViewLists(CREWMATE_TRANSCRIPT_TAILS),
+      ),
 
     "inf:tasks:crewmate:live": (taskId) =>
       services.crewLive.read(taskId, services.supervisor.facts.turnStartedAt(taskId)),
@@ -1113,7 +1141,7 @@ export function createCoreDispatcher(options: CoreDispatcherOptions): CoreDispat
 
     // The signed-in sites each computer keeps (docs/task-browser.md, "Signed-in sites").
     "inf:browser:sign-ins": async () =>
-      services.browsers ? services.browsers.signInsView() : { available: false, signIns: [] },
+      readBrowserData()?.signInsView() ?? { available: false, signIns: [] },
 
     "inf:browser:sign-ins:automatic": async (site, id, automatic, deviceId) =>
       services.browsers
@@ -1121,15 +1149,15 @@ export function createCoreDispatcher(options: CoreDispatcherOptions): CoreDispat
         : { ok: false, text: NO_TASK_BROWSERS },
 
     "inf:browser:sign-ins:remove": async (site, deviceId) =>
-      services.browsers
-        ? services.browsers.removeSavedSignIn(site, deviceId)
-        : { ok: false, text: NO_TASK_BROWSERS },
+      readBrowserData()?.removeSavedSignIn(site, deviceId) ?? { ok: false, text: NO_TASK_BROWSERS },
 
     "inf:browser:sign-ins:remove-all": async (deviceId) =>
-      services.browsers
-        ? services.browsers.removeAllSavedSignIns(deviceId)
-        : { ok: false, text: NO_TASK_BROWSERS },
-    ...privateSiteChannels(() => services.browsers?.privateSites, NO_TASK_BROWSERS),
+      readBrowserData()?.removeAllSavedSignIns(deviceId) ?? { ok: false, text: NO_TASK_BROWSERS },
+    ...privateSiteChannels(() => readBrowserData()?.privateSites, NO_TASK_BROWSERS),
+    "inf:browser:private-sites:add": (site) =>
+      services.policy.current().effective.disableBrowser
+        ? browserPolicyResult()
+        : (services.browsers?.privateSites.add(site) ?? { ok: false, text: NO_TASK_BROWSERS }),
 
     ...projectHandlers(services),
 
@@ -1369,7 +1397,7 @@ export function createCoreDispatcher(options: CoreDispatcherOptions): CoreDispat
     // Integrations (docs/integrations.md): Settings and app_change alike.
     "inf:integrations:list": () => services.integrations.view(),
     "inf:integrations:add": (server, how) =>
-      services.integrations.add("mcp", server, how?.signIn === true, how?.attempt),
+      services.integrations.add("mcp", server, how?.signIn === true, how?.attempt, how?.app),
     "inf:integrations:sign-in-again": (id) => services.integrations.signInAgain(id),
     "inf:integrations:sign-in-page": (only) => services.integrations.openSignInPage(only?.attempt),
     "inf:integrations:sign-in": async (kind, consent) => {
@@ -1590,11 +1618,13 @@ export function createCoreDispatcher(options: CoreDispatcherOptions): CoreDispat
         actor.deviceId,
         request as InvokeRequest<"inf:work:sign-ins">[0],
       ) as InvokeResponse<C>;
+    if (channel === "inf:work:policy") {
+      services.saidPolicies.heard(actor.deviceId, request as InvokeRequest<"inf:work:policy">[0]);
+      return { ok: true } as InvokeResponse<C>;
+    }
     if (channel === "inf:work:tailscale") {
-      deviceTailscale.reportedFromWork(
-        actor.deviceId,
-        request as InvokeRequest<"inf:work:tailscale">[0],
-      );
+      const [status, network] = parseInvokeRequest("inf:work:tailscale", rawArgs);
+      deviceTailscale.reportedFromWork(actor.deviceId, status, network);
       return { ok: true } as InvokeResponse<C>;
     }
     return services.placed.answer(actor.deviceId, channel, request);
@@ -1665,10 +1695,18 @@ export function createCoreDispatcher(options: CoreDispatcherOptions): CoreDispat
       const [id, answer] = parseInvokeRequest("inf:view:answer", rawArgs);
       return Promise.resolve(viewWindows.answered(id, answer, actor) as InvokeResponse<C>);
     }
+    // An address a paired window reached this home at with its key
+    // (docs/devices.md, "An address a window gave"): kept as that window's.
+    if (channel === "inf:devices:added-address:add") {
+      const [address] = parseInvokeRequest("inf:devices:added-address:add", rawArgs);
+      if (actor?.kind !== "captain" || !actor.view)
+        return Promise.reject(new Error("Only a paired window gives an address."));
+      return Promise.resolve(services.devices.addAddress(address, actor.view) as InvokeResponse<C>);
+    }
     if (channel === "inf:view:tailscale") {
-      const [status] = parseInvokeRequest("inf:view:tailscale", rawArgs);
+      const [status, network] = parseInvokeRequest("inf:view:tailscale", rawArgs);
       if (actor?.kind === "captain" && actor.view) {
-        deviceTailscale.reportedFromView(actor.view, status);
+        deviceTailscale.reportedFromView(actor.view, status, network);
       }
       return Promise.resolve({ ok: true } as InvokeResponse<C>);
     }

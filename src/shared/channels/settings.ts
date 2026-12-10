@@ -1,6 +1,8 @@
 import { z } from "zod";
+import { claudeCrewModeSchema } from "../claudeCrewMode";
 import { appCostLimitViewSchema, costLimitSchema } from "../costLimit";
 import { dictationSettingsSchema } from "../dictation";
+import { managedPolicySchema } from "../managedPolicy";
 import { workedOwnThemeSchema } from "../ownColorThemes";
 import {
   ownListChangeSchema,
@@ -36,10 +38,30 @@ import {
   usageConnectionSaveSchema,
   usageConnectionViewSchema,
 } from "../usageConnection";
+import { webSearchRowSchema, webSearchViewSchema } from "../webSearch";
 import { type ChannelDeclaration, okSchema } from "./common";
 
 /** Projects and the window's settings: look, layout, panels, sharing, dictation, runbooks and notifications. */
 export const settingsChannels = {
+  // The first mate's computer's administrator policy, for Settings' rows Set
+  // by your organization (docs/managed-policy.md); `inf:policy` pushes each change.
+  "inf:policy:get": {
+    effect: "read",
+    surface: "core",
+    reach: "views",
+    request: z.tuple([]),
+    response: managedPolicySchema,
+  },
+  // How a Claude Code policy on the first mate's computer sets the mode
+  // Claude runs in, read when Settings opens (docs/harness-policies.md);
+  // null when that computer's Claude settings cannot be read.
+  "inf:claude-policy:get": {
+    effect: "read",
+    surface: "core",
+    reach: "views",
+    request: z.tuple([]),
+    response: claudeCrewModeSchema.nullable(),
+  },
   "inf:projects:list": {
     effect: "read",
     surface: "core",
@@ -322,6 +344,21 @@ export const settingsChannels = {
     reach: "views",
     request: z.tuple([summaryPointSchema]),
     response: summaryPointViewSchema,
+  },
+  /** The Web search list (docs/web-search.md): its rows and their switches. */
+  "inf:settings:web-search:get": {
+    effect: "read",
+    surface: "core",
+    reach: "views",
+    request: z.tuple([]),
+    response: webSearchViewSchema,
+  },
+  "inf:settings:web-search:set": {
+    effect: "change",
+    surface: "core",
+    reach: "views",
+    request: z.tuple([webSearchRowSchema, z.boolean()]),
+    response: webSearchViewSchema,
   },
   "inf:settings:personal-resources:get": {
     effect: "read",

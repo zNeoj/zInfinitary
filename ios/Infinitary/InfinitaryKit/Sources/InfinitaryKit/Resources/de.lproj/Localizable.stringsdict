@@ -243,22 +243,6 @@
       <string>%1$ld Min.</string>
     </dict>
   </dict>
-  <key>batchesPanelMore</key>
-  <dict>
-    <key>NSStringLocalizedFormatKey</key>
-    <string>%1$#@count@</string>
-    <key>count</key>
-    <dict>
-      <key>NSStringFormatSpecTypeKey</key>
-      <string>NSStringPluralRuleType</string>
-      <key>NSStringFormatValueTypeKey</key>
-      <string>ld</string>
-      <key>one</key>
-      <string>+%1$ld weitere</string>
-      <key>other</key>
-      <string>+%1$ld weitere</string>
-    </dict>
-  </dict>
   <key>batchesPanelNewBatchTitle</key>
   <dict>
     <key>NSStringLocalizedFormatKey</key>
@@ -305,6 +289,22 @@
       <string>%1$ld baut neu</string>
       <key>other</key>
       <string>%1$ld bauen neu</string>
+    </dict>
+  </dict>
+  <key>batchesPanelPracticeUnchecked</key>
+  <dict>
+    <key>NSStringLocalizedFormatKey</key>
+    <string>%1$#@count@</string>
+    <key>count</key>
+    <dict>
+      <key>NSStringFormatSpecTypeKey</key>
+      <string>NSStringPluralRuleType</string>
+      <key>NSStringFormatValueTypeKey</key>
+      <string>ld</string>
+      <key>one</key>
+      <string>%1$ld noch nicht geprüft</string>
+      <key>other</key>
+      <string>%1$ld noch nicht geprüft</string>
     </dict>
   </dict>
   <key>batchesPanelPracticeWaitingRepair</key>
@@ -657,6 +657,22 @@
       <string>%1$ld weitere Datei</string>
       <key>other</key>
       <string>%1$ld weitere Dateien</string>
+    </dict>
+  </dict>
+  <key>cardHeadMoreProjectsLabel</key>
+  <dict>
+    <key>NSStringLocalizedFormatKey</key>
+    <string>%1$#@count@</string>
+    <key>count</key>
+    <dict>
+      <key>NSStringFormatSpecTypeKey</key>
+      <string>NSStringPluralRuleType</string>
+      <key>NSStringFormatValueTypeKey</key>
+      <string>ld</string>
+      <key>one</key>
+      <string>%1$ld weiteres Projekt</string>
+      <key>other</key>
+      <string>%1$ld weitere Projekte</string>
     </dict>
   </dict>
   <key>cardLastPartDone</key>
@@ -2339,6 +2355,38 @@
       <string>%1$ld weitere</string>
     </dict>
   </dict>
+  <key>recordHandoffCard</key>
+  <dict>
+    <key>NSStringLocalizedFormatKey</key>
+    <string>%1$#@count@</string>
+    <key>count</key>
+    <dict>
+      <key>NSStringFormatSpecTypeKey</key>
+      <string>NSStringPluralRuleType</string>
+      <key>NSStringFormatValueTypeKey</key>
+      <string>ld</string>
+      <key>one</key>
+      <string>Review-Runde %3$@ bei %2$@ fand %1$ld Frage an dich; die App hat sie an den Reviewer geschickt, der sie dir auf einer Karte stellt.</string>
+      <key>other</key>
+      <string>Review-Runde %3$@ bei %2$@ fand %1$ld Fragen an dich; die App hat sie an den Reviewer geschickt, der sie dir auf einer Karte stellt.</string>
+    </dict>
+  </dict>
+  <key>recordHandoffFix</key>
+  <dict>
+    <key>NSStringLocalizedFormatKey</key>
+    <string>%1$#@count@</string>
+    <key>count</key>
+    <dict>
+      <key>NSStringFormatSpecTypeKey</key>
+      <string>NSStringPluralRuleType</string>
+      <key>NSStringFormatValueTypeKey</key>
+      <string>ld</string>
+      <key>one</key>
+      <string>Review-Runde %3$@ bei %2$@ fand %1$ld Punkt zum Beheben; die App hat ihn an das Crewmitglied geschickt.</string>
+      <key>other</key>
+      <string>Review-Runde %3$@ bei %2$@ fand %1$ld Punkte zum Beheben; die App hat sie an das Crewmitglied geschickt.</string>
+    </dict>
+  </dict>
   <key>recordMoreKnowledge</key>
   <dict>
     <key>NSStringLocalizedFormatKey</key>
@@ -2625,6 +2673,70 @@
       <string>%1$ld Geheimnis hinzufügen?</string>
       <key>other</key>
       <string>%1$ld Geheimnisse hinzufügen?</string>
+    </dict>
+  </dict>
+  <key>secretsRowsConfirmAlways</key>
+  <dict>
+    <key>NSStringLocalizedFormatKey</key>
+    <string>%1$#@count@</string>
+    <key>count</key>
+    <dict>
+      <key>NSStringFormatSpecTypeKey</key>
+      <string>NSStringPluralRuleType</string>
+      <key>NSStringFormatValueTypeKey</key>
+      <string>ld</string>
+      <key>one</key>
+      <string>Die %1$ld in Infinitary gezeigte genaue Nutzung der Geheimnisse jetzt und bei jeder erneuten Anfrage erlauben.</string>
+      <key>other</key>
+      <string>Die %1$ld in Infinitary gezeigten genauen Nutzungen der Geheimnisse jetzt und bei jeder erneuten Anfrage erlauben.</string>
+    </dict>
+  </dict>
+  <key>secretsRowsConfirmOnce</key>
+  <dict>
+    <key>NSStringLocalizedFormatKey</key>
+    <string>%1$#@count@</string>
+    <key>count</key>
+    <dict>
+      <key>NSStringFormatSpecTypeKey</key>
+      <string>NSStringPluralRuleType</string>
+      <key>NSStringFormatValueTypeKey</key>
+      <string>ld</string>
+      <key>one</key>
+      <string>Die %1$ld in Infinitary gezeigte genaue Nutzung der Geheimnisse einmal erlauben.</string>
+      <key>other</key>
+      <string>Die %1$ld in Infinitary gezeigten genauen Nutzungen der Geheimnisse einmal erlauben.</string>
+    </dict>
+  </dict>
+  <key>secretsRowsConfirmTask</key>
+  <dict>
+    <key>NSStringLocalizedFormatKey</key>
+    <string>%1$#@count@</string>
+    <key>count</key>
+    <dict>
+      <key>NSStringFormatSpecTypeKey</key>
+      <string>NSStringPluralRuleType</string>
+      <key>NSStringFormatValueTypeKey</key>
+      <string>ld</string>
+      <key>one</key>
+      <string>Dem in Infinitary gezeigten Programm (%1$ld) erlauben, seine Geheimnisse für den Rest seiner Aufgabe zu nutzen.</string>
+      <key>other</key>
+      <string>Den %1$ld in Infinitary gezeigten Programmen erlauben, ihre Geheimnisse für den Rest ihrer Aufgaben zu nutzen.</string>
+    </dict>
+  </dict>
+  <key>secretsRowsTitle</key>
+  <dict>
+    <key>NSStringLocalizedFormatKey</key>
+    <string>%1$#@count@</string>
+    <key>count</key>
+    <dict>
+      <key>NSStringFormatSpecTypeKey</key>
+      <string>NSStringPluralRuleType</string>
+      <key>NSStringFormatValueTypeKey</key>
+      <string>ld</string>
+      <key>one</key>
+      <string>Geheimnisse an %1$ld Programm geben?</string>
+      <key>other</key>
+      <string>Geheimnisse an %1$ld Programme geben?</string>
     </dict>
   </dict>
   <key>settingsAccountsCount</key>

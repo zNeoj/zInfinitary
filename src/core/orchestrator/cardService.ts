@@ -30,6 +30,7 @@ import {
   type PastCard,
 } from "@shared/cards";
 import { unknownCloseCardRefusal } from "@shared/refusalList";
+import { SPENT_START_CARD_PREFIX } from "@shared/spentStartAnswer";
 import { shortTaskTitle } from "@shared/taskTitle";
 import { unstepped } from "../freeze/passSteps";
 import { decidedCardWidth } from "../pi/cardWidth";
@@ -39,8 +40,8 @@ import type { SeenMergeAct } from "../storage/taskRecords";
 import { cardAskedOf } from "../tasks/taskOrigin";
 import { CardEmits, cardEmitter, FIRSTMATE_CARD_PREFIX, type OwnCardWrite } from "./cardEmit";
 import { CardEvidence, type CardInteractionEvidence } from "./cardEvidence";
+import { cardHostMarks } from "./cardProjects";
 import { CardRelease } from "./cardRelease";
-import { cardShapeMarks } from "./cardShapeMarks";
 import type { CardAuthorRef, CardServiceHost, CardStack, CloseOut } from "./cardStackTypes";
 import { CardStage } from "./cardStage";
 import {
@@ -70,6 +71,7 @@ import {
 import { type OpenMergeAction, openMergeActionIn } from "./settleHost";
 import { withMergeLine } from "./settleWords";
 import { seenMergeOf } from "./sinceSeen";
+import type { StackHold } from "./stackHold";
 
 /**
  * The card stack (the primitives review's P4 and P6, docs/card-threads.md):
@@ -684,7 +686,7 @@ export class CardService {
       return {
         ...shown,
         ...(about ? { asked: about } : {}),
-        ...cardShapeMarks(this.host.tasks, shown),
+        ...cardHostMarks(this.host.tasks, shown),
       };
     });
   }
@@ -809,14 +811,14 @@ export class CardService {
       record.shape?.deliverable !== "answer"
     )
       return;
-    const card = this.host.cardStore.newestForTask(taskId, "crewmate");
-    return card?.answering &&
-      card.actions.length === 0 &&
-      !card.continues &&
-      card.awaiting === undefined &&
-      card.status === "ready" &&
-      cardEmitter(card.id, taskId) === "crewmate"
-      ? card
+    const head = this.host.cardStore.newestHeadForTask(taskId, "crewmate");
+    return head?.answering &&
+      head.actions === 0 &&
+      !head.continues &&
+      head.awaiting === undefined &&
+      head.status === "ready" &&
+      cardEmitter(head.id, taskId) === "crewmate"
+      ? this.host.cardStore.get(head.id)
       : undefined;
   }
 
@@ -884,6 +886,11 @@ export class CardService {
   /** One card's current facts for a writer about to edit or answer it (`CardThreads`). */
   cardRead(id: string): CardRead | undefined {
     return this.threads.cardRead(id);
+  }
+
+  /** Why the stack does not show an open card, or undefined while it does (`CardThreads`). */
+  stackHold(id: string): StackHold | undefined {
+    return this.threads.stackHold(id);
   }
 
   /** Revise or answer someone else's card (`CardThreads`). */
@@ -959,6 +966,11 @@ export class CardService {
       // An offer ends on an explicit action or its AUTHOR's withdrawal;
       // putting it away never resolves it. Words about someone else's card
       // are a steer to that author, not permission to withdraw it.
+      // The app's spent-start card takes the captain's words through its own action.
+      if (card.author === "host" && card.id.startsWith(SPENT_START_CARD_PREFIX))
+        throw new Error(
+          `Card "${id}" is not yours to close: it is the app's spent-start card, which goes by itself once its work starts or the allowance is back. To answer it from the captain's words, use app_change spent-start.`,
+        );
       throw new Error(
         `Card "${id}" is not yours to close: only its author withdraws it, and the captain ends a card with Decline or a choice. To pass the captain's words to its author, write on its thread with reply, or revise it under its full id with expected_revision; once its task has closed, tell the captain that Decline ends it.`,
       );
@@ -1508,9 +1520,12 @@ export class CardService {
     return this.host.otherChangeOpen?.(taskId) === true;
   }
 
+  /** Every exit from the stack, answered or not, so the tasks a shared card listed are released (`ListedTasks`). */
   private drop(id: string): void {
     this.cards.delete(id);
     this.stage.leave(id);
+    for (const task of this.host.tasks.listedTasks.released(id))
+      this.host.syncCaptainGate(task, this.host.now());
   }
 
   /** Take a card down unanswered: the question it asked is gone. */
@@ -1536,6 +1551,8 @@ export class CardService {
   private placed(card: Card): void {
     this.ended.close(card.id); // Back under an ended card's id, it is open again.
     this.host.cardPlaced?.(card);
+    const { listed, touched } = this.host.tasks.listedTasks.placed(card);
+    for (const task of touched) this.host.syncCaptainGate(task, this.host.now());
     if (card.taskId) {
       this.syncGates(card);
       // Its merge card's line follows what else is open (INF-2525), and a
@@ -1543,7 +1560,8 @@ export class CardService {
       this.refreshSettleFacts(this.factsTasksOf(card, card.taskId));
       return;
     }
-    if (card.author !== "host" || cardWord(card) !== "decision") return;
+    // A card its tasks' gates count files no row of its own.
+    if (listed.length > 0 || card.author !== "host" || cardWord(card) !== "decision") return;
     // A run card's rows are each on its own task, whose gate counts it.
     if (isRunCard(card.id)) return;
     if (this.host.tasks.capture.openCardTaskFor(card.id)) return;
