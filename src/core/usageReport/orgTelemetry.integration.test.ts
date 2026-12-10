@@ -562,7 +562,9 @@ describe("a batch an organization's managed collector never takes", () => {
     await telemetry.spool.running()?.catch(() => undefined);
     expect(telemetry.refusal()).toBeUndefined();
     expect(telemetry.spool.waiting()).toBe(1);
-  });
+    // The new error leaves when its 5-second batch closes, so the default
+    // 5-second limit ends the test before it can arrive.
+  }, 20_000);
 
   it("holds back no newer batch behind a kept file a power loss cut short", async () => {
     const org = await collector();
