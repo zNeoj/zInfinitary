@@ -152,6 +152,10 @@ export const ACTION_EXCEPTIONS: Partial<Record<CoreInvokeChannel, ActionExceptio
   "inf:accounts:custom:discover": ["credential", "Sign-in discovery"],
   "inf:accounts:custom:cancel": ["credential", "Sign-in cancellation"],
   "inf:forges:cancel": ["credential", "Sign-in cancellation"],
+  "inf:forges:default-account": [
+    "consent",
+    "The captain's own pick of the signed-in account the app acts as when nothing names one, which decides who its pull requests, checks and merges answer as",
+  ],
   "inf:integrations:sign-in-again": [
     "credential",
     "Sign-in interaction: an MCP server's sign-in made again in the captain's browser from its row",
@@ -843,7 +847,9 @@ export const HOST_ACTION_EXCEPTIONS: Partial<Record<HostInvokeChannel, ActionExc
  * object after it or a new variant cannot pass unclaimed. A selector
  * request (a choice, then its value) names its choices as fields.
  */
-export function settingFields(request: { toJSONSchema: () => unknown }): string[] {
+export function settingFields(request: {
+  toJSONSchema: (params: { io: "input" }) => unknown;
+}): string[] {
   type Node = {
     properties?: Record<string, { const?: unknown }>;
     enum?: unknown[];
@@ -851,7 +857,9 @@ export function settingFields(request: { toJSONSchema: () => unknown }): string[
     oneOf?: Node[];
     allOf?: Node[];
   };
-  const schema = request.toJSONSchema() as { prefixItems?: Node[] };
+  // The input side: a request's fields are what the caller sends, and an argument that
+  // the schema reshapes on the way in (a transform) has no output form to draw.
+  const schema = request.toJSONSchema({ io: "input" }) as { prefixItems?: Node[] };
   const items = schema.prefixItems ?? [];
   // A variant of a union keyed by its kind is a field of its own, kind=<its kind>.
   const fieldsOf = (node: Node): string[] => [
