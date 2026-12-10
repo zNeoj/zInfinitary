@@ -121,7 +121,7 @@ export function deviceComputer(options: DeviceComputerOptions, deviceId: string)
         setCommitIdentity: (host, identity, revision, account) =>
           signIns.setCommitIdentity(deviceId, host, identity, revision, account),
         signOut: async (host, account) => {
-          await signIns.signOutForge(deviceId, host, account);
+          await signIns.signOutForge(deviceId, host, ...(account ? [account] : []));
         },
       },
     },

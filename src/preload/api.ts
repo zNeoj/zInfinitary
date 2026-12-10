@@ -952,7 +952,12 @@ export function createApi(ipc: BridgeIpc, files: BridgeFiles): FirstmateApi {
         invoke("inf:forges:commit-identity", host, identity, revision, deviceId, account),
       setDefaultAccount: (host, account, deviceId) =>
         invoke("inf:forges:default-account", host, account, deviceId),
-      signOut: (host, deviceId, account) => invoke("inf:forges:sign-out", host, deviceId, account),
+      signOut: (host, deviceId, account) =>
+        account
+          ? invoke("inf:forges:sign-out", host, deviceId, account)
+          : deviceId
+            ? invoke("inf:forges:sign-out", host, deviceId)
+            : invoke("inf:forges:sign-out", host),
       changes: () => invoke("inf:forges:changes"),
       onChange: (listener) => subscribe("inf:forges", listener),
     },
